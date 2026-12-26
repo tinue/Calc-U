@@ -156,6 +156,7 @@ set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/app/SharpDapProduct.cpp 
 # also spares the Windows runners a zlib)
 # -----------------------------------------------------------------------------
 if(CALCU_TESTS)
+  include(models.cmake)
   find_package(ZLIB REQUIRED)
 
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
@@ -214,16 +215,16 @@ if(CALCU_TESTS)
   # `calcu check-preset`; so are those of Calc-U-SDK's VS Code extension,
   # its templates filled in.
   set(CALCU1600_PRESET_GLOBS)
-  foreach(ext pc1500 pc1500a pc1600)
+  set(CALCU1600_SDK_PRESET_GLOBS)
+  foreach(ext ${CALCU1600_PC1500_EXTENSIONS})
+    list(APPEND CALCU1600_SDK_PRESET_GLOBS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.${ext})
     list(APPEND CALCU1600_PRESET_GLOBS examples/*/*/*.${ext} examples/*/*/*/*.${ext} tests/fixtures/presets/*.${ext}
          dev/hardware-checks/*.${ext} dev/presets/*.${ext} docs/developer/screenshots/presets/*.${ext})
   endforeach()
   calcu_add_preset_check(CalcU1600Presets PRODUCT c1600 FILES ${CALCU1600_PRESET_GLOBS})
   if(EXISTS ${CALCU_SDK_DIR}/machines/pc1600)
     calcu_add_preset_check(CalcU1600SdkPresets PRODUCT c1600
-                           FILES ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500
-                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1500a
-                                 ${CALCU_SDK_DIR}/vscode/calcu-debug/presets/*.pc1600)
+                           FILES ${CALCU1600_SDK_PRESET_GLOBS})
     calcu_add_preset_check(CalcU1600Templates PRODUCT c1600
                            FILES ${CALCU_SDK_DIR}/machines/pc1600/templates/*/debug.*
                                  ${CALCU_SDK_DIR}/machines/pc1500/templates/*/debug.*
@@ -241,11 +242,16 @@ if(CALCU_TESTS)
   # lookup's allowed files are the host drive's own ROM
   # (core/Machine/SharpRoms.cpp) and the catalogue's ROM entries.
   calcu_product_source_checks(PREFIX CalcU1600 ROM_ALLOW core/Machine/SharpRoms.cpp core/Machine/SharpCatalogue.cpp)
+  # The lists of models outside C++ are what tools/gen_models.py writes.
+  if(Python3_FOUND)
+    calcu_add_test(CalcU1600ModelLists frequent COMMAND ${Python3_EXECUTABLE} -I -B tools/gen_models.py --check)
+  endif()
   # Open With offers the preset extension of every model on macOS, Windows and
   # Linux; on macOS .bas, .bbin, .bin as Alternate, no .rom.
+  string(REPLACE ";" " " extensions "${CALCU1600_EXTENSIONS}")
   calcu_add_test(CalcU1600OpenWithTypes frequent
                  COMMAND sh ${CMAKE_SOURCE_DIR}/library/qt6/tests/check_open_with_types.sh Calc-U-1600
-                         "pc1500 pc1500a pc1600 pc1403h pc1403 pc1401 pc1402 pc1360 pc1460 pc1350 pc1350j" "bas bbin bin")
+                         "${extensions}" "bas bbin bin")
   # The frontends take their colours from app/'s chrome (SharpChrome).
   calcu_add_test(CalcU1600ChromeColours frequent COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_chrome_colours.sh .)
   # The harness writes PC-1600 traces, tools/read_trace.py reads them

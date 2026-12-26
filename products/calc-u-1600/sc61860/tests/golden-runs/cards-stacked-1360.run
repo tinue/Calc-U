@@ -1,0 +1,37 @@
+# The PC-1360: RAM-8K in slot 1, RAM-16K in slot 2; the cold boot, a sum in RUN mode, a program typed and run, the POWER switch.
+# Recorded from the emulator, not from a real machine.
+model PC-1360
+cards RAM-8K RAM-16K
+boot
+run 1
+keys y
+run 2
+type SET MEM "D"
+run 3
+type 12+3
+run 1
+type MEM
+run 1
+keys cls
+run 1
+keys mode
+run 1
+type 10 FOR I=1 TO 99:NEXT I
+run 1
+type 20 PRINT I*2;"OK"
+run 1
+keys mode
+run 1
+type RUN
+run 3
+keys cls
+run 1
+type PEEK 32768
+run 1
+switch power off
+run 1
+keys 4
+switch power on
+run 1
+keys 5
+run 1

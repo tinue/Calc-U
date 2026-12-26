@@ -15,8 +15,6 @@
 #include <vector>
 
 #include "App1403.hpp"
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
 #include "Faceplate1403Layout.hpp"
@@ -105,9 +103,13 @@ TEST(app1403_gui_draws_every_model) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
     Rig r;
     CHECK_EQ(r.model(), std::string("PC-1403H"));
-    for (const char* model : {"PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J", "PC-1500A", "PC-1403H"}) {
+    std::vector<std::string> order;
+    for (const c1403::Model1403& m : c1403::models())
+        if (m.gui && c1403::test::romsFor(m.id)) order.push_back(m.id);
+    order.insert(order.end(), {"PC-1500A", "PC-1403H"});
+    for (const std::string& model : order) {
         CHECK(r.send(sessions::CommandName{"model"}, Value::object({{"name", model}})).done);
-        CHECK_EQ(r.model(), std::string(model));
+        CHECK_EQ(r.model(), model);
     }
 }
 
@@ -123,17 +125,15 @@ TEST(app1403_chrome) {
     const shell::Chrome& c = cu1600::sharpChrome();
     // Each glass's LCD colours are the generator's palette of it; the glass is clear.
     const auto of = [](c1403::faceplate::Rgba a) { return shell::Colour{a.r, a.g, a.b, a.a}; };
-    for (const auto& [names, lcd] : {std::pair{c1403::lcd::kPc1403Colours, &c1403::faceplate::pc1403Lcd()},
-                                     std::pair{c1403::lcd::kPc1401Colours, &c1403::faceplate::pc1401Lcd()},
-                                     std::pair{c1403::lcd::kPc1360Colours, &c1403::faceplate::pc1360Lcd()}}) {
-        CHECK(c.light.named(names.ink) == of(lcd->palette.dotOn));
-        CHECK_EQ(c.light.named(names.glass).a, 0);
+    for (const c1403::faceplate::Plate& p : c1403::faceplate::plates()) {
+        CHECK(c.light.named(p.inkColour) == of(p.lcd.palette.dotOn));
+        CHECK_EQ(c.light.named(p.glassColour).a, 0);
     }
     // The usable width: the letter-key pitch of the PC-1600's limit (37.05)
     // on the faceplate whose letter keys lie closest, the PC-1360's.
     double usable = 0;
-    for (const auto* lay : {&c1403::faceplate::pc1403Layout(), &c1403::faceplate::pc1401Layout(),
-                            &c1403::faceplate::pc1360Layout()}) {
+    for (const char* model : {"PC-1403H", "PC-1401", "PC-1360"}) {
+        const auto* lay = c1403::faceplateLayout(calcu::machine::ModelId{model});
         const int q = shell::keyIndex(*lay, "q"), rr = shell::keyIndex(*lay, "r");
         CHECK(q >= 0 && rr >= 0);
         if (q < 0 || rr < 0) continue;
@@ -152,40 +152,38 @@ TEST(app1403_hit_map_of_the_faceplate) {
     CHECK(m.distance == cu1600::kFaceplateHitDistance);
     // The PC-1403 shares the PC-1403H's table, the PC-1402 the PC-1401's,
     // each with its own art; the other family's model has none here.
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == &c1403::faceplate::pc1403Layout());
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::faceplate::pc1401Layout());
-    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == &c1403::faceplate::pc1401Layout());
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"}));
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}) != c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"}));
+    CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1402"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1401"}));
     CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1402"})), std::string("pc1402.webp"));
     CHECK_EQ(std::string(c1403::faceplateArt(calcu::machine::ModelId{"PC-1403H"})), std::string("pc1403h.webp"));
     CHECK(c1403::faceplateArt(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     CHECK(c1403::faceplateLayout(calcu::machine::ModelId{"PC-1500"}) == nullptr);
     // The product's: by model, over both families.
-    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == &c1403::faceplate::pc1360Layout());
+    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1360"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1360"}));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1360"})), std::string("pc1360.webp"));
-    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}) == &c1403::faceplate::pc1350jLayout());
+    CHECK(&cu1600::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}) == c1403::faceplateLayout(calcu::machine::ModelId{"PC-1350J"}));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1350J"})), std::string("pc1350jp.webp"));
     CHECK_EQ(std::string(cu1600::faceplateArt(calcu::machine::ModelId{"PC-1500A"})), std::string("pc1500A.webp"));
-    CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == &c1403::lcd::pc1401LcdLayout());
+    CHECK(&cu1600::lcdLayout(calcu::machine::ModelId{"PC-1401"}) == c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1401"}));
 }
 
-// The LCD layout of each layout group: one indicator per core indicator, in
-// the generator's boxes, each cut from the glass's segments' art; the dots
-// centred where the generator draws them.
+// The LCD layout of each model with character cells: one indicator per core
+// indicator, in the generator's boxes, each cut from the glass's segments'
+// art; the dots centred where the generator draws them.
 TEST(app1403_lcd_layout_is_the_generators) {
-    struct Group {
-        const shell::DotMatrixLayout& l;
-        const calcu::shell::FaceplateLayout& art;
-        const c1403::faceplate::Lcd& lcd;
-        const c1403::Sc61860Lcd::Panel& panel;
-        const char* other;   // the group's other model
-    };
-    for (const Group& g : {Group{c1403::lcd::pc1403LcdLayout(), c1403::faceplate::pc1403Layout(),
-                               c1403::faceplate::pc1403Lcd(), c1403::Sc61860Lcd::pc1403(), "PC-1403"},
-                         Group{c1403::lcd::pc1401LcdLayout(), c1403::faceplate::pc1401Layout(),
-                               c1403::faceplate::pc1401Lcd(), c1403::Sc61860Lcd::pc1401(), "PC-1402"}}) {
-        const shell::DotMatrixLayout& l = g.l;
-        const auto& art = g.art;
-        const auto& lcd = g.lcd;
+    for (const c1403::Model1403& m : c1403::models()) {
+        const calcu::machine::ModelId id{m.id};
+        const c1403::Sc61860Lcd::Panel& panel = *m.panel;
+        const auto descriptor = c1403::Sc61860Lcd::descriptor(panel);
+        if (!m.gui || !std::get<calcu::machine::DotMatrixGeometry>(descriptor.geometry).cells) continue;
+        if (!c1403::lcd::layoutFor(id)) {
+            CHECK_EQ(id.value, std::string("a model with a faceplate"));
+            continue;
+        }
+        const shell::DotMatrixLayout& l = *c1403::lcd::layoutFor(id);
+        const auto& art = *c1403::faceplateLayout(id);
+        const auto& lcd = *c1403::faceplateGlass(id);
         CHECK(l.width == art.lcdRect.w && l.height == art.lcdRect.h);
         std::set<std::string> names;
         CHECK(l.art == lcd.art.file && l.artScale == lcd.art.scale && l.artScale > 0);
@@ -198,7 +196,9 @@ TEST(app1403_lcd_layout_is_the_generators) {
             if (i.names[0] == "KANA") CHECK(i.caption == "カナ");
         }
         std::set<std::string> core;
-        for (const auto& ind : c1403::Sc61860Lcd::descriptor(g.panel).indicators) core.insert(ind.name);
+        for (const auto& ind : descriptor.indicators) core.insert(ind.name);
+        if (m.slideModeAddress)   // the slide switch shows its mode, not the glass
+            for (const char* mode : {"RUN", "PRO", "RSV"}) CHECK_EQ(core.erase(mode), std::size_t{1});
         CHECK(names == core);
         // The first dot's centre, in art units, as the generator draws it.
         const double cx = art.lcdRect.x + l.dots.x + 0.5 * l.dots.pitchX;
@@ -207,14 +207,13 @@ TEST(app1403_lcd_layout_is_the_generators) {
         CHECK(std::abs(cy - (lcd.dots.y0 + lcd.dots.dotH / 2)) < 1e-9);
         CHECK(l.dots.cellColumns == 5 && l.dots.cellStride == lcd.dots.cellStride);
         CHECK_EQ(l.dots.w, ((lcd.dots.cells - 1) * lcd.dots.cellStride + 5) * l.dots.pitchX);
-        CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{g.other}) == &l);
         const Value v = shell::toValue(l);
         const Value* inds = v.find("indicators");
         CHECK(inds && inds->elements() && !inds->elements()->empty());
         CHECK(v.find("art") && v.find("art")->string() && *v.find("art")->string() == lcd.art.file);
     }
-    CHECK_EQ(c1403::faceplate::pc1403Lcd().dots.cells, 24);
-    CHECK_EQ(c1403::faceplate::pc1401Lcd().dots.cells, 16);
+    CHECK_EQ(c1403::faceplateGlass(calcu::machine::ModelId{"PC-1403H"})->dots.cells, 24);
+    CHECK_EQ(c1403::faceplateGlass(calcu::machine::ModelId{"PC-1401"})->dots.cells, 16);
     CHECK(c1403::lcd::layoutFor(calcu::machine::ModelId{"PC-1500"}) == nullptr);
 }
 
@@ -258,28 +257,19 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'√'), std::string("sqrt (held)"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift exp"));
     CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("shift left"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("shift right"));
     // Every key a model's map presses, and every key its profile types a
     // character with, is one of its core keys; the PC-1401 has no SML, and
     // its profile counts in its clock's ticks.
-    struct Model {
-        const char* id;
-        const c1403::Sc61860Keyboard::Matrix& keys;
-        calcu::machine::TickRate rate;
-    };
-    for (const Model& m : {Model{"PC-1403H", c1403::Sc61860Keyboard::pc1403(), c1403::modelOf(c1403::kPc1403H)->cyclesPerSecond},
-                           Model{"PC-1402", c1403::Sc61860Keyboard::pc1401(), c1403::modelOf(c1403::kPc1402)->cyclesPerSecond},
-                           Model{"PC-1261", c1403::Sc61860Keyboard::pc1261(), c1403::modelOf(c1403::kPc1261)->cyclesPerSecond},
-                           Model{"PC-1460", c1403::Sc61860Keyboard::pc1460(), c1403::modelOf(c1403::kPc1460)->cyclesPerSecond},
-                           Model{"PC-1360", c1403::Sc61860Keyboard::pc1360(), c1403::modelOf(c1403::kPc1360)->cyclesPerSecond},
-                           Model{"PC-1350", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350)->cyclesPerSecond},
-                           Model{"PC-1350J", c1403::Sc61860Keyboard::pc1350(), c1403::modelOf(c1403::kPc1350J)->cyclesPerSecond}}) {
+    for (const c1403::Model1403& m : c1403::models()) {
         const calcu::machine::ModelId model{m.id};
         const calcu::typing::KeyboardMap* km = typing.keyboardMap(model);
         const calcu::typing::TypingProfile* profile = typing.profile(model);
         CHECK(km && profile);
         if (!km || !profile) continue;
-        CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.rate));
-        const std::set<std::string> core = c1403::test::coreKeys(m.keys);
+        CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.cyclesPerSecond));
+        const std::set<std::string> core = c1403::test::coreKeys(*m.keys);
         for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right,
                            NamedKey::Backspace, NamedKey::Delete, NamedKey::Insert, NamedKey::Home, NamedKey::Tab,
                            NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})
@@ -290,6 +280,12 @@ TEST(app1403_keyboard_map) {
                 if (const auto mapped = km->map(e))
                     for (const auto& p : mapped->presses) CHECK(core.count(p.key.value) == 1);
             }
+        // Forward Delete is the model's clear key, whatever other keys it has.
+        calcu::typing::HostKeyEvent del;
+        del.named = NamedKey::Delete;
+        const auto cleared = km->map(del);
+        CHECK(cleared && cleared->held && cleared->presses.size() == 1 &&
+              cleared->presses[0].key.value == (core.count("cls") ? "cls" : "cce"));
         for (char32_t c = U' '; c <= U'~'; ++c)
             if (const auto presses = profile->charKeys(c, nullptr))
                 for (const auto& p : *presses) CHECK(core.count(p.key.value) == 1);
@@ -307,9 +303,12 @@ TEST(app1403_keyboard_map) {
     if (!map) return;
     CHECK_EQ(keys(NamedKey::Tab), std::string("mode (held)"));
     CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
-    CHECK_EQ(keys(NamedKey::Delete), std::string("del (held)"));
-    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("cls (held)"));
+    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::Home), std::string("cls (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp, 0, true), std::string("def (held)"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("ins (held)"));
     CHECK_EQ(keys(NamedKey::Home, 0, true), std::string("shift cls"));
     CHECK_EQ(keys(NamedKey::End), std::string("sml (held)"));
     CHECK_EQ(keys(NamedKey::Backspace), std::string("left (held)"));
@@ -319,6 +318,19 @@ TEST(app1403_keyboard_map) {
     CHECK_EQ(keys(NamedKey::None, U'<'), std::string("shift lpar"));
     CHECK_EQ(keys(NamedKey::None, U'π'), std::string("shift i"));
     CHECK_EQ(keys(NamedKey::Tab, 0, true), std::string("mode (held)"));
+    // The PC-1475: INS, DEL and BS beside C·CE and BASIC, the PC-1403's shifted characters.
+    map = typing.keyboardMap(calcu::machine::ModelId{"PC-1475"});
+    CHECK(map != nullptr);
+    if (!map) return;
+    CHECK_EQ(keys(NamedKey::Tab), std::string("basic (held)"));
+    CHECK_EQ(keys(NamedKey::Insert), std::string("ins (held)"));
+    CHECK_EQ(keys(NamedKey::Delete), std::string("cce (held)"));
+    CHECK_EQ(keys(NamedKey::Delete, 0, true), std::string("shift cce"));
+    CHECK_EQ(keys(NamedKey::Backspace), std::string("bs (held)"));
+    CHECK_EQ(keys(NamedKey::PageUp), std::string("del (held)"));
+    CHECK_EQ(keys(NamedKey::PageDown), std::string("ins (held)"));
+    CHECK_EQ(keys(NamedKey::Home), std::string());
+    CHECK_EQ(keys(NamedKey::None, U'@'), std::string("shift i"));
     // The PC-1261's slide switch: Tab MODE, Shift+Tab SHIFT, MODE.
     map = typing.keyboardMap(calcu::machine::ModelId{"PC-1261"});
     CHECK(map != nullptr);
@@ -339,13 +351,13 @@ TEST(app1403_web_part_requests) {
     }
     const sessions::ReplyMessage small = r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1403"}}));
     CHECK(small.done && small.result && text(small.result->toValue().find("model")) == "PC-1403");
-    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1421"}})).done);
+    CHECK(!r.ask("c1600.faceplate-map", Value::object({{"model", "PC-1262"}})).done);
 }
 
 // Both families have module slots: a picker lists the media of its own model
 // only, the PC-1360's RAM cards or the PC-1600's modules.
 TEST(app1403_slot_pickers_list_their_models_media) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Rig r(c1403::kPc1360);
     const auto labels = [&r](const std::string& place) {
         std::set<std::string> out;
@@ -443,8 +455,50 @@ TEST(app1403_power_switch_set_control) {
     const sessions::ReplyMessage none = r.send(set, Value::object({{"control", "lamp"}, {"on", true}}));
     CHECK(!none.done);
     CHECK_EQ(none.reason, std::string("The PC-1403H has no control lamp."));
-    const auto& lay = c1403::faceplate::pc1403Layout();
+    const auto& lay = *c1403::faceplateLayout(calcu::machine::ModelId{"PC-1403H"});
     CHECK(lay.switchCount == 1 && std::string(lay.switches[0].name) == "power");
+}
+
+// The PC-1261's slide switch: the control `slide`, moved by `set-control` to
+// a position or a step on, by the keys of its positions, and at OFF one with
+// `power`.
+TEST(app1403_slide_switch_set_control) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
+    Rig r(c1403::kPc1261);
+    const auto state = [&r]() -> std::string {   // the slide's position, and `power`'s
+        const auto* cs = r.controlState();
+        if (!cs || cs->machineControls.size() != 2) return {};
+        const auto& own = cs->machineControls;
+        return own[1].id.value + " " + calcu::peripherals::positionOf(own[1]) + ", " + own[0].id.value + " " +
+               calcu::peripherals::positionOf(own[0]);
+    };
+    const sessions::CommandName set{"set-control"};
+    const auto after = [&](const char* control, const char* position) {
+        const std::string was = state();
+        CHECK(r.send(set, Value::object({{"control", control}, {"position", position}})).done);
+        r.until([&] { return state() != was; });
+        return state();
+    };
+    CHECK_EQ(state(), std::string("slide run, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide pro, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide rsv, power on"));
+    CHECK_EQ(after("slide", "step"), std::string("slide pro, power on"));
+    CHECK_EQ(after("SLIDE", "off"), std::string("slide off, power off"));
+    CHECK_EQ(after("slide", "step"), std::string("slide run, power on"));
+    CHECK_EQ(after("slide", "rsv"), std::string("slide rsv, power on"));
+    CHECK_EQ(after("power", "off"), std::string("slide off, power off"));
+    CHECK_EQ(after("power", "on"), std::string("slide rsv, power on"));   // where it was
+    const Value form = r.controlState()->toValue();
+    const Value* own = form.find("machineControls");
+    CHECK(own && own->elements() && own->elements()->size() == 2);
+    if (!own || !own->elements() || own->elements()->size() != 2) return;
+    const Value& slide = own->elements()->back();
+    CHECK(text(slide.find("form")) == "slide" && text(slide.find("position")) == "rsv");
+    CHECK(slide.find("positions") && slide.find("positions")->elements() && slide.find("positions")->elements()->size() == 4);
+    CHECK_EQ(r.send(set, Value::object({{"control", "slide"}, {"position", "cal"}})).reason,
+             std::string("The control slide of the PC-1261 has no position cal."));
+    CHECK_EQ(r.send(set, Value::object({{"control", "slide"}, {"on", true}})).reason,
+             std::string("The control slide of the PC-1261 takes a position: off, run, pro, rsv."));
 }
 
 #ifdef CALCU_WEB_TEST_AIDS

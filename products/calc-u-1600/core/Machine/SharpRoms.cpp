@@ -33,7 +33,7 @@ const calcu::roms::FullSet& fullRomSet() {
         const calcu::roms::FullSetEntry modules[] = {
             {RomEntry{"CE-502B.module.yaml", RomEncoding::Text, 16384, ContentUnit::Bytes, "7c7af4b7adab69b5e75297bc1c3d7279"},
              {calcu::roms::NeededBy{PeripheralId{"CE-502B"}, std::nullopt}}},
-            {RomEntry{"CE-157.module.yaml", RomEncoding::Text, 4096, ContentUnit::Bytes, "5d4a04ca8d33cfbb21db8cd45b5a8f4f"},
+            {RomEntry{"CE-157.module.yaml", RomEncoding::Text, 4096, ContentUnit::Bytes, "fa41cd4ed65f9cfae66e816abdf6cd55"},
              {calcu::roms::NeededBy{PeripheralId{"CE-157"}, std::nullopt}}}};
         calcu::roms::FullSet s = calcu::roms::fullSet(sharpCatalogue(), std::span(modules));
         const std::string hostDrive = hostDriveEntry().fileName;

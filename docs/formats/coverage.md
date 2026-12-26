@@ -67,7 +67,7 @@ SC61860 iram - 0x02 0 74604 63345
 
 | Product | exec | bank | read and write |
 |---|---|---|---|
-| Calc-U-1600, SC61860 models | memory | the ROM bank inside 4000–7FFF: 0x08–0x0b on the PC-1403H and PC-1403, 0x00–0x07 on the PC-1360 | memory and iram, every access |
+| Calc-U-1600, SC61860 models | memory | the ROM bank inside 4000–7FFF, by the value that selects it, `0x08` (each model's: [the help's table](../../products/calc-u-1600/help/07-debugger.md#the-sc61860-models)) | memory and iram, every access |
 | Calc-U-1600, the others | each target's code space | the SC7852: the page's bank of port 31H, `0x00`–`0x07` (pages A and D `0x00`–`0x01`); page B's bank 3 `3a` or `3b`; page C's banks 2 and 3 with Slot 2's vertical bank (port 28H), `0x02/0x05`. The LH5803: `-` | — (no marks) |
 | Calc-U-59 | `rom` of TMC0501 | `-` | — (no marks) |
 

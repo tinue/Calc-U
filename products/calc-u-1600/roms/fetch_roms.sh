@@ -12,7 +12,7 @@
 #
 # Usage: products/calc-u-1600/roms/fetch_roms.sh
 #
-# Writes (50 files, into this directory):
+# Writes (into this directory):
 #   PC-1500_A01.ROM, PC-1500_A03.ROM, PC-1500_A04.ROM
 #     -- from tinue/PC-1500-ROM (dumps/a01/PC-1500-A01.BIN, ...; originally
 #        Jeff-Birt/Sharp_PC-1500_ROM_Disassembly, Original_ROMs/)
@@ -37,34 +37,8 @@
 #        module's definition with its ROM bytes
 #   PC1500_ROM_BASE=<url> overrides that repo's base URL (its root, e.g. a
 #   file:// URL to a local checkout).
-#   The PC-1403H's and its kin's, all from tinue/PC-1403-ROM:
-#   PC1403-INTROM.bin, PC1403-BANK08.bin ... PC1403-BANK0B.bin
-#     -- dumps/pc1403h/introm.bin, extrom08.bin ... extrom0b.bin: the
-#        PC-1403H dumped from our own machine, the CPU's mask ROM and the
-#        four banks, byte-identical to the PC-1403's.
-#   PC1401-CPU.bin, PC1401-BASIC.bin
-#     -- dumps/pc1401/sc61860.a08, sc613256.d30: the PC-1401's CPU and
-#        BASIC ROMs, the PC-1402's too.
-#   PC1421-CPU.bin, PC1421-BASIC.bin
-#     -- dumps/pc1421/sc61860.a12, bas-1421.rom: the PC-1421's.
-#   PC1261-CPU.bin, PC1261-BASIC.bin
-#     -- dumps/pc1261/cpu-1261.rom, bas-1261.rom: the PC-1261's, validated on
-#        a real one.
-#   PC1460-INTROM.bin, PC1460-BANK00.bin ... PC1460-BANK03.bin
-#     -- dumps/pc1460/introm.bin, extrom00.bin ... extrom03.bin: the PC-1460's
-#        mask ROM and its four banks.
-#   PC1360-CPU.bin, PC1360-BANK0.bin ... PC1360-BANK7.bin
-#     -- dumps/pc1360/cpu-1360.rom, b0-1360.rom ... b7-1360.rom: the PC-1360's
-#        mask ROM and the eight banks of its system ROM, ROM version 5.
-#   PC1360V2-BANK0.bin ... PC1360V2-BANK5.bin, PC1360V2-BANK7.bin
-#     -- dumps/pc1360v2/b0-1360.rom ...: the banks of ROM version 2 that differ
-#        from version 5 (its mask ROM and bank 6 are version 5's images, so
-#        they are fetched once).
-#   PC1350-CPU.bin, PC1350-BASIC.bin
-#     -- dumps/pc1350/cpu-1350.rom, bas-1350.rom: the PC-1350's, ROM version 1.
-#   PC1350V0-BASIC.bin
-#     -- dumps/pc1350v0/bas-1350.rom: the BASIC ROM of version 0 (its mask ROM
-#        is version 1's).
+#   The files of the SC61860 models, all from tinue/PC-1403-ROM: the list
+#   below, one directory per dumped machine (README.md: which model runs which).
 #   PC1403_ROM_BASE=<url> overrides that repository's base URL (its root,
 #   e.g. a file:// URL to a local checkout).
 set -eu
@@ -87,7 +61,7 @@ fetch_if_needed "$ROMS_DIR/CE-150.ROM" eb9aa5156c6849890b137799efc50a4b "$PC1500
 fetch_if_needed "$ROMS_DIR/CE-158.ROM" aa952878fb29da4844791d95185649ca \
   "$PC1500_BASE/ce158/CE-158-LOW.BIN" "$PC1500_BASE/ce158/CE-158-HIGH.BIN"
 fetch_if_needed "$ROMS_DIR/CE-502B.module.yaml" 7c7af4b7adab69b5e75297bc1c3d7279 "$PC1500_REPO/modules/CE-502B.card.yaml"
-fetch_if_needed "$ROMS_DIR/CE-157.module.yaml" 5d4a04ca8d33cfbb21db8cd45b5a8f4f "$PC1500_REPO/modules/CE-157.card.yaml"
+fetch_if_needed "$ROMS_DIR/CE-157.module.yaml" fa41cd4ed65f9cfae66e816abdf6cd55 "$PC1500_REPO/modules/CE-157.card.yaml"
 
 # ---- PC-1600 (tinue/PC-1600-ROM) -- upstream files are uppercase .BIN in
 # dumps/new/ (current ROM), dumps/old/ (older ROM) and dumps/ce1600p/{new,old}/
@@ -128,7 +102,7 @@ fetch_ce1600p new PC1600-P1-B5-CE1600P-OR-F  a675c6dbdf7dc4c10e8d96891e196f8f
 fetch_ce1600p old PC1600-P1-B4-CE1600P       df41b050acbc29c83214cbaaf29bee91
 fetch_ce1600p old PC1600-P1-B5-CE1600P-OR-F  33f3ef7207eac06587cc4c6d70c6cbd0
 
-# ---- PC-1403H, PC-1403, PC-1401, PC-1402, PC-1421, PC-1261, PC-1460, PC-1360, PC-1350 (tinue/PC-1403-ROM)
+# ---- the SC61860 models (tinue/PC-1403-ROM)
 # -- one directory per machine under dumps/. ----
 PC1403_REPO="${PC1403_ROM_BASE:-https://raw.githubusercontent.com/tinue/PC-1403-ROM/main}"
 PC1403_BASE="$PC1403_REPO/dumps/pc1403h"
@@ -174,9 +148,21 @@ fetch_if_needed "$ROMS_DIR/PC1360V2-BANK4.bin" 2d8367f3af511abf57f8185fbf566f9b 
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK5.bin" 08391c2ebaa8b397b5920e11d9622e2e "$PC1360V2_BASE/b5-1360.rom"
 fetch_if_needed "$ROMS_DIR/PC1360V2-BANK7.bin" 31c9dd3b5f2bebd75aab95659f2f329f "$PC1360V2_BASE/b7-1360.rom"
 
+PC1475_BASE="$PC1403_REPO/dumps/pc1475"
+fetch_if_needed "$ROMS_DIR/PC1475-CPU.bin"   a414496aac5ffb97100a790fd55cecff "$PC1475_BASE/cpu-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK0.bin" 218c87934a8af4d102866179c53b3d9b "$PC1475_BASE/b0-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK1.bin" ad6f07f3b06bae56f4d169ef4eb9d3e9 "$PC1475_BASE/b1-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK2.bin" 55ab5f14df40121bf2defa386099e081 "$PC1475_BASE/b2-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK3.bin" 03ef4275df220a7af3e3780e204b2dee "$PC1475_BASE/b3-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK4.bin" 81570f174e218851947935abb2cbfbfd "$PC1475_BASE/b4-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK5.bin" 92bfba56fc29f506ceaf6b867d4674c1 "$PC1475_BASE/b5-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK6.bin" 9d7a60bed0e5a90a17b7510862ef6d73 "$PC1475_BASE/b6-1475.rom"
+fetch_if_needed "$ROMS_DIR/PC1475-BANK7.bin" 4302504c030ed669879027018d2fb804 "$PC1475_BASE/b7-1475.rom"
+
 PC1350_BASE="$PC1403_REPO/dumps/pc1350"
 fetch_if_needed "$ROMS_DIR/PC1350-CPU.bin"   720d02aaf0c39aa36688b8b776a3f009 "$PC1350_BASE/cpu-1350.rom"
 fetch_if_needed "$ROMS_DIR/PC1350-BASIC.bin" e437932e0c21245acc7d388dd2cbcf1e "$PC1350_BASE/bas-1350.rom"
-fetch_if_needed "$ROMS_DIR/PC1350V0-BASIC.bin" f2a908225a327ca7619eb91c04d1fe7a "$PC1403_REPO/dumps/pc1350v0/bas-1350.rom"
+PC1350V0_BASE="$PC1403_REPO/dumps/pc1350v0"
+fetch_if_needed "$ROMS_DIR/PC1350V0-BASIC.bin" f2a908225a327ca7619eb91c04d1fe7a "$PC1350V0_BASE/bas-1350.rom"
 
 fetch_summary

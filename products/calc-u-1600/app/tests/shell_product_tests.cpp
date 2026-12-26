@@ -1,5 +1,6 @@
 // What Calc-U-1600 gives the shell, checked against each model's control
 // state, and the help address and the About texts.
+#include "EveryModel.hpp"
 #include "SessionFixture.hpp"
 #include "TestHarness.hpp"
 #include "app/SharpChrome.hpp"
@@ -19,8 +20,8 @@ TEST(shell_product_complete) {
     const calcu::shell::ShellProduct p = cu1600::shellProduct("1.0", "test", true);
     SessionFixture f;
     std::vector<calcu::sessions::Value> states;
-    for (const char* model : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", 
-                              "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J"}) {
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel) {
+        const char* const model = m.id;
         CHECK(model == std::string("PC-1500") ? f.start(model) : f.model(model));
         if (std::string(model) == "PC-1600") CHECK(f.attach("CE-1600P"));
         if (std::string(model) == "PC-1403H")   // its two drives
@@ -60,7 +61,12 @@ TEST(help_address_and_about_texts) {
     const calcu::shell::AboutModel a = calcu::shell::about(p);
     CHECK_EQ(a.name, std::string("Calc-U-1600"));
     CHECK_EQ(a.version, std::string("Version 0.9.0 (abc123)"));
-    CHECK(a.lines.size() == 2 && a.lines[0] == "An emulator of the Sharp PC-1500/1500A/1600, PC-1403H/1403, PC-1401/1402, PC-1460, PC-1360 and PC-1350 pocket computers.");
+    // Every model by its group, the Japanese one (a regional version) left out.
+    for (const auto& group : cu1600::test::everyGroup())
+        CHECK(a.lines.at(0).find(group.front()) != std::string::npos);
+    CHECK(a.lines.at(0).starts_with("An emulator of the Sharp PC-"));
+    CHECK(a.lines.at(0).find("PC-1500/1500A and PC-1600 pocket computers.") != std::string::npos);
+    CHECK(a.lines.at(0).find("1350J") == std::string::npos);
     CHECK(p.aboutLabel == "About Calc-U-1600…");
     CHECK_EQ(a.links.size(), std::size_t{2});
     CHECK(a.links.size() == 2 && a.links[0].first == "GitHub" && a.links[0].second == "https://github.com/tinue/Calc-U");

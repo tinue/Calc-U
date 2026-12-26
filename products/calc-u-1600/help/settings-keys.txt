@@ -14,11 +14,14 @@ product [rom] PC-1360
 product [rom] PC-1350
 product [rom] PC-1350J
 family [preset] <model>
+product [preset] PC-1261
 product [preset] PC-1350
 product [preset] PC-1360
 product [preset] PC-1401
 product [preset] PC-1403
+product [preset] PC-1421
 product [preset] PC-1460
+product [preset] PC-1475
 product [preset] PC-1500
 product [preset] PC-1600
 family [storage] save-folder

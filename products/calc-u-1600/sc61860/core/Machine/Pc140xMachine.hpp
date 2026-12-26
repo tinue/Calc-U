@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/RamCardSlots.hpp"
+#include "Board/RamCards.hpp"
 #include "Ce126p/Ce126p.hpp"
 #include "Port11/Ce140fDrive.hpp"
 #include "Ce140f/DriveLog.hpp"
@@ -22,9 +22,7 @@
 #include "peripherals/Controls.hpp"
 
 // A PC-140x behind the machine interface, built from its model's row
-// (Models1403): the PC-1403H, PC-1403 and PC-1460 on board B (Board1403), the
-// PC-1401, PC-1402 and PC-1421 on theirs (Board1401), the PC-1360 (Board1360)
-// and the PC-1261 (Board1261) on their own, each with its ROMs.
+// (Models1403): its board, its ROMs, its keys and display.
 // Reset is the RESET button with C·CE held and keeps the RAM; a cold boot
 // empties it, after which the PC-1403's ROM asks MEMORY ALL CLEAR O.K.? and
 // waits for ENTER. The POWER switch is the machine's own control `power`
@@ -50,7 +48,7 @@ class Pc140xMachine final : public Sc61860Machine {
 public:
     // `board`: the model's (buildBoard), its ROMs loaded.
     Pc140xMachine(calcu::machine::MachineDescriptor, std::optional<calcu::machine::VariantId> variant,
-                  std::unique_ptr<Sc61860Board> board, const Model1403& model);
+                  std::unique_ptr<Board> board, const Model1403& model);
 
     void reset() override;
     // With card slots switchedOn(); the others' a reset.
@@ -71,11 +69,15 @@ public:
     calcu::machine::Capability* capability(const calcu::machine::CapabilityId&) override;
     using calcu::machine::Machine::capability;
 
-    Sc61860Board& board() { return *board_; }
+    Board& board() { return *board_; }
 
     static constexpr const char* kPowerSwitch = "power";
-    // The models' own control: the POWER switch.
-    static std::vector<calcu::machine::ControlDescriptor> controls();
+    // The slide switch of a model that has one for the power and the mode: the
+    // same slide as `power` and the keys of its positions.
+    static constexpr const char* kSlideSwitch = "slide";
+    // The model's own controls: the POWER switch, and the slide switch with its
+    // positions from OFF up.
+    static std::vector<calcu::machine::ControlDescriptor> controls(const Sc61860Keyboard::Matrix&);
 
 protected:
     void plug(calcu::machine::PeripheralRequest, const calcu::machine::PeripheralDescriptor&,
@@ -84,6 +86,10 @@ protected:
 
 private:
     void powerSwitch(bool on);
+    void slideTo(const std::string& position);
+    void slideMoved();   // the slide's control follows the keyboard
+    // The ROM's key wait has taken the slide's position as its mode.
+    bool slideTaken() const;
     void releaseResetKey();
     // A machine with card slots switched off with its POWER switch and on
     // again: the mark its OFF routine leaves in (20-27), Model1403::powerOffMark
@@ -107,8 +113,7 @@ private:
     // now (FFFF with no card, the PC-1350's own RAM) to the row's end.
     class Memory final : public ProgramMemory {
     public:
-        // `cards`: the board's card slots, nullptr for a board without.
-        Memory(Sc61860Board& b, const Model1403& m, const RamCardSlots* cards) : board_(b), model_(m), cards_(cards) {}
+        Memory(Board& b, const Model1403& m) : board_(b), model_(m) {}
         std::uint16_t ramStart() const override;
         std::uint32_t ramEnd() const override { return model_.ramEnd; }
         const SystemRam& systemRam() const override { return *model_.systemRam; }
@@ -117,21 +122,22 @@ private:
         Write write(std::uint16_t a, const std::uint8_t* data, std::size_t size) override;
 
     private:
-        Sc61860Board& board_;
+        Board& board_;
         const Model1403& model_;
-        const RamCardSlots* cards_;
     };
 
-    std::unique_ptr<Sc61860Board> board_;
+    std::unique_ptr<Board> board_;
     const Model1403& model_;
-    RamCardSlots* cards_;                // board_'s card slots, nullptr without
+    RamCards* cards_;                // board_'s card slots, nullptr without
     calcu::machine::Ticks scanWindow_;   // ready for this long after the last scan
     int offStep_;                        // a switched-off machine advances in steps of 2 ms
-    Sc61860Debugging debug_{*board_};
-    Memory memory_{*board_, model_, cards_};
+    Sc61860Debugging debug_{*board_, model_.passThrough};
+    Memory memory_{*board_, model_};
     std::unique_ptr<calcu::debugger::InspectorViews> inspector_;
     calcu::peripherals::ControlTable controls_;
     calcu::machine::Ticks lastScan_ = 0;
+    std::string slideAt_;                // the slide's position as last moved
+    bool slidePending_ = false;          // the ROM has not scanned the keys at it yet
     bool scanned_ = false;
     bool resetKeyHeld_ = false;   // C·CE, held by reset() until the ROM's next scan returns
 
@@ -192,10 +198,10 @@ private:
 
     // The module slots: the RAM card in each, the module medium of its
     // slot. Its content is the card as switching off leaves it
-    // (RamCardSlots::cardSwitchedOff), made again when the card changes.
+    // (RamCards::cardSwitchedOff), made again when the card changes.
     struct CardSlot final : calcu::media::ModuleMedium {
-        const Sc61860Board* board = nullptr;
-        RamCardSlots* cards = nullptr;
+        const Board* board = nullptr;
+        RamCards* cards = nullptr;
         int slot = 0;
         std::optional<calcu::machine::PlugEntry> entry;
         calcu::machine::CapabilityId capabilityId() const;   // of the card in it

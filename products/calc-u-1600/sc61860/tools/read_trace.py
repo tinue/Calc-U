@@ -22,9 +22,23 @@ from pathlib import Path
 
 MAGIC = 0x53433631  # 'SC61'
 VERSION = 1
-MODELS = {0: "PC-1403H", 1: "PC-1403", 2: "PC-1401", 3: "PC-1402", 4: "PC-1421", 5: "PC-1360",
-          6: "PC-1261", 7: "PC-1460", 8: "PC-1350", 9: "PC-1350J"}
-BANKLESS = (2, 3, 4, 6, 8, 9)  # the PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J have no ROM banks: no bank to name
+# generated: models (tools/gen_models.py)
+MODELS = {
+    0: "PC-1403H",
+    1: "PC-1403",
+    2: "PC-1401",
+    3: "PC-1402",
+    4: "PC-1421",
+    5: "PC-1360",
+    6: "PC-1261",
+    7: "PC-1460",
+    8: "PC-1350",
+    9: "PC-1350J",
+    10: "PC-1475",
+}
+# Those without ROM banks: no bank to name.
+BANKLESS = {2, 3, 4, 6, 8, 9}
+# end generated
 HEADER_BYTES = 16
 START, INSTRUCTION, END = 0x01, 0x02, 0x03
 INSTRUCTION_PAYLOAD = 28
@@ -165,15 +179,17 @@ def coverage_line(rec: dict) -> str:
     )
 
 
-# Of each model: the CPU's ROM, the BASIC ROM at 8000, the banks without their number.
+# Of each model: the CPU's ROM, the BASIC ROM at 8000, the banks with their latch value.
 IMAGES = {
-    "PC-1403H": ("PC1403-INTROM", None, "PC1403-BANK"),
-    "PC-1403": ("PC1403-INTROM", None, "PC1403-BANK"),
+    "PC-1403H": ("PC1403-INTROM", None, "PC1403-BANK{:02X}"),
+    "PC-1403": ("PC1403-INTROM", None, "PC1403-BANK{:02X}"),
     "PC-1401": ("PC1401-CPU", "PC1401-BAS", None),
     "PC-1402": ("PC1401-CPU", "PC1401-BAS", None),
     "PC-1421": ("PC1421-CPU", "PC1421-BAS", None),
+    "PC-1360": ("PC1360-CPU", None, "PC1360-B{:X}"),
+    "PC-1475": ("PC1475-CPU", None, "PC1475-B{:X}"),
     "PC-1261": ("PC1260-CPU", "PC1260-BAS", None),
-    "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK"),
+    "PC-1460": ("PC1460-INTROM", None, "PC1460-BANK{:02X}"),
     "PC-1350": ("PC1350-CPU", "PC1350-BAS", None),
     "PC-1350J": ("PC1350-CPU", "PC1350-BAS", None),
 }
@@ -189,7 +205,7 @@ def image(model: str, space: str, address: int, bank) -> str:
     if basic and address >= 0x8000:
         return basic
     if banks and bank is not None and in_window(address):
-        return f"{banks}{bank:02X}"
+        return banks.format(bank)
     return space
 
 

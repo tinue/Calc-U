@@ -17,15 +17,14 @@ _Avoid_: suite
 
 **Model**:
 A real device a product reproduces and the user picks: TI-59, TI-58,
-TI-58C, PC-1500, PC-1500A, PC-1600, PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1460, PC-1360, PC-1350, PC-1350J. The PC-1421 and PC-1261 are models of the harness only.
+TI-58C; the Sharp models are those of `products/calc-u-1600/models.json`.
 _Avoid_: machine variant, variant (for this)
 
 **Model family**:
 Models that share their hardware and code: the TI-58/58C/59 in Calc-U-59;
-in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, the
-PC-1403H/1403/1401/1402/1460/1360/1350/1350J and the harness's PC-1421/1261, named
-after their CPU.
+in Calc-U-1600 the PC-1500/1500A/1600 and the **SC61860 models**, named
+after their CPU. Of these, the models with a **disk drive port** take the CE-140F,
+and the models with **RAM cards** have one or two card slots.
 
 **Model group**:
 The models of a product with the same firmware, which differ in memory or
@@ -119,7 +118,8 @@ _Avoid_: device, card, periphery
 **Control**:
 A switch or key that is not a key of the machine: a peripheral's, such
 as the PC-100C's TRACE, PRINT and ADV, or the machine's own outside its
-key matrix, such as the PC-1403's POWER switch; set with `set-control`
+key matrix, such as the PC-1403's POWER switch or the PC-1261's slide
+switch, which has several positions; set with `set-control`
 (the machine's own without a peripheral), a preset's own switch with
 `switch:`.
 
@@ -181,7 +181,7 @@ _Avoid_: Set Switch, read-only flag
 **Module slot**:
 A connector of a machine with the pin-out for modules: the TI-59's 8-pin slot,
 the PC-1500's memory slot, the PC-1600's Slot 1 and Slot 2, the PC-1360's
-`slot-1` and `slot-2`, which hold RAM cards.
+and the PC-1475's `slot-1` and `slot-2`, which hold RAM cards.
 _Avoid_: card slot, bay
 
 **Module definition**:
@@ -611,8 +611,8 @@ the eject. It is only written, never read.
 _Avoid_: tape recording
 
 **RAM card**:
-The PC-1360's memory, battery-backed static RAM of 2, 4, 8, 16 or 32 KB
-in a module slot, stored as a `.ramcard.yaml` file. Its one property is
+The memory of the SC61860 models with card slots, battery-backed static RAM
+of 2, 4, 8, 16, 32 or 64 KB (64 KB on the PC-1475 only) in a module slot, stored as a `.ramcard.yaml` file. Its one property is
 its size; the templates are the bundled empty cards, one per size (`RAM card
 8 KB`).
 _Avoid_: memory card, CE-212M (for the medium)

@@ -1,9 +1,9 @@
-// The PC-1360's RAM cards: the board's address table for every pair of
+// The RAM cards of the PC-1360 and the PC-1475: the board's address table for every pair of
 // sizes, a card coming and going, the card as switching off leaves it, the
 // card file (app/MediaKinds1403), and on the real ROM through the harness a
 // card made, Name & Saved while the program runs, swapped for a fresh one,
 // and loaded by a fresh machine with its program; a change to the named card
-// saved by itself; the cards a source's .mem1 and .mem2 name
+// saved by itself; the PC-1475's RAM disk on a card of 64 KB; the cards a source's .mem1 and .mem2 name
 // (app/PresetRules1403). Skipped without the PC-1360's ROMs where they are needed.
 
 #include <cstdint>
@@ -15,7 +15,6 @@
 
 #include "../app/MediaKinds1403.hpp"
 #include "../app/PresetRules1403.hpp"
-#include "Board/Board1360.hpp"
 #include "HarnessRun1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "Test1403.hpp"
@@ -26,7 +25,7 @@
 namespace {
 
 namespace fs = std::filesystem;
-using c1403::Board1360;
+using c1403::Board;
 using calcu::testing::readText;
 using c1403::test::command;
 using c1403::test::has;
@@ -34,13 +33,13 @@ using c1403::test::mode;
 using c1403::test::Run;
 using calcu::testing::TempFolder;
 
-constexpr std::uint8_t kOpen = Board1360::kOpenBus;
+constexpr std::uint8_t kOpen = Board::kOpenBus;
 
 // A card of `size` bytes, each byte `fill`.
 std::vector<std::uint8_t> card(std::size_t size, std::uint8_t fill) { return std::vector<std::uint8_t>(size, fill); }
 
 // Each card's bytes the slot's number (1, 2), the CPU reading them back.
-bool reads(const Board1360& b, std::uint32_t from, std::uint32_t to, std::uint8_t want) {
+bool reads(const Board& b, std::uint32_t from, std::uint32_t to, std::uint8_t want) {
     for (std::uint32_t a = from; a < to; a += 0x100)
         if (b.peek(static_cast<std::uint16_t>(a)) != want) {
             std::fprintf(stderr, "  %04X: %02X, not %02X\n", a, b.peek(static_cast<std::uint16_t>(a)), want);
@@ -54,13 +53,16 @@ bool reads(const Board1360& b, std::uint32_t from, std::uint32_t to, std::uint8_
 // The service manual's table (PC-1403-Ref PC-1360-Memory-Map.md, RAM
 // cards), SLOT as the ROM writes it: two cards of 32 KB or less together
 // back to back at the top, slot 2's above, 08-0B naming its size; more than
-// 32 KB together, 04: each card from 8000 in its own bank, repeating.
-TEST(board1360_card_table) {
+// 32 KB together, 04: each card from 8000 in its own bank, repeating. The
+// PC-1475's is the same (PC-1475-Memory-Map.md).
+void checkCardTable(const char* model) {
+    const char* const pinOut = c1403::modelOf(model)->cardPinOut();
     for (std::size_t s1 : c1403::kRamCardSizes)
         for (std::size_t s2 : c1403::kRamCardSizes) {
-            Board1360 b;
-            CHECK(b.setCard(0, card(s1, 1)));
-            CHECK(b.setCard(1, card(s2, 2)));
+            if (!c1403::ramCardFits(s1, pinOut) || !c1403::ramCardFits(s2, pinOut)) continue;
+            Board b = c1403::test::boardOf(model);
+            CHECK(b.cardSlots()->setCard(0, card(s1, 1)));
+            CHECK(b.cardSlots()->setCard(1, card(s2, 2)));
             if (s1 + s2 <= 0x8000) {
                 std::uint8_t code = 0x08;
                 for (std::size_t w = 0x800; w < s2; w <<= 1) ++code;
@@ -71,7 +73,7 @@ TEST(board1360_card_table) {
                 CHECK(reads(b, low, top, 1));
                 CHECK(reads(b, 0x8000, low, kOpen));
             } else {
-                b.write(0x3C00, Board1360::kSlotBanked);
+                b.write(0x3C00, c1403::RamCards::kSlotBanked);
                 b.outF(0x00);
                 CHECK(reads(b, 0x8000, 0x10000, 1));
                 b.outF(0x04);
@@ -80,41 +82,80 @@ TEST(board1360_card_table) {
         }
 }
 
+TEST(board1360_card_table) { checkCardTable(c1403::kPc1360); }
+TEST(board1475_card_table) { checkCardTable(c1403::kPc1475); }
+
+// The PC-1475's card page (3600) drives A15 and A16 of the cards: a card of 64
+// KB has its halves on pages 0 and 1 and again on 2 and 3; a smaller one
+// repeats on every page, which the ROM's size probe looks for. The PC-1360's
+// register at 3600 leaves its cards alone.
+TEST(board1475_card_page) {
+    for (std::size_t size : c1403::kRamCardSizes) {
+        Board b = c1403::test::boardOf(c1403::kPc1475);
+        std::vector<std::uint8_t> bytes(size);
+        for (std::size_t i = 0; i < size; ++i) bytes[i] = static_cast<std::uint8_t>((i >> 8) ^ i);
+        CHECK(b.cardSlots()->setCard(1, bytes));
+        b.outF(0x04);
+        for (std::uint32_t page = 0; page < 4; ++page) {
+            b.write(0x3600, static_cast<std::uint8_t>(page | 0xF8));   // two bits of the register count
+            bool same = true;
+            for (std::uint32_t a = 0x8000; a < 0x10000; a += 0x101)
+                same = same && b.read(static_cast<std::uint16_t>(a)) == bytes[(page * 0x8000 + a - 0x8000) % size];
+            CHECK(same);
+        }
+        CHECK_EQ(b.cardSlots()->cardsStart(), 0x10000u - static_cast<std::uint32_t>(std::min<std::size_t>(size, 0x8000)));
+    }
+    Board b = c1403::test::boardOf(c1403::kPc1475);
+    CHECK(b.cardSlots()->setCard(1, card(0x10000, 0)));
+    b.outF(0x04);
+    b.write(0x3600, 0x01);
+    b.write(0x8000, 0x5A);
+    CHECK_EQ(b.cardSlots()->card(1)[0x8000], 0x5A);
+    b.write(0x3600, 0x00);
+    CHECK_EQ(b.read(0x8000), 0x00);
+    CHECK_EQ(b.read(0x3600), kOpen);   // write-only
+
+    Board other = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(other.cardSlots()->setCard(0, card(0x8000, 7)));
+    other.write(0x3600, 0x01);
+    CHECK(reads(other, 0x8000, 0x10000, 7));
+}
+
 // A card goes in and out at any time; only its sizes are taken. A write
 // that changes a byte moves its slot's revision, as does each change of
 // card; a cold start keeps the card.
 TEST(board1360_card_in_and_out) {
-    Board1360 b;
-    CHECK(!b.setCard(0, card(0xC00, 0)));
-    CHECK(!b.setCard(0, card(0x10000, 0)));
-    CHECK(b.card(0).empty());
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(!b.cardSlots()->setCard(0, card(0xC00, 0)));
+    CHECK(!b.cardSlots()->setCard(0, card(0x10000, 0)));
+    CHECK(b.cardSlots()->card(0).empty());
     CHECK_EQ(b.peek(0x8000), kOpen);
-    CHECK(b.setCard(0, card(0x2000, 0)));
-    const std::uint64_t r = b.cardRevision(0);
+    CHECK(b.cardSlots()->setCard(0, card(0x2000, 0)));
+    const std::uint64_t r = b.cardSlots()->cardRevision(0);
     b.write(0xE000, 0x00);   // the same byte
-    CHECK_EQ(b.cardRevision(0), r);
+    CHECK_EQ(b.cardSlots()->cardRevision(0), r);
     b.write(0xE000, 0x5A);
-    CHECK_EQ(b.cardRevision(0), r + 1);
-    CHECK_EQ(b.cardRevision(1), std::uint64_t{0});
+    CHECK_EQ(b.cardSlots()->cardRevision(0), r + 1);
+    CHECK_EQ(b.cardSlots()->cardRevision(1), std::uint64_t{0});
     b.coldStart();
     CHECK_EQ(b.peek(0xE000), 0x5A);
-    const std::vector<std::uint8_t> out = b.takeCard(0);
+    const std::vector<std::uint8_t> out = b.cardSlots()->takeCard(0);
     CHECK_EQ(out.size(), std::size_t{0x2000});
     CHECK_EQ(out[0], 0x5A);
-    CHECK(b.card(0).empty());
+    CHECK(b.cardSlots()->card(0).empty());
     CHECK_EQ(b.peek(0xE000), kOpen);
-    CHECK(b.cardRevision(0) > r + 1);
+    CHECK(b.cardSlots()->cardRevision(0) > r + 1);
 }
 
 // While the CPU runs, the card leaves as switching off would leave it: FFF4
 // A5 and the system cells FFD6-FFF4 and FFF6-FFFF in the header at the
 // memory's base + 06 and + 26; the card in the slot is not changed.
 TEST(board1360_card_switched_off) {
-    Board1360 b;
-    CHECK(b.setCard(0, card(0x8000, 0)));
+    Board b = c1403::test::boardOf(c1403::kPc1360);
+    CHECK(b.cardSlots()->setCard(0, card(0x8000, 0)));
     for (std::uint16_t a = 0xFFD6; a != 0; ++a) b.write(a, static_cast<std::uint8_t>(a & 0xFF));
     b.write(0xFFF7, 0x80);   // the memory from 8000: real addresses
-    const std::vector<std::uint8_t> off = b.cardSwitchedOff(0);
+    const std::vector<std::uint8_t> off = b.cardSlots()->cardSwitchedOff(0);
     CHECK_EQ(off[0x7FF4], 0xA5);
     CHECK_EQ(off[0x06], 0xD6);
     CHECK_EQ(off[0x23], 0xF3);
@@ -124,7 +165,29 @@ TEST(board1360_card_switched_off) {
     CHECK_EQ(off[0x27], 0x80);   // FFF7
     CHECK_EQ(off[0x2F], 0xFF);
     CHECK_EQ(b.peek(0xFFF4), 0xF4);   // the slot's card as it was
-    CHECK_EQ(b.card(0)[0x06], 0x00);
+    CHECK_EQ(b.cardSlots()->card(0)[0x06], 0x00);
+}
+
+// The PC-1475's RAM file card in slot 2 holds no BASIC memory: it leaves as it
+// is, and the memory's mark goes to the card in slot 1, whichever card and
+// page the ROM has selected.
+TEST(board1475_file_card_switched_off) {
+    for (const bool c1 : {false, true})
+        for (const std::uint8_t page : {0, 1}) {
+            Board b = c1403::test::boardOf(c1403::kPc1475);
+            std::vector<std::uint8_t> memory = card(0x8000, 0), files = card(0x10000, 0x80);
+            memory[0x7FF7] = 0x80;   // the memory from 8000: real addresses
+            for (std::uint8_t i = 0; i < 6; ++i) files[i] = static_cast<std::uint8_t>(0xA0 + i);
+            CHECK(b.cardSlots()->setCard(0, memory));
+            CHECK(b.cardSlots()->setCard(1, files));
+            b.outF(c1 ? 0x04 : 0x00);
+            b.write(0x3600, page);
+            CHECK(b.cardSlots()->cardSwitchedOff(1) == files);
+            const std::vector<std::uint8_t> off = b.cardSlots()->cardSwitchedOff(0);
+            CHECK_EQ(off[0x7FF4], 0xA5);
+            CHECK_EQ(off[0x24], 0xA5);
+            CHECK_EQ(off[0x27], 0x80);
+        }
 }
 
 // The file of a card: written and read back, every size; the sizes and the
@@ -151,7 +214,7 @@ TEST(ram_card_file) {
     std::string bad = written;
     bad.replace(bad.find("size-kb: 8"), 10, "size-kb: 6");
     CHECK(!c1403::parseRamCardFile(bad, &back, &error));
-    CHECK(has(error, "not 2, 4, 8, 16 or 32"));
+    CHECK(has(error, "not 2, 4, 8, 16, 32 or 64"));
     bad = written;
     bad.replace(bad.find("size-kb: 8"), 10, "size-kb: 4");   // the bytes of 8 KB
     CHECK(!c1403::parseRamCardFile(bad, &back, &error));
@@ -206,7 +269,7 @@ TEST(ram_card_bundled_files) {
 // The PC-1360 as the model alone has both slots empty and shows only an
 // asterisk, as the real machine does: no prompt, no RUN mode.
 TEST(ram_card_pc1360_without_a_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     CHECK(r.server != nullptr);
     if (!r.server) return;
@@ -223,7 +286,7 @@ TEST(ram_card_pc1360_without_a_card) {
 // Its bundled startup preset: a 32 KB card, cleared, in RUN mode with BASIC
 // from 8030.
 TEST(ram_card_pc1360_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     CHECK(r.done("model PC-1360"));
     CHECK(r.done("preset examples/pc1360/startup/default-pc1360.pc1360"));
@@ -233,10 +296,10 @@ TEST(ram_card_pc1360_startup_preset) {
 }
 
 // With a fresh 32 KB card in slot 1 the PC-1360 asks before it clears it;
-// slot 2 is empty. Each slot lists the five bundled cards once, smallest
+// slot 2 is empty. Each slot lists the five bundled cards that fit once, smallest
 // first, with their descriptions.
 TEST(ram_card_pc1360_slots) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     if (!c1403::test::started(r, c1403::kPc1360)) return;
     const std::string caps = r.line("capabilities");
@@ -255,6 +318,8 @@ TEST(ram_card_pc1360_slots) {
         CHECK(at != std::string::npos && at > last);
         last = at;
     }
+    CHECK(!has(media.substr(picker), "ram64k"));
+    CHECK_EQ(r.line("attach slot-2 RAM-64K"), std::string("refused: The RAM card 64 KB does not fit slot-2.\n"));
     CHECK_EQ(r.line("attach slot-2 RAM-8K"), std::string("done\n"));
     CHECK(has(r.line("capabilities"), "place slot-2 RAM-8K\n"));
 }
@@ -262,7 +327,7 @@ TEST(ram_card_pc1360_slots) {
 // The PC-1350 runs without a card and takes the 8 and the 16 KB one, which
 // its picker lists; the others are refused, by a command and by a preset.
 TEST(ram_card_pc1350_slot) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     Run r;
     CHECK(r.done("model PC-1350"));
     CHECK(r.done("wait"));
@@ -290,7 +355,7 @@ TEST(ram_card_pc1350_slot) {
 // (which the ROM asks to clear), then loaded by a fresh machine: the
 // program is there, and a change made after Name & Save is in it too.
 TEST(ram_card_saved_and_loaded) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     TempFolder save("c1360-ram-card");
     calcu::harness::RunOptions o;
     o.saveFolder = save.str();
@@ -324,6 +389,79 @@ TEST(ram_card_saved_and_loaded) {
     CHECK(has(command(r, "RUN"), "48."));
 }
 
+// The PC-1475 with 32 KB in slot 1 and 64 KB in slot 2: as memory the big card
+// counts for 32 KB; with SET MEM "1" and INIT "F:" it is the RAM disk of
+// 58624 bytes (229 clusters of 256), a card of 32 KB one of 28160. Files fill
+// both of its halves and come back, also on a fresh machine from the saved card.
+TEST(ram_card_pc1475_ram_disk) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1475), c1403::test::noRoms(c1403::kPc1475));
+    TempFolder save("c1475-ram-disk");
+    calcu::harness::RunOptions o;
+    o.saveFolder = save.str();
+    const auto listing = [](int n) {
+        std::string text;
+        for (int i = 1; i <= 180; ++i)
+            text += std::to_string(10 * i) + " PRINT \"FILE " + std::to_string(n) + " LINE " + std::to_string(i) +
+                    " ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n";
+        return text;
+    };
+    const auto file = [&](int n) { return save.path() / ("f" + std::to_string(n) + ".bas"); };
+    constexpr int kFiles = 6;   // of about 8 KB
+    const auto loads = [&](Run& r) {
+        for (int n = 1; n <= kFiles; ++n) {
+            command(r, "LOAD \"F:P" + std::to_string(n) + "\"");
+            CHECK(r.line("list-basic") == "done 180\n" + listing(n));   // CHECK_EQ would print 180 lines
+        }
+    };
+    // Cold-booted with 32 KB in slot 1 and `card` in slot 2, INIT "F:" done.
+    const auto disk = [](Run& r, const std::string& card, const std::string& bytes) {
+        if (!c1403::test::ready(r, c1403::kPc1475, {"RAM-32K", card})) return;
+        CHECK(has(command(r, "SET MEM \"1\""), ">"));
+        CHECK(has(command(r, "INIT \"F:\""), ">"));
+        CHECK(has(command(r, "DSKF 3"), " " + bytes + "."));
+    };
+    {
+        Run r(o);
+        disk(r, "RAM-32K", "28160");
+    }
+    {
+        Run r(o);
+        disk(r, "RAM-64K", "58624");
+        for (int n = 1; n <= kFiles; ++n) {
+            calcu::testing::writeText(file(n), listing(n));
+            CHECK(r.done("open " + file(n).generic_string()));
+            r.line("wait");
+            CHECK(!has(command(r, "SAVE \"F:P" + std::to_string(n) + "\""), "ERROR"));
+        }
+        CHECK(!has(command(r, "DSKF 3"), "58624"));
+        CHECK(r.done("saveas { place: slot-1, as: live, name: Memory }"));
+        CHECK(r.done("saveas { place: slot-2, as: live, name: Disk }"));
+    }
+    CHECK(has(readText(save.path() / "RAM cards" / "Disk.ramcard.yaml"), "size-kb: 64\n"));
+    // Both cards back: the memory with its last program, nothing asked.
+    const fs::path preset = save.path() / "load.pc1475";
+    calcu::testing::writeText(preset, "format-version: 2\nmodel: PC-1475\nslot-1: { name: Memory }\nslot-2: { name: Disk }\n");
+    Run r(o);
+    CHECK(r.done("preset " + preset.generic_string()));
+    CHECK(r.done("wait"));
+    CHECK(!has(r.line("display-text"), "CLEAR"));
+    CHECK(r.line("list-basic") == "done 180\n" + listing(kFiles));
+    loads(r);
+}
+
+// A card of 64 KB in slot 1 is a memory of 32 KB.
+TEST(ram_card_pc1475_64k_as_memory) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1475), c1403::test::noRoms(c1403::kPc1475));
+    std::string free[2];
+    for (const int i : {0, 1}) {
+        Run r;
+        if (!c1403::test::ready(r, c1403::kPc1475, {i ? "RAM-64K" : "RAM-32K"})) return;
+        free[i] = command(r, "MEM");
+    }
+    CHECK(has(free[0], " 31134."));
+    CHECK_EQ(free[1], free[0]);
+}
+
 // ── The cards a source names (.mem1, .mem2) ─────────────────────────────
 
 namespace {
@@ -354,6 +492,7 @@ TEST(source_cards_every_size_in_each_slot) {
         CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "", name}), std::string("slot-2 ") + id);
     }
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "card2k"}), std::string("slot-1 RAM-8K, slot-2 RAM-2K"));
+    CHECK_EQ(sourcePlaces(c1403::kPc1475, {"", "card32k", "card64k"}), std::string("slot-1 RAM-32K, slot-2 RAM-64K"));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {}), std::string());
     CHECK_EQ(sourcePlaces(c1403::kPc1460, {"", "card8k", ""}), std::string("slot-1 RAM-8K"));   // its one slot
     CHECK_EQ(sourcePlaces(c1403::kPc1350, {"", "card16k", ""}), std::string("slot-1 RAM-16K"));
@@ -362,12 +501,13 @@ TEST(source_cards_every_size_in_each_slot) {
 TEST(source_cards_refused) {
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"card8k", "", ""}),
              std::string("The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
-    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card64k", ""}),
-             std::string("The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
+    CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card3k", ""}),
+             std::string("The source's .mem1 names card3k, a module Calc-U-1600 does not have."));
     CHECK_EQ(sourcePlaces(c1403::kPc1360, {"", "card8k", "ce161"}),
              std::string("The source's .mem2 names ce161, a module Calc-U-1600 does not have."));
-    for (const char* model : {c1403::kPc1403H, c1403::kPc1403, c1403::kPc1401, c1403::kPc1402, c1403::kPc1421,
-                              c1403::kPc1261}) {
+    for (const c1403::Model1403& m : c1403::models()) {
+        if (m.cardSlots()) continue;
+        const char* const model = m.id;
         const std::string takes = "The " + std::string(model) + " takes no memory module (the source's ";
         CHECK_EQ(sourcePlaces(model, {"ce161", "", ""}), takes + ".mem).");
         CHECK_EQ(sourcePlaces(model, {"", "card8k", ""}), takes + ".mem1).");

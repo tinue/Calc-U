@@ -9,13 +9,13 @@ namespace {
 // IA s x IA m (s < m), the phase-1 keys.
 #define IA(s, m, name) {name, false, s, m}
 
-// The keys of the PC-1403 / PC-1403H (the matrix in PC-140x-Keyboard.md), which
-// the PC-1460 has too.
+// The keys of the PC-1403 / PC-1403H (the matrix in PC-140x-Keyboard.md) that
+// the PC-1475 has too; the PC-1460 has them all.
 #define PC1403_COMMON                                                                              \
-    P2(0, 0, "7"),     P2(0, 1, "8"),     P2(0, 2, "9"),     P2(0, 3, "div"),   P2(0, 4, "xm"),    \
-    P2(1, 0, "4"),     P2(1, 1, "5"),     P2(1, 2, "6"),     P2(1, 3, "mul"),   P2(1, 4, "rm"),    \
+    P2(0, 0, "7"),     P2(0, 1, "8"),     P2(0, 2, "9"),     P2(0, 3, "div"),                      \
+    P2(1, 0, "4"),     P2(1, 1, "5"),     P2(1, 2, "6"),     P2(1, 3, "mul"),                     \
     P2(1, 5, "shift"), P2(1, 6, "def"),   P2(1, 7, "sml"),                                         \
-    P2(2, 0, "1"),     P2(2, 1, "2"),     P2(2, 2, "3"),     P2(2, 3, "minus"), P2(2, 4, "mplus"), \
+    P2(2, 0, "1"),     P2(2, 1, "2"),     P2(2, 2, "3"),     P2(2, 3, "minus"),                    \
     P2(2, 5, "q"),     P2(2, 6, "a"),     P2(2, 7, "z"),                                           \
     P2(3, 0, "0"),     P2(3, 1, "sign"),  P2(3, 2, "dot"),   P2(3, 3, "plus"),  P2(3, 4, "eq"),    \
     P2(3, 5, "w"),     P2(3, 6, "s"),     P2(3, 7, "x"),                                           \
@@ -34,11 +34,19 @@ namespace {
     IA(4, 5, "p"),     IA(4, 6, "comma"), IA(4, 7, "basic"),                                       \
     IA(5, 7, "cal")
 
-const Sc61860Keyboard::Key kPc1403Keys[] = {PC1403_COMMON};
+#define PC1403_MEMORY P2(0, 4, "xm"), P2(1, 4, "rm"), P2(2, 4, "mplus")
+
+const Sc61860Keyboard::Key kPc1403Keys[] = {PC1403_COMMON, PC1403_MEMORY};
 
 // The PC-1460: the PC-1403's and LOCK, matrix code 1A, which locks SHIFT
 // [ROM:pc1460/extrom00.bin@5051].
-const Sc61860Keyboard::Key kPc1460Keys[] = {PC1403_COMMON, IA(5, 6, "lock")};
+const Sc61860Keyboard::Key kPc1460Keys[] = {PC1403_COMMON, PC1403_MEMORY, IA(5, 6, "lock")};
+
+// The PC-1475 (the export model): the PC-1403's codes, DEL, backspace and INS
+// on its memory keys, which they are in CAL mode
+// [ROM:pc1475/b0-1475.rom@434D], [ROM:pc1475/b6-1475.rom@58F1]. The jumper KS8
+// to IA8 makes it the Japanese model [ROM:pc1475/b1-1475.rom@462C].
+const Sc61860Keyboard::Key kPc1475Keys[] = {PC1403_COMMON, P2(0, 4, "del"), P2(1, 4, "bs"), P2(2, 4, "ins")};
 
 // The keys the PC-1401 generation shares: the alphabetic block, the cursor,
 // mode and number keys, and the C·CE key; IB5 x IA7 has no key. The matrix
@@ -144,9 +152,10 @@ const Sc61860Keyboard::Key kPc1261Keys[] = {
     P2(2, 7, "z"),     P2(2, 6, "a"),     P2(2, 5, "q"),     P2(2, 4, "def"),   P2(2, 3, "5"),     P2(2, 2, "2"),
     P2(2, 1, "8"),     P2(2, 0, "dot"),
 };
-constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00}, {"pro", 0x02}, {"rsv", 0x01}};
+constexpr Sc61860Keyboard::Position kPc1261Positions[] = {{"run", 0x00, 8}, {"pro", 0x02, 2}, {"rsv", 0x01, 1}};
 
 #undef PC1403_COMMON
+#undef PC1403_MEMORY
 #undef PC1401_COMMON
 #undef PC1350_COMMON
 #undef P2
@@ -161,6 +170,11 @@ const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1403() {
 
 const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1460() {
     static const Matrix m{kPc1460Keys, PowerSwitch::JoinsIa7Ia8};
+    return m;
+}
+
+const Sc61860Keyboard::Matrix& Sc61860Keyboard::pc1475() {
+    static const Matrix m{kPc1475Keys, PowerSwitch::JoinsIa7Ia8};
     return m;
 }
 

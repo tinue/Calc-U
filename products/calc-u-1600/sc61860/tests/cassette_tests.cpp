@@ -3,8 +3,7 @@
 // 00 stops it; the tape, inserted as a cassette, loads by CLOAD, is checked
 // by CLOAD?, keeps two files of which CLOAD takes the one named; CSAVE M and
 // CLOAD M, PRINT# and INPUT#; MERGE; CSAVE without a CE-126P sounds and ends; CLOAD
-// with no tape waits for a medium until BRK. The PC-1360 records and loads
-// through its own ports.
+// with no tape waits for a medium until BRK. CSAVE and CLOAD on every model.
 #include <fstream>
 #include <string>
 
@@ -200,81 +199,14 @@ TEST(cassette_cload_waits_for_a_tape) {
     CHECK(has(r.line("tape status"), "motor: off"));
 }
 
-// The PC-1402 and the PC-1421 (harness only) with a CE-126P: their remote
-// (select 10 with XOUT alone) runs the motor through CSAVE; after NEW,
-// CLOAD brings the program back.
-TEST(cassette_pc1402_pc1421_csave_cload) {
-    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    for (const char* model : {"PC-1402", "PC-1421"}) {
-        Run r;
-        Tape t;
-        if (!c1403::test::ready(r, model)) return;
-        CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-        CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
-        mode(r, "PRO");
-        c1403::test::typeLines(r, {"10 PRINT 42", "20 END"});
-        mode(r, "RUN");
-        CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
-        const std::string status = r.line("tape status");
-        CHECK(has(status, "cassette: recording 8."));
-        CHECK(has(status, "motor: off"));
-        playBack(r, t);
-        newProgram(r);
-        CHECK_EQ(r.line("list-basic"), std::string("done\n"));
-        CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
-        CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
-    }
-}
-
-// The PC-1360 drives the remote and the tape through its gate array's
-// ports: CSAVE records for about 9 s and stops the motor; a fresh PC-1360
-// loads it with CLOAD.
-TEST(cassette_pc1360_csave_cload) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
-    Tape t;
-    {
-        Run r;
-        if (!c1403::test::ready(r, c1403::kPc1360)) return;
-        CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-        CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
-        CHECK(r.done("key mode"));   // RUN -> PRO
-        CHECK(r.done("wait"));
-        CHECK(r.done("type 10 PRINT 42"));
-        CHECK(r.done("type 20 END"));
-        CHECK(r.done("wait"));
-        CHECK(r.done("key mode"));
-        CHECK(r.done("wait"));
-        CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
-        const std::string status = r.line("tape status");
-        CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 9."));
-        CHECK(has(status, "motor: off"));
-    }
-    Run r;
-    if (!c1403::test::ready(r, c1403::kPc1360)) return;
-    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-    insertTape(r, t);
-    CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
-    CHECK(r.done("key mode"));   // PRO: the last line, then the first
-    CHECK(r.done("wait"));
-    CHECK(r.done("key up"));
-    CHECK(r.done("wait"));
-    CHECK(has(r.line("display-text"), "20:END"));
-    CHECK(r.done("key up"));
-    CHECK(r.done("wait"));
-    CHECK(has(r.line("display-text"), "10:PRINT 42"));
-}
-
-// The PC-1261, the PC-1460 (harness only) and the PC-1350: CSAVE runs the motor, the
-// PC-1261's with the line SEL1; a fresh machine loads the tape and runs it.
-TEST(cassette_pc1261_pc1460_pc1350_csave_cload) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
-    for (const char* model : {c1403::kPc1261, c1403::kPc1460, c1403::kPc1350}) {
+// Every model runs the motor through CSAVE, each by its own ports, and stops
+// it; a fresh machine loads the tape and runs it.
+TEST(cassette_csave_cload_on_every_model) {
+    c1403::test::forEachModel([](const c1403::Model1403& m) {
         Tape t;
         {
             Run r;
-            if (!c1403::test::ready(r, model)) return;
+            if (!c1403::test::ready(r, m.id)) return;
             CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
             CHECK_EQ(r.line("tape record " + t.wav()), std::string("done\n"));
             CHECK(mode(r, "PRO"));
@@ -282,15 +214,17 @@ TEST(cassette_pc1261_pc1460_pc1350_csave_cload) {
             CHECK(mode(r, "RUN"));
             CHECK(!has(typed(r, "CSAVE \"A\""), "ERROR"));
             const std::string status = r.line("tape status");
-            CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 10."));
+            CHECK(has(status, "cassette: recording 8.") || has(status, "cassette: recording 9.") ||
+                  has(status, "cassette: recording 10."));
             CHECK(has(status, "motor: off"));
         }
         Run r;
-        if (!c1403::test::ready(r, model)) return;
+        if (!c1403::test::ready(r, m.id)) return;
         CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
         insertTape(r, t);
         CHECK(mode(r, "RUN"));
         CHECK(!has(typed(r, "CLOAD \"A\""), "ERROR"));
+        CHECK_EQ(r.line("list-basic"), std::string("done 2\n10 PRINT 42\n20 END\n"));
         CHECK(has(typed(r, "RUN"), "42."));
-    }
+    });
 }

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Calc-U-1600
-Comment=Emulator of the Sharp PC-1500, PC-1600, PC-1403, PC-1401, PC-1460, PC-1360 and PC-1350 pocket computers
+Comment=Emulator of Sharp pocket computers
 Exec=Calc-U-1600 %f
 Icon=calc-u-1600
 StartupWMClass=Calc-U-1600

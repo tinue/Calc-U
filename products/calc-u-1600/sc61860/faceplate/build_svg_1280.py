@@ -74,7 +74,7 @@ MODELS = {"1280": dict(BLACK, label="Calc-U-1280"),
 
 # ---------------------------------------------------------------- geometry (scan pixels)
 LID, LID_CASE = (9, 7.5, 606.5, 303.6), (3.5, 3.5, 611.5, 309)
-BASE, BASE_CASE = (8, 336.5, 606, 627), (2.5, 331, 613, 637)
+BASE = (8, 336.5, 606, 627)
 LX, LY = [35.9 + 36.2 * i for i in range(10)], [472.3 + 43.4 * i for i in range(4)]     # the letter keys' centres
 NX = [407.2 + 54.3 * i for i in range(4)]                                                # the numeric block's
 FX, CX, FY = [43.7 + 51.7 * i for i in range(5)], (303.1, 355.1), (384.8, 428.6)         # the function keys', the cursor keys'

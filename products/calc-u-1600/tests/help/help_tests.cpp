@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "TestHarness.hpp"
+#include "../../app/Families.hpp"
 #include "../../app/Settings.hpp"
 #include "Machine/SharpCatalogue.hpp"
 #include "Machine/SharpRoms.hpp"
@@ -82,7 +83,7 @@ TEST(every_declared_key_is_in_the_keys_file) {
     }
     CHECK(text.find("product [debug] dap-port\n") != std::string::npos);
     CHECK(text.find("family [startup] model\n") != std::string::npos);
-    CHECK(text.find("family [preset] <model>\nproduct [preset] PC-1350\n") != std::string::npos);
+    CHECK(text.find("family [preset] <model>\nproduct [preset] PC-") != std::string::npos);
 }
 
 TEST(help_names_cover_the_catalogue) {
@@ -92,7 +93,7 @@ TEST(help_names_cover_the_catalogue) {
     sharp::addModuleDefinitions(catalogue, "frontends/qt6/resources/cards");
     const auto roms = sharp::lookUpRoms(calcu::roms::DirectoryBundle("roms")).set;
     if (roms) sharp::addModuleDefinitions(catalogue, *roms);  // the CE-502B
-    for (const auto& m : catalogue.models()) {
+    for (const auto& m : cu1600::familiesCatalogue(cu1600::Models::Drawn).models()) {
         if (!names.count(m.model.value)) std::printf("help.yaml names: lacks the model %s\n", m.model.value.c_str());
         CHECK(names.count(m.model.value) == 1);
     }

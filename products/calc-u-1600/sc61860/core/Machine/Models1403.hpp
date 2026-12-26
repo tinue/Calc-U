@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <span>
 #include <string>
@@ -7,9 +8,12 @@
 
 #include "Board/Sc61860Keyboard.hpp"
 #include "Board/Sc61860Lcd.hpp"
-#include "Board/Sc61860Board.hpp"
+#include "Board/Board.hpp"
+#include "Debug/Inspect/Port11Plugs.hpp"
+#include "Machine/ModelTables.hpp"
 #include "Machine/RamCard.hpp"
 #include "Program/ProgramMemory.hpp"
+#include "debugger/Inspector.hpp"
 #include "machine/Descriptor.hpp"
 
 // The SC61860 models, one row each: all that sets a model apart. The
@@ -28,59 +32,84 @@ inline constexpr const char* kPc1350J = "PC-1350J";
 inline constexpr const char* kPc1360 = "PC-1360";
 inline constexpr const char* kPc1261 = "PC-1261";
 inline constexpr const char* kPc1460 = "PC-1460";
+inline constexpr const char* kPc1475 = "PC-1475";
 
 struct Model1403 {
-    // Board B (Board1403): the gate array and ROM banks. Board1401 and
-    // Board1261: none of them. Board1360: its own gate array and banks.
-    // Board1350: a gate array, no banks.
-    enum class Board { B, Pc1401, Pc1360, Pc1261, Pc1350 };
+    using MakeInspector = std::unique_ptr<calcu::debugger::InspectorViews> (*)(const Board&, const Model1403&,
+                                                                               std::function<Port11Plugs()>);
 
-    const char* id;
-    const char* group;   // the models with the same firmware (MachineDescriptor::group)
-    const char* cpu;
-    Board board;
-    std::uint32_t cyclesPerSecond;
-    const Sc61860Keyboard::Matrix* keys;
-    const Sc61860Lcd::Panel* panel;
+    const char* id = nullptr;
+    const char* group = nullptr;   // the models with the same firmware (MachineDescriptor::group)
+    // A Japanese model: the export model whose ROM and boards it has. Its
+    // matrix's jumper is open; closed, the ROM is the export model's.
+    const char* exportModel = nullptr;
+    std::uint16_t traceModel = 0;  // the trace header's
+    bool gui = true;               // in the GUIs' catalogue: it has a faceplate
+
+    // ── The hardware ──
+    const char* cpu = nullptr;
+    const BoardSpec* board = nullptr;   // the wiring (Board/BoardSpecs)
+    std::uint32_t cyclesPerSecond = 0;
+    const Sc61860Keyboard::Matrix* keys = nullptr;
+    const Sc61860Lcd::Panel* panel = nullptr;
     // The ROM versions, the default first, each with the CPU ROM first; a
     // model with one version has it without an id and offers no choice.
-    const std::vector<calcu::machine::VariantDescriptor>* roms;
-    // The RAM, [ramStart, ramEnd) (with card slots: the most the cards can
-    // fill), the ROM's system RAM and its BASIC, the program loaders'.
-    std::uint16_t ramStart;
-    std::uint32_t ramEnd;
-    const SystemRam* systemRam;
-    const BasicDialect* basic;
-    // The CPU ROM's key scan routine and its only RTN, which the machine
-    // watches; the trace header's model.
-    std::uint16_t keyScan, keyScanReturn;
-    std::uint16_t traceModel;
-    bool drives;      // its 11-pin port drives IO1 and IO2, which the CE-140F needs
-    int cardSlots;    // the RAM card slots, slot-1 on
-    bool inspector;   // the INSPECTOR's views know its system RAM
-    bool gui;         // in the GUIs' catalogue: it has a faceplate
+    const std::vector<calcu::machine::VariantDescriptor>* roms = nullptr;
+    // The RAM, [ramStart, ramEnd); with card slots: the most the cards can fill.
+    std::uint16_t ramStart = 0;
+    std::uint32_t ramEnd = 0;
+    std::uint32_t ramBesideCards = 0;   // with card slots: the bytes of RAM of its own
+    bool drives = false;   // its 11-pin port drives IO1 and IO2, which the CE-140F needs
+
+    // ── The ROM ──
+    const SystemRam* systemRam = nullptr;   // the program loaders'
+    const BasicDialect* basic = nullptr;    // the program loaders'
+    // The CPU ROM's key scan routine and its only RTN, which the machine watches.
+    std::uint16_t keyScan = 0, keyScanReturn = 0;
     // The key held with the RESET button so that the ROM keeps the RAM.
     const char* resetKey = "cce";
     // A ROM flag set while it counts the last key's release (mask 0: none);
     // a key pressed before it clears is taken for the last one still held.
     std::uint16_t keyHeldAddress = 0;
     std::uint8_t keyHeldMask = 0;
+    // With a slide switch: the cell whose low nibble the ROM's key wait sets to
+    // the slide's mode (Sc61860Keyboard::slideMode).
+    std::uint16_t slideModeAddress = 0;
     // With card slots: the ROM's mark in (20) of an orderly OFF with the POWER
     // switch, A5 in (21-27) beside it.
     std::uint8_t powerOffMark = 0xA5;
-    const char* cardPinOut = kRamCardPinOut;   // the card slots'
-    // A Japanese model: the export model whose ROM and boards it has. Its
-    // matrix's jumper is open; closed, the ROM is the export model's.
-    const char* exportModel = nullptr;
+    // The key that answers the ROM's question after a cold start, whether to
+    // clear the memory (with card slots: a card it does not know); null: it
+    // asks nothing.
+    const char* coldStartAnswer = nullptr;
+    // The settings' startup preset of a fresh install, on the first model of
+    // its group; empty: none.
+    const char* startupPreset = "";
+    const FontSpec* font = nullptr;
+    std::span<const CharKey> charKeys;        // characters on other keys than the PC-1403's
+    std::span<const CodeRange> passThrough;   // the ROM code the debugger's steps pass through
+    MakeInspector inspector = nullptr;        // null: no views
+    bool financial = false;   // financial functions: their work cells lie before the system RAM
+
+    // The RAM card slots, slot-1 on, and their pin-out, by the board's wiring.
+    int cardSlots() const { return RamCards::slotCount(board->cards); }
+    const char* cardPinOut() const {
+        for (const RamCardPinOut& p : kRamCardPinOuts)
+            if (p.layout == board->cards) return p.id;
+        return kRamCardPinOuts[0].id;
+    }
+    // The bytes of RAM of its own, up to ramEnd.
+    std::uint32_t ownRam() const { return cardSlots() ? ramBesideCards : ramEnd - ramStart; }
 };
 
 // The models, the PC-1403H first (the fallback).
 const std::vector<Model1403>& models();
 const Model1403* modelOf(const std::string& id);
 
-// The model's board with its ROMs (`roms` in the order of the version's), its
-// buzzer sampled at `soundRate` (0: none).
-std::unique_ptr<Sc61860Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
-                                         int soundRate = 0);
+// The model's board without its ROMs, its buzzer sampled at `soundRate` (0:
+// none); buildBoard: with them (`roms` in the order of the version's).
+Board makeBoard(const Model1403&, int soundRate = 0);
+std::unique_ptr<Board> buildBoard(const Model1403&, std::span<const std::span<const std::uint8_t>> roms,
+                                  int soundRate = 0);
 
 } // namespace c1403

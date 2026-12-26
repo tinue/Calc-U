@@ -7,9 +7,15 @@ models and hardware, its programs, its steps, the examples and the
 startup presets. The full list of the product's keys is
 [Preset sections](10-preset-sections.md).
 
-The file name ends with the model: `.pc1500`, `.pc1500a`, `.pc1600`,
-`.pc1403h`, `.pc1403`, `.pc1401`, `.pc1402`, `.pc1460`, `.pc1360`, `.pc1350`
-or `.pc1350j`.
+The file name ends with the model:
+
+<!-- generated: models (tools/gen_models.py) -->
+
+`.pc1261`, `.pc1350`, `.pc1350j`, `.pc1360`, `.pc1401`, `.pc1402`, `.pc1403`,
+`.pc1403h`, `.pc1421`, `.pc1460`, `.pc1475`, `.pc1500`, `.pc1500a` and
+`.pc1600`.
+
+<!-- end generated -->
 
 ## The smallest preset
 
@@ -39,11 +45,13 @@ program reading it gets the same on every computer.
 
 ```yaml
 format-version: 2
-model: PC-1600:new            # PC-1500[:A01|A03|A04] | PC-1500A | PC-1600[:new|old] | PC-1360[:5|2] | PC-1350[:1|0] | PC-1350J[:1|0]
+model: PC-1600:new            # a model, and after a colon one of its ROMs
 printer: CE-1600P:new         # CE-150 | CE-1600P[:new|old] (PC-1600)
 slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 ```
 
+- **Models and ROMs** are in [What differs by model](09-models.md); without a ROM
+  the default one runs.
 - **Names** are Sharp's, with the hyphen, in any case: `CE-1600P`,
   `ce-1600p`.
 - **By name or by file:** `slot-1: { name: … }` names a module,
@@ -58,13 +66,13 @@ slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 A floppy disk and a cassette are steps, since they change while the computer
 runs ([below](#media-steps)).
 
-### The PC-14xx and the PC-13xx
+### The SC61860 models
 
 ```yaml
 format-version: 2
 model: PC-1403H
-printer: CE-126P              # every PC-14xx, PC-13xx
-disk-drive: CE-140F           # PC-1403H, PC-1403, PC-1460, PC-1360
+printer: CE-126P              # every SC61860 model
+disk-drive: CE-140F           # those with a disk drive port
 keys:
   - key: y                    # answers MEMORY ALL CLEAR O.K.?
   - floppy: { name: Formatted }
@@ -79,15 +87,16 @@ keys:
 ```
 
 - **Answer the question first.** A preset builds a computer whose memory
-  is empty, so the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` and
-  the PC-1360 `RAM CARD S1 CLEAR O.K. ?`. Press Y in a `keys:` section
-  before the `program:`. The other models ask nothing.
+  is empty, and [some models](09-models.md#the-sc61860-models) ask
+  `MEMORY ALL CLEAR O.K.?` or `RAM CARD S1 CLEAR O.K. ?`. Press Y in a `keys:`
+  section before the `program:`. The other models ask nothing.
 - **RAM cards:** `slot-1: { name: RAM card 32 KB }`, and
-  on the PC-1360 `slot-2:` for a second one. Without a card the PC-1360
-  and the PC-1460 can't run anything; the PC-1350 and PC-1350J can, and take an 8 or 16 KB card.
-- **A folder as a drive:** `host-drive: { folder: … }` on the PC-1403H,
-  PC-1403, PC-1460 and PC-1360.
-- **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-13xx.
+  `slot-2:` on a model with two slots. A model with no memory of its own can't
+  run anything without a card ([sizes and slots](09-models.md#the-sc61860-models)).
+- **A folder as a drive:** `host-drive: { folder: … }` on the models
+  with a disk drive port.
+- **Mode keys:** `basic` and `cal` on the PC-14xx, `mode` on the PC-13xx; on the PC-1261 `run`,
+  `pro` and `rsv` move the slide switch to that position.
 
 ## Loading a BASIC program
 
@@ -104,7 +113,7 @@ keys:
   - type: RUN
 ```
 
-- **On a PC-14xx or PC-13xx** a program loads in any mode and replaces
+- **On an SC61860 model** a program loads in any mode and replaces
   the one in memory; no `NEW` is needed.
 - **Before a `program:` section** on the other models, leave the computer in PRO mode after
   `NEW0`, as above, and switch to RUN mode afterwards. For a PC-1500
@@ -113,8 +122,8 @@ keys:
   as Load Program… does.
 - `file:` works like **File ▸ Load Program…**
   ([Loading a BASIC program](09-basic-programs.md)) and is fast: the file
-  is a `.bas` listing, a tokenized `.bbin`, a cassette WAV, or on a
-  PC-14xx and PC-13xx a tape image (`.tap`). What the
+  is a `.bas` listing, a tokenized `.bbin`, a cassette WAV, or on an
+  SC61860 model a tape image (`.tap`). What the
   file holds decides how it is loaded, as when you drop it on the window.
 - `text: |` holds the listing in the preset itself and loads it as
   `file:` loads a `.bas` file. Empty lines and lines that start with `#`
@@ -174,7 +183,7 @@ More on machine code is in [Machine-code programs](09-machine-code.md).
 | `- floppy: { name: Formatted, place: floppy-y }` | The same for drive Y: of the CE-140F |
 | `- cassette: { file: mytape.cassette.yaml }` | Puts a cassette into the cassette recorder of the CE-150 (PC-1500, PC-1500A), the CE-1600P or the CE-126P, by `name:` or `file:` |
 | `- eject: floppy` / `- eject: cassette` | Takes the disk or the cassette out; `floppy-y` is drive Y: |
-| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1460 and the PC-13xx it saves the RAM card (`slot-2` too, on the PC-1360) |
+| `- saveas: { place: slot-1, as: live, name: My module }` | Name & Save the module in slot 1 into your save folder. `cassette` saves the cassette, `floppy` and `floppy-y` a disk; on the PC-1460 and the PC-13xx it saves the RAM card (`slot-2` too, on a model with two slots) |
 | `- saveas: { place: slot-1, as: template, name: My module }` | The same, saved as a template |
 | `- saveas: { place: slot-1, as: live, protected: true, name: My ROM }` | The same, with the module's write-protect switch on (the CE-161; not a disk) |
 | `- saveas: { place: slot-2, as: template, file: Module.module.yaml }` | Saves to that file, next to the preset (`.module.yaml` for a module, `.ramcard.yaml` for a RAM card, `.floppy.yaml` for a disk); the name is the file name |
@@ -192,7 +201,8 @@ Besides the [family's steps](../../../library/help/06-presets.md#steps):
 |---|---|
 | `- expect: 11834` | Stops the preset with an error unless one line of the display contains that text. A backslash is written `\\`, a character outside ASCII `\xHH` (its code); between slashes (`/ERROR 1\b/`) the text is a regular expression |
 | `- sync-clock:` | Sets the computer's clock from your computer's. Put it last: a preset runs at full speed, so the clock runs ahead. For the models with a clock (PC-1500, PC-1500A, PC-1600) |
-| `- switch: power off` / `on` | Moves the POWER switch of a PC-14xx or PC-13xx |
+| `- switch: power off` / `on` | Moves the POWER switch of a PC-14xx or PC-13xx, or switches a PC-1261 off and on |
+| `- switch: slide pro` | Moves the slide switch of the PC-1261 to `off`, `run`, `pro` or `rsv` |
 
 The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 `resume:`, `debug-panel:`) are not available on the Sharp models.
@@ -200,8 +210,8 @@ The debugger steps of the family (`pause:`, `pause-on-start:`, `step:`,
 **Key IDs for `key:`:** a single letter, digit, or `+ - * / = ( ) .`;
 `enter`, `space`, `cl`, `mode`, `shift`, `def`, `sml`, `rcl`, `rsv`,
 `off`, `up`, `down`, `left`, `right`, `f1`–`f6`, and `on` (or `break`);
-on the PC-1600 also `ctrl`, `kbii` and `bs`. The PC-14xx and the PC-13xx
-have [their own IDs](10-preset-sections.md#key-ids-of-the-pc-14xx-and-the-pc-13xx).
+on the PC-1600 also `ctrl`, `kbii` and `bs`. The SC61860
+models have [their own IDs](10-preset-sections.md#key-ids-of-the-sc61860-models).
 
 ## The examples
 
@@ -213,9 +223,8 @@ as the one that runs:
 |---|---|
 | PC-1500, PC-1500A | Plotter: Lissajous on the CE-150. Machine code: a memory test of the PC-1500A |
 | PC-1600 | BASIC: Hanoi, the Towers of Hanoi. Plotter, on the CE-1600P: Lissajous, Rectangles in four pens, a globe, a biorhythm chart and a character chart |
-| PC-1403H, PC-1403 | Printer: a year's calendar and the character set of the CE-126P |
-| PC-1401, PC-1402 | Printer: the same two |
-| PC-1360 | Printer: a year's calendar |
+| every SC61860 model | Printer: a year's calendar on the CE-126P |
+| PC-1403H, PC-1403, PC-1401, PC-1402 | Printer: also the character set of the CE-126P |
 
 An example keeps the model that runs, unless it is for one of them only: on a
 PC-1500 the memory test switches to the PC-1500A. Every

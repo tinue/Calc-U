@@ -2,12 +2,7 @@
 
 #include <algorithm>
 
-#include "Board/Board1401.hpp"
-#include "Board/Board1403.hpp"
 #include "Ce140f/HostFolderVolume.hpp"
-#include "Debug/Inspect/Inspector1350.hpp"
-#include "Debug/Inspect/Inspector1401.hpp"
-#include "Debug/Inspect/Inspector1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/RamCard.hpp"
 #include "files/Files.hpp"
@@ -31,12 +26,13 @@ const CapabilityId kPrinterTapeId{"printer/tape-deck"};
 
 // The scan window: ready for 1/20 s after the last scan (the ROM scans
 // several times a second).
-Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> variant, std::unique_ptr<Sc61860Board> board,
+Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> variant, std::unique_ptr<Board> board,
                              const Model1403& model)
     : Sc61860Machine(std::move(d), std::move(variant), model.traceModel), board_(std::move(board)), model_(model),
       cards_(board_->cardSlots()),
       scanWindow_(board_->cyclesPerSecond() / 20), offStep_(static_cast<int>(board_->cyclesPerSecond() / 500)),
-      controls_(controls(), [this](const ControlId&, bool on) { powerSwitch(on); }) {
+      controls_(controls(*model.keys), [this](const ControlId&, bool on) { powerSwitch(on); },
+                [this](const ControlId&, const std::string& position) { slideTo(position); }) {
     folderFace_.m = logFace_.m = this;
     for (int i = 0; i < 2; ++i) {
         CardSlot& c = cardSlots_[static_cast<std::size_t>(i)];
@@ -44,24 +40,22 @@ Pc140xMachine::Pc140xMachine(MachineDescriptor d, std::optional<VariantId> varia
         c.cards = cards_;
         c.slot = i;
     }
-    if (model.inspector) {
-        auto plugs = [this] { return port11Plugs(); };
-        if (model.board == Model1403::Board::B)
-            inspector_ = std::make_unique<Inspector1403>(static_cast<const Board1403&>(*board_), model.cpu, model.ramStart, *model.systemRam, plugs);
-        else if (model.board == Model1403::Board::Pc1350)
-            inspector_ = std::make_unique<Inspector1350>(static_cast<const Board1350&>(*board_), *model.systemRam, plugs);
-        else
-            inspector_ = std::make_unique<Inspector1401>(static_cast<const Board1401&>(*board_), model.ramStart, *model.systemRam, plugs);
-    }
+    if (model.inspector) inspector_ = model.inspector(*board_, model, [this] { return port11Plugs(); });
     board_->keyboard().setJumper(!model.exportModel);
     board_->coldStart();
     if (cards_) switchedOn();   // its cards come with it
     // A new machine is switched on.
     controls_.restore({SwitchPosition{ControlId{kPowerSwitch}, true}});
+    slideMoved();
 }
 
-std::vector<ControlDescriptor> Pc140xMachine::controls() {
-    return {ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+std::vector<ControlDescriptor> Pc140xMachine::controls(const Sc61860Keyboard::Matrix& keys) {
+    std::vector<ControlDescriptor> out{ControlDescriptor{ControlId{kPowerSwitch}, ControlForm::Switch, "POWER"}};
+    if (keys.positions.empty()) return out;
+    ControlDescriptor slide{ControlId{kSlideSwitch}, ControlForm::Slide, "POWER and mode", "", {Sc61860Keyboard::kSlideOff}};
+    for (const auto& p : keys.positions) slide.positions.emplace_back(p.name);
+    out.push_back(std::move(slide));
+    return out;
 }
 
 std::vector<CapabilityEntry> Pc140xMachine::capabilities() const {
@@ -121,7 +115,7 @@ calcu::media::Content Pc140xMachine::CardSlot::content() const {
 
 std::optional<int> Pc140xMachine::cardSlotAt(const PlacePath& place) const {
     if (place.steps.size() != 1) return std::nullopt;
-    for (int s = 0; s < model_.cardSlots; ++s)
+    for (int s = 0; s < model_.cardSlots(); ++s)
         if (place.steps.front().value == kSlots[s]) return s;
     return std::nullopt;
 }
@@ -345,8 +339,8 @@ void Pc140xMachine::unplug(const PlacePath& place, const PeripheralId& id) {
 }
 
 std::uint16_t Pc140xMachine::Memory::ramStart() const {
-    if (!cards_) return model_.ramStart;
-    return static_cast<std::uint16_t>(std::min<std::uint32_t>(cards_->cardsStart(), 0xFFFF));
+    if (!model_.cardSlots()) return model_.ramStart;
+    return static_cast<std::uint16_t>(std::min<std::uint32_t>(board_.cards().cardsStart(), 0xFFFF));
 }
 
 ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::uint8_t* data, std::size_t size) {
@@ -367,6 +361,27 @@ ProgramMemory::Write Pc140xMachine::Memory::write(std::uint16_t a, const std::ui
 void Pc140xMachine::powerSwitch(bool on) {
     board_->keyboard().setPowerSwitchOff(!on);
     if (on && board_->cpu().off()) board_->cpu().powerOn();
+    slideMoved();
+}
+
+// The slide moved by its control: at OFF the POWER switch is off, at every
+// other position on.
+void Pc140xMachine::slideTo(const std::string& position) {
+    const bool on = position != Sc61860Keyboard::kSlideOff;
+    if (on) board_->keyboard().press(position, true);
+    controls_.set(ControlId{kPowerSwitch}, on);
+}
+
+void Pc140xMachine::slideMoved() {
+    const std::string at = board_->keyboard().slidePosition();
+    controls_.moved(ControlId{kSlideSwitch}, at);
+    if (at == slideAt_) return;
+    slideAt_ = at;
+    slidePending_ = true;
+}
+
+bool Pc140xMachine::slideTaken() const {
+    return (board_->peek(model_.slideModeAddress) & 0x0F) == board_->keyboard().slideMode();
 }
 
 // The RESET button alone leads to MEMORY ALL CLEAR O.K.?: the cold start
@@ -409,6 +424,9 @@ void Pc140xMachine::releaseResetKey() {
 bool Pc140xMachine::isKeyReady() const {
     const Sc61860& cpu = board_->cpu();
     if (cpu.off()) return false;
+    // The key wait takes a moved slide for a key: one pressed before it has
+    // done so is lost [ROM:pc1261/cpu-1261.rom@114C].
+    if (slidePending_) return false;
     if (model_.keyHeldMask && (board_->peek(model_.keyHeldAddress) & model_.keyHeldMask)) return false;
     if (cpu.halted()) return true;
     return scanned_ && tickCount() - lastScan_ < scanWindow_;
@@ -435,6 +453,7 @@ int Pc140xMachine::runOne() {
     if (cpu.pc() == model_.keyScan && !cpu.halted()) {
         scanned_ = true;
         lastScan_ = tickCount();
+        if (slidePending_ && slideTaken()) slidePending_ = false;
     }
     const bool scanEnds = resetKeyHeld_ && cpu.pc() == model_.keyScanReturn && !cpu.halted();
     const int n = cpu.step();
@@ -463,9 +482,12 @@ bool Pc140xMachine::boardKey(const std::string& name, bool down) {
     // symbol, and clears it once it has seen the slide move.
     if (name == Sc61860Keyboard::kMode && !model_.keys->positions.empty()) {
         if (down) board_->keyboard().modeKey(board_->lcd().symbolSet("SHIFT"));
+        slideMoved();
         return true;
     }
-    return board_->keyboard().press(name, down);
+    const bool known = board_->keyboard().press(name, down);
+    slideMoved();
+    return known;
 }
 
 } // namespace c1403

@@ -23,5 +23,7 @@ std::optional<VariantId> variantNamed(const std::vector<VariantDescriptor>&, std
 
 // "A", "A and B", "A, B and C"; empty for none.
 std::string listText(const std::vector<std::string>& items);
+// "A, B, C"; empty for none.
+std::string commaList(const std::vector<std::string>& items);
 
 } // namespace calcu::machine

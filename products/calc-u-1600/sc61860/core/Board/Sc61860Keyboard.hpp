@@ -42,6 +42,7 @@ public:
     struct Position {
         const char* name;
         std::uint8_t joins;   // a bit mask of IB1-IB3; 0: none
+        std::uint8_t mode;    // the ROM's value for it (slideMode)
     };
     struct Matrix {
         std::span<const Key> keys;
@@ -57,6 +58,7 @@ public:
     static const Matrix& pc1421();
     static const Matrix& pc1350();
     static const Matrix& pc1360();
+    static const Matrix& pc1475();
     static const Matrix& pc1261();
     static constexpr const char* kBrk = "brk";
     static constexpr const char* kMode = "mode";   // see modeKey
@@ -78,10 +80,21 @@ public:
     // in turn, `shifted` (its SHIFT is lit) to RSV, from there back to RUN.
     // Nothing at OFF.
     void modeKey(bool shifted);
+    // Where the slide switch is: a position's name, "off" at OFF; empty on a
+    // machine without one.
+    static constexpr const char* kSlideOff = "off";
+    std::string slidePosition() const {
+        if (matrix_->positions.empty()) return {};
+        return powerOff_ ? kSlideOff : matrix_->positions[position_].name;
+    }
     // The IB lines the slide switch joins with IB4 where it is now; none at OFF.
     std::uint8_t slideJoins() const {
         return powerOff_ || matrix_->positions.empty() ? 0 : matrix_->positions[position_].joins;
     }
+    // The ROM's mode where the slide switch is now [ROM:pc1261/cpu-1261.rom@18DA];
+    // only on a machine with one.
+    static constexpr std::uint8_t kSlideOffMode = 4;
+    std::uint8_t slideMode() const { return powerOff_ ? kSlideOffMode : matrix_->positions[position_].mode; }
 
     // The IA pins as INA reads them: the lines the CPU drives (the IA latch
     // as last put out), plus every line a closed key joins to a driven one.

@@ -191,7 +191,7 @@ TEST(model_without_a_preset) {
     c.begin();
     c.request("attach", obj({{"model", Value("PC-1500")}}));
     CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
-    const Value bad = c.request("attach", obj({{"model", Value("PC-1475")}}));
+    const Value bad = c.request("attach", obj({{"model", Value("PC-9999")}}));
     CHECK(!calcu::sessions::boolOf(bad, "success"));
     CHECK(fx.part().machine() && fx.part().machine()->model().value == "PC-1500");
 }
@@ -709,7 +709,7 @@ TEST(requests_memory_references_unsupported) {
     const Value* frames = st.find("stackFrames");
     CHECK(frames && frames->elements() && !frames->elements()->empty());
     const Value scopes = c.request("scopes", obj({{"frameId", Value(1000)}}));
-    const Value vars = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 1)}}));
+    const Value vars = c.request("variables", obj({{"variablesReference", Value(calcu::dap::test::kRegisters)}}));
     const Value* v = vars.find("variables");
     bool banks = false;
     if (v && v->elements())
@@ -719,7 +719,7 @@ TEST(requests_memory_references_unsupported) {
     const Value* bv = bankVars.find("variables");
     CHECK(bv && bv->elements() && bv->elements()->size() == 4);   // the SC7852's four pages
     // writeMemory, readMemory, the memory event.
-    c.request("writeMemory", obj({{"memoryReference", Value("0xC100")}, {"data", Value(calcu::sessions::base64("\x5A"))}}));
+    CHECK(c.writeMemory("0xC100", "\x5A").empty());
     CHECK(c.event("memory", 0).has_value());
     const Value mem = c.request("readMemory", obj({{"memoryReference", Value("0xC100")}, {"count", Value(1)}}));
     CHECK_EQ(calcu::sessions::unbase64(calcu::sessions::textOf(mem, "data")), std::string("\x5A"));
@@ -733,8 +733,7 @@ TEST(requests_memory_references_unsupported) {
     CHECK(!c.stoppedBy("stepIn", {{"granularity", Value("instruction")}}).empty());
     CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1001 * 4 + 1)}, {"name", Value("A")}, {"value", Value("1")}}))
               .find("live frame") != std::string::npos);
-    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("1")}}))
-              .empty());
+    CHECK(c.setRegister("A", "1").empty());
     CHECK_EQ(c.refusal("frobnicate"), std::string("Unsupported request 'frobnicate'"));
     (void)scopes;
 }

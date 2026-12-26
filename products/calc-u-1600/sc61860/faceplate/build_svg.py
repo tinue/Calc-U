@@ -111,7 +111,7 @@ MODELS["1402"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1402", badge="10.
 MODELS["1401"] = dict(MODELS["1403h"], **_PC140X, name="Calc-U-1401", badge=None, logo_rule="#cfc8bc",
                       stat_bar="#a8592b")
 MODELS["1421"] = dict(MODELS["1401"], name="Calc-U-1421", fin=FIN_PANEL, power_panel=FIN_PANEL, subtitle="Business/Financial Computer", grey_keys="grey",
-                      glass={}, segments="PRO")
+                      glass={}, segments="PRO", lcd_glass="1421")
 # The names for the USA: the EL-5500 is the PC-1401; the EL-5500II, it too with the PC-1401's glass and colours, has a
 # cream plate and a tinted power panel; the EL-5500III is the PC-1403 with a pale rule; the EL-5510 the PC-1421 in
 # yellower tints on a blacker bezel.
@@ -121,9 +121,6 @@ MODELS["el5500ii"] = dict(MODELS["1401"], name="Calc-U-5500II", alu="#cbc7b8", p
 MODELS["el5500iii"] = dict(MODELS["1403"], name="Calc-U-5500III", logo_rule="#cfc8bc")
 MODELS["el5510"] = dict(MODELS["1421"], name="Calc-U-5510", fin=FIN_PANEL_5510, power_panel=FIN_PANEL_5510,
                         logo_rule="#d9b98c", bezel=("#2c211a", "#1c120d", "#0e0806"))
-# PC-1421 glass captions (measured on the photo): text -> (caption x, segment bar x or None, inverted box width)
-FIN_GLASS = {"PRINT": (587, 587, 0), "FIN": (665, 665, 0), "STAT": (719, 719, 0), "CAL": (800, None, 70),
-             "RUN": (1157, 1157, 0), "PRO": (1220, 1220, 0), "BASIC": (1310, None, 88)}
 M = MODELS["1403h"]  # selected in main()
 
 # ---------------------------------------------------------------- defs
@@ -515,7 +512,7 @@ LCD_INVERTED_TEXT = "#bcc37e"
 LCD_INVERTED = ("M",)
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
 # Each top-row segment shows its name as its caption, but these; the mode bars have none.
-SEG_CAPTIONS = {"KANA": "カナ", "SMALL": "小"}
+SEG_CAPTIONS = {"KANA": "カナ", "SMALL": "小", "SUM": "Σ"}
 # The segments' art (segments_art): every segment lit on a clear ground, the LCD rectangle at this many
 # pixels to a unit, one picture per glass, which the GUIs cut a lit segment's box out of.
 SEGMENTS_ART_SCALE = 3
@@ -547,7 +544,7 @@ GLASSES = {
                   "MATRIX": (1121.5, 1209.3), "STAT": (1225.8, 1282.2), "PRINT": (1296.6, 1366.5)},
         caption_ink=(396.3, 414.8), basic=(761.2, 841.9, 390.3, 420.3), basic_ink=(767.6, 837.1, 397.4, 414.2),
         edge=382.0, tick=(4.75, 11.7), bracket=(390.3, 3.2)),
-    # PC-1401 and PC-1402 (the PC-1421's dots too): 16 cells, measured on close-ups of the glass, each
+    # PC-1401 and PC-1402 (the PC-1421's dots too, below): 16 cells, measured on close-ups of the glass, each
     # tied to the dot grid seen in it (PC-1403-Ref PC-140x/PC-140x-Display.md, glass geometry). A cell
     # every 6.35 pitches; the dots fill their pitch but for thin gaps, without a shadow; lit blue-black,
     # unlit a faint blue. Segments, bars and captions as measured, in panel units: the segments' and
@@ -568,6 +565,20 @@ GLASSES = {
         basic=(747.5, 830.5, 384.6, 414.0), basic_ink=(753.0, 827.3), edge=382.0, tick=(4.2, 4.6),
         bracket=(384.6, 2.0)),
 }
+# PC-1421: the PC-1401's glass with its own top row, bars and captions, read off the figure of the display in the
+# EL-5510's manual (p. 20), scaled so that BUSY's left edge and E's right edge lie where the PC-1401's do: DEF, SHIFT
+# and M then lie on the PC-1401's to about 1 unit. RUN, PRO and the captions are where a photo of the machine shows
+# them too. The sum sign, PRN and INT stand close together (ΣPRN, ΣINT); FIN's tick has a bracket into the box CAL.
+GLASSES["1421"] = dict(
+    GLASSES["1401"], words={},
+    top={"BUSY": (540.8, 611.4), "DEF": (621.7, 671.2), "SHIFT": (730.8, 812.1), "BGN": (828.1, 884.6),
+         "SUM": (1047.4, 1070.6), "PRN": (1073.4, 1127.8), "INT": (1131.2, 1174.3), "BAL": (1232.4, 1287.9),
+         "M": (1302.0, 1325.6), "E": (1334.2, 1349.4)},
+    bars={"PRINT": 585.6, "FIN": 662.4, "STAT": 725.1, "RUN": 1174.2, "PRO": 1236.8},
+    captions={"PRINT": (549.7, 621.4), "FIN": (643.4, 681.4), "STAT": (697.2, 753.0), "RUN": (1150.6, 1197.8),
+              "PRO": (1212.6, 1261.0)},
+    basic=(1278.0, 1376.0, 384.6, 414.0), basic_ink=(1289.0, 1365.0),
+    boxes=[("CAL", "FIN", (765.0, 845.0, 384.6, 414.0), (782.0, 828.0))])
 G = GLASSES["1403"]  # selected in build()
 SEG_BOX = {}
 POWER_SWITCH = dict(x=113, y=246, w=88, h=96)   # the slide switch's frame; all of the switch lies in it
@@ -595,16 +606,7 @@ def display(text, cursor, segments):
     lcd = G["lcd"]
     emit(f'<rect id="lcd-bg" x="{lcd["x"]}" y="{lcd["y"]}" width="{lcd["w"]}" height="{lcd["h"]}" fill="url(#lcdGrad)"/>')
     # printed annunciator captions on the glass
-    if M["fin"]:
-        for t, (xx, _, box) in FIN_GLASS.items():
-            if box:
-                emit(f'<rect x="{xx - box / 2}" y="390" width="{box}" height="27" fill="#141414"/>')
-            rich(xx, 403, t, 24, color="#b7c0bf" if box else "#141414", weight=500)
-        tick = 'stroke="#141414" stroke-width="2.4" fill="none"'
-        emit(f'<path {tick} d="M665,390 V383 H719 V390 M692,383 V378 M1157,390 V383 H1220 V390 M1188,383 V378"/>')
-        emit(f'<path {tick} d="M587,390 V378"/>')
-    else:
-        glass_captions_measured()
+    glass_captions_measured()
     # glass reflection
     emit('<path d="M396,183 L1448,183 L1448,200 L396,212 Z" fill="#ffffff" fill-opacity="0.04"/>')
     dots(text, cursor, segments)
@@ -700,17 +702,19 @@ def glass_captions_measured():
     c0, c1 = G["caption_ink"]
     for t, (x0, x1) in G["captions"].items():
         ink_text(x0, x1, c0, c1, t, ink, 400)
-    bx0, bx1, by0, by1 = G["basic"]
-    emit(f'<rect x="{bx0}" y="{by0}" width="{bx1 - bx0:.1f}" height="{by1 - by0:.1f}" fill="{ink}"/>')
-    bi = G["basic_ink"]   # the box's letters: in the captions' height, or their own
-    ink_text(bi[0], bi[1], *(bi[2:] or (c0, c1)), "BASIC", "#b7c0bf", 400)
+    # The inverted boxes: (text, the tick its bracket starts at, the box, its letters in the captions' height or their own)
+    boxes = [("BASIC", "RUN", G["basic"], G["basic_ink"]), *G.get("boxes", ())]
+    for t, _, (bx0, bx1, by0, by1), bi in boxes:
+        emit(f'<rect x="{bx0}" y="{by0}" width="{bx1 - bx0:.1f}" height="{by1 - by0:.1f}" fill="{ink}"/>')
+        ink_text(bi[0], bi[1], *(bi[2:] or (c0, c1)), t, "#b7c0bf", 400)
     tw, th = G["tick"]
     ticks = G.get("ticks") or {**G["bars"], **M["glass"]}
     for bx in ticks.values():
         emit(f'<rect x="{bx - tw / 2:.2f}" y="{G["edge"]}" width="{tw}" height="{th}" fill="{ink}"/>')
     ly, lh = G["bracket"]   # RUN's tick on to the BASIC box: RUN or PRO, of BASIC
-    x0 = ticks["RUN"] - tw / 2
-    emit(f'<rect x="{x0:.2f}" y="{ly}" width="{bx0 - x0 + 2:.2f}" height="{lh}" fill="{ink}"/>')
+    for _, start, (bx0, *_), _ in boxes:
+        x0 = ticks[start] - tw / 2
+        emit(f'<rect x="{x0:.2f}" y="{ly}" width="{bx0 - x0 + 2:.2f}" height="{lh}" fill="{ink}"/>')
 
 
 def dots(text, cursor, segments):
@@ -766,6 +770,8 @@ def dots(text, cursor, segments):
             small_strokes(x0, x1, y0, y1, fill)
         elif name == "KANA":
             ink_text(x0, x1, y0, y1, txt, fill, 400, ("PCGothicJP", FONT_JP), 1.4)
+        elif name == "SUM":
+            ink_text(x0, x1, y0, y1, txt, fill)
         elif name in "()":
             paren(x0, x1, y0 + 0.6, y1 - 0.9, G["parens"], fill, name == "(")
         else:
@@ -773,8 +779,7 @@ def dots(text, cursor, segments):
                 emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {ox:.2f} {base:.2f})" font-family="{FONT_SANS}" '
                      f'font-size="100" font-weight="700" fill="{fill}">{escape(ch)}</text>')
         emit("</g>")
-    bars = ({n: bx for n, (_, bx, _) in FIN_GLASS.items() if bx} if M["fin"]
-            else {**G["bars"], **M["glass"]})
+    bars = {**G["bars"], **M["glass"]}
     bw, by, bh = G["bar"]
     for name, bx in bars.items():
         SEG_BOX[name] = dict(x=bx - bw / 2, y=by, w=bw, h=bh, caption="")
@@ -783,11 +788,6 @@ def dots(text, cursor, segments):
         emit("</g>")
     emit("</g>")
     end()
-
-
-def segments_art_file():
-    """The file name of the glass's segments' art."""
-    return f"pc{M['lcd_glass']}-segments.webp"
 
 
 def segments_art(model):
@@ -853,13 +853,12 @@ def build(model, text="", cursor=-1, segments=frozenset(), power="on"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    lcd = dict(G["lcd"], text_x0=G["text"][0], text_y0=G["text"][1], dot_pitch_x=G["dot_pitch"][0],
-               dot_pitch_y=G["dot_pitch"][1], dot_w=G["dot"][0], dot_h=G["dot"][1], chars=G["chars"],
-               cell_columns=CELL_COLUMNS, cell_rows=CELL_ROWS, cell_stride=G["stride"])
-    palette = dict(ink=G["ink"], dot_opacity=LCD_DOT_OPACITY)
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=segments_art_file(), scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(POWER_SWITCH, position=power), "palette": palette}
+    g = G["lcd"]
+    return svg, svgkit.layout(
+        svg, (W, H), (g["x"], g["y"], g["x"] + g["w"], g["y"] + g["h"]), G["text"], G["dot_pitch"], G["dot"],
+        (G["chars"], 1), (G["stride"], 0), dict(SEG_BOX),
+        {"power": dict(POWER_SWITCH, positions=list(POWER_POSITIONS), position=power)}, G["ink"], LCD_DOT_OPACITY,
+        SEGMENTS_ART_SCALE, (CELL_COLUMNS, CELL_ROWS))
 
 
 if __name__ == "__main__":

@@ -57,9 +57,11 @@ function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   const cells = g.cellColumns > 0 && g.cellStride >= g.cellColumns;
   // The pitch cell of frame column `col`, character gaps counted.
   const cellColumn = (col) => (cells ? Math.floor(col / g.cellColumns) * g.cellStride + (col % g.cellColumns) : col);
+  const lines = g.cellRows > 0 && g.cellStrideY >= g.cellRows;
+  const cellRow = (row) => (lines ? Math.floor(row / g.cellRows) * g.cellStrideY + (row % g.cellRows) : row);
   const areaX = left + g.x * sx, areaY = g.y * sy;
   const pitchX = g.pitchX > 0 ? g.pitchX * sx : g.w * sx / (cellColumn(frame.width - 1) + 1);
-  const pitchY = g.pitchY > 0 ? g.pitchY * sy : g.h * sy / frame.height;
+  const pitchY = g.pitchY > 0 ? g.pitchY * sy : g.h * sy / (cellRow(frame.height - 1) + 1);
   const sized = g.dotW > 0 && g.dotH > 0;
   const dotW = sized ? g.dotW * sx : Math.min(pitchX, pitchY) * g.dotFill;
   const dotH = sized ? g.dotH * sy : dotW;
@@ -67,13 +69,13 @@ function calcuPaintDots(ctx, g, frame, left, sx, sy, ink) {
   const dots = frame.dots;
   const light = frame.brightness && frame.brightness.length === dots.length ? frame.brightness : null;
   for (let row = 0; row < frame.height; row++) {
+    const cy = areaY + (cellRow(row) + 0.5) * pitchY;
     for (let col = 0; col < frame.width; col++) {
       const at = row * frame.width + col;
       if (light ? !(light[at] > 0) : !dots[at]) continue;
       // The ink's alpha times the dot's brightness, over the glass.
       if (light) ctx.globalAlpha = calcuClampUnit(light[at]);
       const cx = areaX + (cellColumn(col) + 0.5) * pitchX;
-      const cy = areaY + (row + 0.5) * pitchY;
       ctx.fillRect(cx - dotW / 2, cy - dotH / 2, dotW, dotH);
     }
   }

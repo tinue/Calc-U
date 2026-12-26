@@ -9,9 +9,9 @@ the fifth, has a format of its own (§5).
 | Medium | Format | Place | Products |
 |---|---|---|---|
 | Magnetic card | §1, version 3 | the TI-59's card reader (pass-through) | [59: TI-59] |
-| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: PC-1403H, PC-1403, PC-1360] |
+| Floppy disk | §2, version 3 | the CE-1600F drive of the CE-1600P (holding); the CE-140F's drives X: and Y: | [1600: PC-1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] |
 | Cassette | §3, version 1 | the cassette recorder of a CE-150 or CE-1600P (holding); the CE-126P's | [1600], [1403] |
-| RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360, `slot-1` of the PC-1460 and of the PC-1350 and PC-1350J (8 and 16 KB) | [1403: PC-1360, PC-1460, PC-1350, PC-1350J] |
+| RAM card | §5, version 1 | the module slots `slot-1` and `slot-2` of the PC-1360 and of the PC-1475 (also 64 KB), `slot-1` of the PC-1460 and of the PC-1350 and PC-1350J (8 and 16 KB) | [1403: PC-1360, PC-1475, PC-1460, PC-1350, PC-1350J] |
 
 §4 specifies the TI-58C's constant memory file, which is not a medium.
 
@@ -381,11 +381,12 @@ ram:
 
 ## 5. RAM card
 
-A RAM card of the PC-1360, the PC-1460 and the PC-1350: battery-backed static RAM of 2, 4, 8, 16 or
-32 KB and nothing else, no controller and no ID. The file holds the
+A RAM card of the PC-1360, the PC-1475, the PC-1460 and the PC-1350: battery-backed static RAM of 2,
+4, 8, 16, 32 or 64 KB and nothing else, no controller and no ID. The file holds the
 card's bytes and its size, nothing about what the ROM keeps in it; which
 Sharp card it was (CE-212M, CE-2H32M …) and its shape are not stored. The
-module slots hold the cards, the PC-1350's and PC-1350J's those of 8 and 16 KB: the templates are the product's
+module slots hold the cards, the PC-1350's and PC-1350J's those of 8 and 16 KB,
+64 KB only the PC-1475's: the templates are the product's
 bundled cards, one per size, empty (`RAM card 8 KB`; Calc-U-1600's
 `frontends/qt6/resources/cards/`);
 Name & Save of a card in a slot makes an instance. The reader and writer:
@@ -417,7 +418,7 @@ content:
 | `template` | no | `true`: a template. Written only by a preset's `saveas:` as a template; Name & Save never writes it |
 | `menu-sort` | no | Sorts a template in its picker instead of its name ([Templates and instances](#templates-and-instances)) |
 | `saved` | no | ISO-8601 UTC time of the last write, `YYYY-MM-DDTHH:MM:SSZ`. Informational |
-| `size-kb` | yes | The card's size in KB: `2`, `4`, `8`, `16` or `32` |
+| `size-kb` | yes | The card's size in KB: `2`, `4`, `8`, `16`, `32` or `64` |
 | `content` | no | Exactly `encoding` and `bytes`. Left out: an empty card, all bytes 00. Writers always write it |
 | `content.encoding` | in `content` | `addressed-hex` |
 | `content.bytes` | in `content` | A `\|` block scalar in `addressed-hex` covering exactly the card's size (`size-kb` × 1024 bytes) |
@@ -432,7 +433,8 @@ content:
   while the machine runs carries the power-off routine's mark and the card's
   header as the ROM would write them at OFF, so the card can be put into
   another PC-1360 and its contents are kept. Saving does not change the
-  card in the slot.
+  card in the slot. A card that is the PC-1475's RAM disk `F:` carries
+  neither: it is written as it is.
 
 ### 5.3 Writing
 

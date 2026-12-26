@@ -19,7 +19,8 @@ constexpr KeyRect kKeys[] = {
     {"shift", 20, 160, 60, 30},
 };
 // A power switch right of the keys, drawn on in the art.
-constexpr FaceplateSwitch kSwitches[] = {{"power", 200, 120, 40, 60, true, "x-power-off.png"}};
+constexpr SwitchPicture kPower[] = {{"on", nullptr}, {"off", "x-power-off.png"}};
+constexpr FaceplateSwitch kSwitches[] = {{"power", 200, 120, 40, 60, kPower, 2}};
 const FaceplateLayout kLayout{400.0, 200.0, KeyRect{"lcd", 20, 10, 360, 90}, kKeys, 3, kSwitches, 1};
 
 machine::DisplayOutput frameWith(std::initializer_list<const char*> lit) {
@@ -74,6 +75,16 @@ TEST(faceplate_switch_at) {
     CHECK(fitLayout(none, 400, 200).switches.empty());
 }
 
+// A switch of several positions: each one's overlay, none for the art's own.
+TEST(faceplate_overlay_by_position) {
+    static constexpr SwitchPicture kSlide[] = {{"off", "off.png"}, {"run", nullptr}, {"pro", "pro.png"}};
+    constexpr FaceplateSwitch s{"slide", 0, 0, 10, 30, kSlide, 3};
+    CHECK_EQ(std::string(overlayAt(s, "off")), std::string("off.png"));
+    CHECK_EQ(std::string(overlayAt(s, "pro")), std::string("pro.png"));
+    CHECK(overlayAt(s, "run") == nullptr);
+    CHECK(overlayAt(s, "") == nullptr);
+}
+
 TEST(faceplate_hit_map_finds_the_key) {
     const HitMap m = hitMap(kLayout, 0);   // no distance: only a point inside a key hits it
     CHECK(keyAt(m, 1.0, 130, 135).value_or(machine::KeyId{}).value == "a");
@@ -120,8 +131,12 @@ TEST(faceplate_hit_map_and_form) {
     const sessions::Value& power = s->elements()->front();
     CHECK(power.find("name") && *power.find("name")->string() == "power");
     CHECK(power.find("x") && *power.find("x")->real() == 200.0);
-    CHECK(power.find("artOn") && power.find("artOn")->boolean() && *power.find("artOn")->boolean());
-    CHECK(power.find("overlay") && *power.find("overlay")->string() == "x-power-off.png");
+    const sessions::Value* at = power.find("positions");
+    CHECK(at && at->elements() && at->elements()->size() == 2);
+    if (!at || !at->elements() || at->elements()->size() != 2) return;
+    const sessions::Value &on = at->elements()->front(), &off = at->elements()->back();
+    CHECK(*on.find("position")->string() == "on" && on.find("overlay")->string()->empty());   // the art shows it on
+    CHECK(*off.find("position")->string() == "off" && *off.find("overlay")->string() == "x-power-off.png");
 }
 
 TEST(dot_matrix_indicators_lit) {

@@ -77,7 +77,7 @@ constexpr const char* kCe502bFile = "CE-502B.module.yaml";
 constexpr const char* kCe502bMd5 = "7c7af4b7adab69b5e75297bc1c3d7279";
 // The CE-157's, from the same place.
 constexpr const char* kCe157File = "CE-157.module.yaml";
-constexpr const char* kCe157Md5 = "5d4a04ca8d33cfbb21db8cd45b5a8f4f";
+constexpr const char* kCe157Md5 = "fa41cd4ed65f9cfae66e816abdf6cd55";
 
 using calcu::testing::readText;
 

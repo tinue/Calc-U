@@ -35,13 +35,13 @@ buildWebProduct({
     // card templates, the empty tape's sound too; the disks are the
     // library's (libraryMedia). The host-drive ROM stays out: the web has
     // no host drive.
-    ["bundle/", [...filesIn(ROMS, /^(?!PC1421-|PC1261-).*(\.(bin|rom)|\.module\.yaml)$/i),
+    ["bundle/", [...filesIn(ROMS, /(\.(bin|rom)|\.module\.yaml)$/i),
       ...filesIn(path.join(QT, "cards"), /\.(yaml|wav)$/)]],
     ["img/", filesIn(path.join(QT, "faceplates"), /^(?!pc1600K\.).*\.webp$/)],
     ["app/icon.png", path.join(QT, "linux", "calc-u-1600.png")],
   ],
   // In load order; one closure, so nothing but CalcU1600 reaches the page.
-  sources: ["bytes.js", "Panels.jsx", "CalcU1600.jsx"],
+  sources: ["bytes.js", "models.js", "Panels.jsx", "CalcU1600.jsx"],
   component: "CalcU1600", props: { layout: "auto", paperWindow: true },
   installSentence: "Install Calc-U-1600 to run it offline in its own window.",
   swId: "calc-u-1600",

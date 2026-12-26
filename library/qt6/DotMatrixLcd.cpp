@@ -136,9 +136,13 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
     const auto cellColumn = [&](int col) {
         return cells ? col / g.cellColumns * g.cellStride + col % g.cellColumns : col;
     };
+    const bool lines = g.cellRows > 0 && g.cellStrideY >= g.cellRows;
+    const auto cellRow = [&](int row) {
+        return lines ? row / g.cellRows * g.cellStrideY + row % g.cellRows : row;
+    };
     const double areaX = left + g.x * sx, areaY = g.y * sy;
     const double pitchX = g.pitchX > 0 ? g.pitchX * sx : g.w * sx / (cellColumn(frame->width - 1) + 1);
-    const double pitchY = g.pitchY > 0 ? g.pitchY * sy : g.h * sy / frame->height;
+    const double pitchY = g.pitchY > 0 ? g.pitchY * sy : g.h * sy / (cellRow(frame->height - 1) + 1);
     const bool sized = g.dotW > 0 && g.dotH > 0;
     const double dotW = sized ? g.dotW * sx : std::min(pitchX, pitchY) * g.dotFill;
     const double dotH = sized ? g.dotH * sy : dotW;
@@ -148,6 +152,7 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
     painter.setPen(Qt::NoPen);
     painter.setBrush(ink);
     for (int row = 0; row < frame->height; ++row) {
+        const double cy = areaY + (cellRow(row) + 0.5) * pitchY;
         for (int col = 0; col < frame->width; ++col) {
             const std::size_t at = static_cast<std::size_t>(row) * frame->width + col;
             if (light ? frame->brightness[at] <= 0.0f : !frame->dots[at]) continue;
@@ -158,7 +163,6 @@ void DotMatrixLcd::paintDots(QPainter& painter, double left, double sx, double s
                 painter.setBrush(c);
             }
             const double cx = areaX + (cellColumn(col) + 0.5) * pitchX;
-            const double cy = areaY + (row + 0.5) * pitchY;
             painter.drawRect(QRectF(cx - dotW / 2, cy - dotH / 2, dotW, dotH));
         }
     }

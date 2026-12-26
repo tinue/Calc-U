@@ -112,8 +112,8 @@ TEST(ce126p_rom_preset) {
 // unconverted: the katakana, 年, the slashed zero F0 at the end of row 0);
 // the calendar of the year of the host's clock (the harness's: 2000, a leap
 // year, 1 January a Saturday), then by RUN the one of a year typed (1
-// January 2027 is a Friday); the PC-1401's two; each on both models of its family;
-// the PC-1360's calendar.
+// January 2027 is a Friday); the PC-1401's character table; each on both models
+// of its family.
 TEST(ce126p_rom_bundled_examples_print) {
     SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
     for (const char* model : {"PC-1403H", "PC-1403"}) {
@@ -147,9 +147,7 @@ TEST(ce126p_rom_bundled_examples_print) {
         CHECK(has(paper, "Fr  1  8 15 22 29"));
         CHECK(has(paper, "December 2027"));
     }
-    // The PC-1401's: the same table through its own routine (A85A, A7FA);
-    // the calendar in upper case, its program loaded once the cold start
-    // has set the BASIC pointers.
+    // The PC-1401's: the same table through its own routine (A85A, A7FA).
     for (const char* model : {"PC-1401", "PC-1402"}) {
         Run r;
         if (!c1403::test::started(r, model)) return;
@@ -158,79 +156,50 @@ TEST(ce126p_rom_bundled_examples_print) {
         CHECK(has(paper, "0  + O@P`p⁰+ ｰﾀﾐÄ0"));
         CHECK(has(paper, "F  Ø/?Ø_o▒㏘‾ｯｿﾏﾟß£"));
     }
-    for (const char* model : {"PC-1401", "PC-1402"}) {
-        Run r;
-        if (!c1403::test::started(r, model)) return;
-        CHECK_EQ(r.line("preset examples:pc1401/printer/calendar.pc1401"), std::string("done\n"));
-        const std::string paper = r.line("paper text");
-        CHECK(has(paper, "FEBRUARY 2000\nMO     7 14 21 28\nTU  1  8 15 22 29\n"));
-        CHECK(has(paper, "DECEMBER 2000"));
-    }
-    // The PC-1360's: the days of a week across.
-    {
-        Run r;
-        if (!c1403::test::started(r, "PC-1360")) return;
-        CHECK_EQ(r.line("preset examples:pc1360/printer/calendar.pc1360"), std::string("done\n"));
-        const std::string paper = r.line("paper text");
-        CHECK(has(paper, "    Calendar 2000\n"));
-        CHECK(has(paper, "    February 2000\n Mo Tu We Th Fr Sa Su\n     1  2  3  4  5  6\n"));
-        CHECK(has(paper, " 21 22 23 24 25 26 27\n 28 29\n"));
-        CHECK(has(paper, "    December 2000\n"));
-    }
 }
 
-// The PC-1401 selects the printer with XOUT alone (bas-1401.rom@A875):
-// LPRINT in a program prints, O and 0 as the printer's own codes; LLIST
-// prints the program. Without a printer the program runs, nothing printed.
-// PRINT and LPRINT are no direct commands on the PC-1401 (ERROR 1).
-TEST(ce126p_rom_pc1401) {
-    SKIP_UNLESS(c1403::test::romsPresent(), c1403::test::kNoRoms);
-    for (bool printer : {true, false}) {
+// The calendar of every group that has one, on each of its models: the year of
+// the harness's clock from February, a leap year's, to the last line of
+// December, the days of a week across or down.
+TEST(ce126p_rom_calendar_of_every_model) {
+    int found = 0;
+    c1403::test::forEachModel([&](const c1403::Model1403& m) {
+        std::string group = calcu::settings::presetSuffix(m.group).substr(1);
+        const std::string preset = group + "/printer/calendar." + group;
+        if (!std::filesystem::exists("examples/" + preset)) return;
+        ++found;
         Run r;
-        if (!c1403::test::ready(r, c1403::kPc1401)) return;
-        if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-        mode(r, "PRO");
-        c1403::test::typeLines(r, {"10 LPRINT \"HELLO\":LPRINT 10", "20 PRINT 7"});
-        mode(r, "RUN");
-        CHECK(has(command(r, "RUN"), "7."));
-        r.line("wait 3s");
-        const std::string text = r.line("paper text");
-        if (!printer) {
-            CHECK(text.starts_with("refused"));
-            continue;
-        }
-        CHECK(has(text, "HELLO\n"));
-        CHECK(has(text, "10."));
-        CHECK(has(command(r, "LPRINT 10"), "ERROR 1"));
-        CHECK(!has(command(r, "LLIST"), "ERROR"));
-        r.line("wait 4s");
-        const std::string listed = r.line("paper text");
-        CHECK(has(listed, "10:LPRINT \"HELLO\":"));
-        CHECK(has(listed, "20:PRINT 7"));
+        if (!c1403::test::started(r, m.id)) return;
+        CHECK_EQ(r.line("preset examples:" + preset), std::string("done\n"));
+        std::string paper = r.line("paper text");
+        for (char& c : paper) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+        CHECK(has(paper, "FEBRUARY 2000\n"));
+        const bool across = has(paper, " MO TU WE TH FR SA SU\n     1  2  3  4  5  6\n") && has(paper, " 21 22 23 24 25 26 27\n 28 29\n") &&
+                            has(paper, " 18 19 20 21 22 23 24\n 25 26 27 28 29 30 31\n");
+        const bool down = has(paper, "MO     7 14 21 28\nTU  1  8 15 22 29\n") &&
+                          has(paper, "SA  2  9 16 23 30\nSU  3 10 17 24 31\n");
+        CHECK(across != down);
+    });
+    CHECK(found > 0 || !c1403::test::romsPresent());
+}
+
+// LPRINT typed directly: the PC-1360 prints, on the PC-1401 PRINT and LPRINT
+// are no direct commands (ERROR 1).
+TEST(ce126p_rom_direct_lprint) {
+    for (const bool prints : {true, false}) {
+        const char* model = prints ? c1403::kPc1360 : c1403::kPc1401;
+        SKIP_UNLESS(c1403::test::romsFor(model), c1403::test::noRoms(model));
+        Run r;
+        if (!c1403::test::ready(r, model)) return;
+        CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
+        CHECK(mode(r, "RUN"));
+        const std::string shown = command(r, "LPRINT \"HELLO\"");
+        CHECK(prints ? !has(shown, "ERROR") : has(shown, "ERROR 1"));
+        CHECK_EQ(has(r.line("paper text"), "HELLO\n"), prints);
     }
 }
 
-// The PC-1360 selects the printer as the PC-1403 does
-// (B4-1360.rom@46B7): LPRINT typed directly and in a program, LLIST.
-TEST(ce126p_rom_pc1360) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
-    Run r;
-    if (!c1403::test::ready(r, c1403::kPc1360)) return;
-    CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
-    CHECK(!has(command(r, "LPRINT \"HELLO\""), "ERROR"));
-    mode(r, "PRO");
-    c1403::test::typeLines(r, {"10 LPRINT 10"});
-    mode(r, "RUN");
-    CHECK(!has(command(r, "RUN"), "ERROR"));
-    CHECK(!has(command(r, "LLIST"), "ERROR"));
-    r.line("wait 3s");
-    const std::string text = r.line("paper text");
-    CHECK(has(text, "HELLO\n"));
-    CHECK(has(text, "10."));
-    CHECK(has(text, "10:LPRINT 10"));
-}
-
-// A ROM dumper on the PC-1421 (harness only), run from a preset as a test
+// A ROM dumper on the PC-1421, run from a preset as a test
 // of a real one would: BASIC PEEKs its BASIC ROM from 8000 and LPRINTs it
 // in hex on the CE-126P, 8 bytes a line (in arrays: a fixed string variable
 // holds 7 characters); the paper holds the ROM file's bytes.
@@ -272,30 +241,28 @@ keys:
     }
 }
 
-// The PC-1261 finds the CE-126P with its lines SEL1 and SEL2
-// ([ROM:pc1261/bas-1261.rom@CBDC]): LPRINT and LLIST print, 0 and O as the
-// printer's own codes; without a printer the program goes on, nothing
-// printed. The PC-1460 and the PC-1350 select as the PC-1403.
-TEST(ce126p_rom_pc1261_pc1460_pc1350) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::kNoPc1261Roms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
-    for (const char* model : {c1403::kPc1261, c1403::kPc1460, c1403::kPc1350})
+// Every model finds the CE-126P by its own ports (the PC-1401 with XOUT
+// alone, bas-1401.rom@A875; the PC-1360 as the PC-1403, B4-1360.rom@46B7; the
+// PC-1261 with SEL1 and SEL2, [ROM:pc1261/bas-1261.rom@CBDC]): LPRINT and
+// LLIST print, 0 and O as the printer's own codes; without a printer the
+// program goes on, nothing printed.
+TEST(ce126p_rom_prints_on_every_model) {
+    c1403::test::forEachModel([](const c1403::Model1403& m) {
         for (const bool printer : {true, false}) {
             Run r;
-            if (!c1403::test::ready(r, model)) return;
+            if (!c1403::test::ready(r, m.id)) return;
             if (printer) CHECK_EQ(r.line("attach printer CE-126P"), std::string("done\n"));
             CHECK(mode(r, "PRO"));
             c1403::test::typeLines(r, {"10 LPRINT \"HELLO O0\":LPRINT 10", "20 PRINT 7"});
             CHECK(mode(r, "RUN"));
             r.line("type RUN");
             r.line("wait 6s");
+            CHECK(has(r.line("display-text"), "7."));
             if (!printer) {
                 CHECK(r.line("paper text").starts_with("refused"));
                 continue;
             }
-            CHECK(has(r.line("display-text"), "7."));
-            r.line(std::string("key ") + c1403::modelOf(model)->resetKey);
+            r.line(std::string("key ") + m.resetKey);
             r.line("wait");
             CHECK(!has(command(r, "LLIST"), "ERROR"));
             r.line("wait 6s");
@@ -305,4 +272,5 @@ TEST(ce126p_rom_pc1261_pc1460_pc1350) {
             CHECK(has(text, "10:LPRINT \"HELLO O0\":"));
             CHECK(has(text, "20:PRINT 7"));
         }
+    });
 }

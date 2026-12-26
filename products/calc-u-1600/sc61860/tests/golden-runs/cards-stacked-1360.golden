@@ -1,0 +1,255 @@
+> boot
+  cycles 51666
+  lcd |MEM$ = "C"|
+  lcd |RAM CARD S1 CLEAR O.K. ?|
+  lcd ||
+  lcd ||
+  indicators
+  key-ready yes
+> run 1
+  cycles 307666
+  lcd |MEM$ = "C"|
+  lcd |RAM CARD S1 CLEAR O.K. ?|
+  lcd ||
+  lcd ||
+  indicators
+  key-ready yes
+> keys y
+  cycles 359634
+  lcd ||
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators DEG
+  key-ready no
+> run 2
+  cycles 871984
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> type SET MEM "D"
+  cycles 1593814
+  lcd |RUN MODE|
+  lcd |SET MEM "D"|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready no
+> run 3
+  cycles 2361878
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> type 12+3
+  cycles 2619522
+  lcd |12+3|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready no
+> run 1
+  cycles 2875734
+  lcd |12+3|
+  lcd |                     15.|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> type MEM
+  cycles 3081423
+  lcd |12+3|
+  lcd |                     15.|
+  lcd |MEM|
+  lcd ||
+  indicators RUN DEG
+  key-ready no
+> run 1
+  cycles 3337576
+  lcd |12+3|
+  lcd |                     15.|
+  lcd |MEM|
+  lcd |                  22942.|
+  indicators RUN DEG
+  key-ready yes
+> keys cls
+  cycles 3388834
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> run 1
+  cycles 3644834
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> keys mode
+  cycles 3696114
+  lcd |PROGRAM MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators PRO DEG
+  key-ready yes
+> run 1
+  cycles 3952116
+  lcd |PROGRAM MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators PRO DEG
+  key-ready yes
+> type 10 FOR I=1 TO 99:NEXT I
+  cycles 5187139
+  lcd |PROGRAM MODE|
+  lcd |10 FOR I=1 TO 99:NEXT I|
+  lcd ||
+  lcd ||
+  indicators PRO DEG
+  key-ready no
+> run 1
+  cycles 5443567
+  lcd |PROGRAM MODE|
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd ||
+  lcd ||
+  indicators PRO DEG
+  key-ready yes
+> type 20 PRINT I*2;"OK"
+  cycles 6472963
+  lcd |PROGRAM MODE|
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  indicators PRO DEG
+  key-ready no
+> run 1
+  cycles 6729085
+  lcd |PROGRAM MODE|
+  lcd |10:FOR I=1 TO 99: NEXT I|
+  lcd |20:PRINT I*2;"OK"|
+  lcd ||
+  indicators PRO DEG
+  key-ready yes
+> keys mode
+  cycles 6780423
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> run 1
+  cycles 7036425
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> type RUN
+  cycles 7242423
+  lcd |RUN MODE|
+  lcd |RUN|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready no
+> run 3
+  cycles 8010475
+  lcd |RUN MODE|
+  lcd |RUN|
+  lcd |200.OK|
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> keys cls
+  cycles 8061753
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> run 1
+  cycles 8317753
+  lcd |>|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> type PEEK 32768
+  cycles 8883767
+  lcd |PEEK 32768|
+  lcd ||
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready no
+> run 1
+  cycles 9139844
+  lcd |PEEK 32768|
+  lcd |                    255.|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> switch power off
+  cycles 9139844
+  lcd |PEEK 32768|
+  lcd |                    255.|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> run 1
+  cycles 9396188
+  lcd (off)
+  indicators
+  key-ready no
+> keys 4
+  cycles 9447388
+  lcd (off)
+  indicators
+  key-ready no
+> switch power on
+  cycles 9447388
+  lcd (off)
+  indicators
+  key-ready no
+> run 1
+  cycles 9703685
+  lcd |RUN MODE|
+  lcd |>|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> keys 5
+  cycles 9755271
+  lcd |RUN MODE|
+  lcd |5_|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes
+> run 1
+  cycles 10011271
+  lcd |RUN MODE|
+  lcd |5_|
+  lcd ||
+  lcd ||
+  indicators RUN DEG
+  key-ready yes

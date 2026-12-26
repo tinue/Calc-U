@@ -60,6 +60,9 @@ inline std::string lineOf(const std::string& text, int n) {
     return text.substr(at, text.find('\n', at) - at);
 }
 
+// The variables reference of the registers of the first thread's top frame.
+inline constexpr int kRegisters = 1000 * 4 + 1;
+
 template <class Fixture>
 struct Client {
     Fixture& fx;
@@ -133,6 +136,13 @@ struct Client {
         const auto r = response(send(command, std::move(args)));
         if (!r) return "(no response)";
         return boolOf(*r, "success") ? std::string() : textOf(*r, "message");
+    }
+    // A register of the first thread's top frame set, bytes written; the refusal, empty when done.
+    std::string setRegister(const std::string& name, const std::string& value) {
+        return refusal("setVariable", obj({{"variablesReference", Value(kRegisters)}, {"name", Value(name)}, {"value", Value(value)}}));
+    }
+    std::string writeMemory(const std::string& at, const std::string& bytes) {
+        return refusal("writeMemory", obj({{"memoryReference", Value(at)}, {"data", Value(calcu::sessions::base64(bytes))}}));
     }
     std::optional<Value> event(const std::string& name, int calls = 1200) {
         for (int i = 0;; ++i) {

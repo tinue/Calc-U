@@ -63,6 +63,7 @@
 			<dict>
 				<key>public.filename-extension</key>
 				<array>
+					<!-- generated: models (tools/gen_models.py) -->
 					<string>pc1500</string>
 					<string>pc1500a</string>
 					<string>pc1600</string>
@@ -70,10 +71,14 @@
 					<string>pc1403</string>
 					<string>pc1401</string>
 					<string>pc1402</string>
+					<string>pc1421</string>
 					<string>pc1360</string>
+					<string>pc1261</string>
 					<string>pc1460</string>
 					<string>pc1350</string>
 					<string>pc1350j</string>
+					<string>pc1475</string>
+					<!-- end generated -->
 				</array>
 			</dict>
 		</dict>

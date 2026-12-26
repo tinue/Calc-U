@@ -8,10 +8,10 @@ Every SC61860 model offers one debug target, `SC61860`
 | Part | What it is |
 |---|---|
 | Registers | `A B I J X Y K L M N` (internal RAM 02, 03, 00, 01, 04-05, 06-07, 08-0B), `P Q R` (7 bits), `DP`, `PC` (16 bits), `C`, `Z` (1 bit); values before the next instruction, all writable |
-| Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, on the PC-1403H, PC-1403, PC-1460 and PC-1360 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md, PC-1401-Memory-Map.md, PC-1350-1360/PC-1360-Memory-Map.md, PC-1350-Memory-Map.md). Code space |
-| Bank window | PC-1403H, PC-1403, PC-1460 and PC-1360 (the PC-1401, PC-1402, PC-1421, PC-1261, PC-1350 and PC-1350J have no ROM banks, so neither a window nor a qualifier): 4000-7FFF, numbered by the value latched: on the PC-1403H and PC-1403 banks 08 to 0B at 3C00 (`bank=0x0a` is the bank of latch 0A, as the trace's bank byte), on the PC-1460 banks 00 to 03 at 3C00, on the PC-1360 banks 00 to 07 at 3400 |
+| Space `memory` (index 0) | 65536 cells as the CPU addresses them: 0000-1FFF the mask ROM, on a model with ROM banks 4000-7FFF the ROM bank switched in, the board's map elsewhere (PC-1403-Ref PC-140x/PC-1403-Memory-Map.md, PC-1401-Memory-Map.md, PC-1350-1360/PC-1360-Memory-Map.md, PC-1350-Memory-Map.md). Code space |
+| Bank window | The models with ROM banks (the others have neither a window nor a qualifier): 4000-7FFF, numbered by the value latched, as the trace's bank byte (`bank=0x0a` is the bank of latch 0A): `firstBank` and `banks` of the board (`BoardSpecs.cpp`), as a table in [the help](../../../help/07-debugger.md#the-sc61860-models). The latch is at 3C00 on the PC-1403H, PC-1403 and PC-1460, at 3400 on the PC-1360 and the PC-1475 |
 | Space `iram` (index 1) | the 96 cells of internal RAM, 00-5F |
-| Qualifier `bank` | `0x08`, `0x09`, `0x0a`, `0x0b` (the PC-1460: `0x00` to `0x03`, the PC-1360: `0x00` to `0x07`): the bank latched, written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
+| Qualifier `bank` | The bank latched, as two hex digits (`0x0a`), written as `peek`'s `bank=`, `profile report`, the watch log and the coverage write it. A breakpoint with a bank holds only inside 4000-7FFF |
 | Offers | watches, access marks, decoding, step over and out, a history of 32 instructions |
 
 - A `peek` has no effect; with `bank=` it reads that bank's 4000-7FFF and
@@ -22,7 +22,7 @@ Every SC61860 model offers one debug target, `SC61860`
   with its count: `profile report` lists `SC61860 0x4262 bank=0x0a …`. The
   mask ROM and RAM have no bank. 0000-1FFF shows the mask ROM, as the code sees it
   (a read through DP gives the high address byte instead).
-- A `poke` is the CPU's write: into 3C00 (the PC-1360: 3400) it switches the bank. The ROMs and
+- A `poke` is the CPU's write: into 3C00 (the PC-1360 and PC-1475: 3400) it switches the bank. The ROMs and
   the addresses the board decodes to nothing refuse it.
 - A watch sees every read and write an instruction makes of internal RAM and
   of memory (through DP, BA for DATA, the PC for MVMP and LDPC); fetching the
@@ -87,12 +87,12 @@ the DAP's Disassembly view read as those sources:
   LEAVE work on the byte at the top of the stack. JP (79), JRP (2C), JRM
   (2D) and DTC (69) always jump (`Jump`: a document made on the fly ends
   there).
-- `passThrough`: on a PC-1403 and a PC-1460 the ROM's switching between banks, as the
-  PC-1403-ROM listings show it: the internal ROM's far calls, far jumps and
-  fixed entry table (1D36-1FCF), the `JP 40jj` they build at BANK_JP
-  (FF8C-FF8E), and each bank's jump vectors and far-call stubs (4000-40FF;
-  the first bank's run to 420B). The ranges hold for the ROMs Models1403 checks by
-  MD5. Nothing on the PC-1401, PC-1402, PC-1421, PC-1261, PC-1350, PC-1350J or PC-1360.
+- `passThrough`: the ROM's switching between banks, as the PC-1403-ROM
+  listings show it (`core/Machine/ModelTables.cpp`): the CPU ROM's far calls,
+  far jumps and fixed entry table, the `JP 40jj` they build in RAM, and each
+  bank's jump vectors and far-call stubs from 4000 on. The ranges, per ROM
+  bank where the banks differ, hold for the ROMs Models1403 checks by MD5.
+  Nothing on the models without ROM banks.
 - `callDepth` counts the calls less the returns carried out while the
   checks are on (a step always has them), not the R stack. The ROM's far
   call between the PC-1403's banks (1D48, 1D5E, 1D6E, 1D7A and their stubs)
@@ -118,14 +118,13 @@ nothing is kept.
 
 ## The DAP server's product part
 
-The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../../docs/DAP.md#pc-1403h-pc-1403-pc-1401-pc-1402-pc-1360-pc-1421-pc-1261-pc-1460-pc-1350-pc-1350j))
+The library's DAP server (`library/dap/`, [docs/DAP.md](../../../../../docs/DAP.md#the-sc61860-models))
 runs on this target through the product's `app/SharpDapProduct`, built in
 every tree but Emscripten, which asks for an SC61860 model:
 
 - `app/AttachKeys1403`: the attach keys of a launch configuration and of a
   preset's `debug:` block (`FamilyPresetRules` adds that block to the
-  preset vocabulary); `bank` is a qualifier from &00 to &0B (the PC-1403's
-  08-0B, the PC-1360's 00-07) written in hex ("0x0a"), as `qualifierNow()`
+  preset vocabulary); `bank` is a qualifier from &00 to &0B (each model's own) written in hex ("0x0a"), as `qualifierNow()`
   gives it.
 - Listings and symbol readers are the library's: cuasm's debug info
   (`debugger/CuasmListing`) and `.SYMBOLS:` tables
@@ -139,8 +138,8 @@ every tree but Emscripten, which asks for an SC61860 model:
 - `romPlacements1403` (`app/DapLoad1403`): where each ROM image is seen, for the ROM sources of
   `romSources` (Calc-U-SDK `machines/*/disasm/`): `PC1403-INTROM` at 0000,
   `PC1403-BANK08`…`0B` at 4000 with `bank` 0x08…0x0b; `PC1460-INTROM` at 0000, `PC1460-BANK00`…`03` at 4000 with `bank`
-  0x00…0x03; the PC-1401's, PC-1421's and PC-1261's CPU ROMs at 0000 and BASIC ROMs at 8000; the PC-1360's CPU ROM
-  at 0000 and its banks at 4000 with `bank` 0x00…0x07, those of ROM
+  0x00…0x03; the PC-1401's, PC-1421's and PC-1261's CPU ROMs at 0000 and BASIC ROMs at 8000; the PC-1360's and the PC-1475's CPU ROMs
+  at 0000 and their banks at 4000 with `bank` 0x00…0x07, those of the PC-1360's ROM
   version 2 too (`PC1360V2-BANKn.bin`). Where no source covers the PC, the server
   disassembles around it with this target's decoder; `bankAt` and
   `qualifierNow()` give such a document in 4000–7FFF its bank.

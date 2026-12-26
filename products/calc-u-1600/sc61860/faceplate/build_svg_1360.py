@@ -61,7 +61,7 @@ import realname  # noqa: E402
 import svgkit  # noqa: E402
 from svgkit import FONT_COND, FONT_GEO, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer, rich  # noqa: E402
 from lcdfont import FONT  # noqa: E402
-from platekit import label as ink_label  # noqa: E402
+from platekit import cap_geom, dakuten_label, label as ink_label  # noqa: E402
 
 K = 2.4                      # canvas units to a pixel of the scan
 W, H = 2592, 1048
@@ -281,11 +281,6 @@ def conversion_field():
 
 
 # ---------------------------------------------------------------- keys
-def cap_geom(x, y, w, h):
-    ml, mr = (6, 13) if h > 90 else (4.5, 12)
-    return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
-
-
 def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=700, fit=None):
     """A key well at the scan's (sx, sy, sw, sh)."""
     x, y, w, h = S(sx), S(sy), S(sw), S(sh)
@@ -315,15 +310,6 @@ def key(ident, sx, sy, sw, sh, scheme, label, size=34, family=FONT_SANS, weight=
 def jp(text, cap, width, stroke=0.6):
     """A Japanese legend for key()."""
     return lambda x, y, ink: ink_label(x, y, text, cap, ink, family="jp", width=width, stroke=stroke)
-
-
-def dakuten_label(x, y, colour):
-    """The voicing marks, the comma and the ring of the second kana key."""
-    for dx in (-31, -20):
-        emit(f'<path transform="translate({x + dx:.1f},{y - 15:.1f})" d="M0,0 q7,1 11,11 q-1,4 -5,1 q-6,-6 -6,-12 z" fill="{colour}"/>')
-    emit(f'<circle cx="{x + 24:.1f}" cy="{y - 9:.1f}" r="6" fill="none" stroke="{colour}" stroke-width="4"/>')
-    emit(f'<path transform="translate({x:.1f},{y + 7:.1f})" d="M-5,0 a5,5 0 0 1 10,0 q0,8 -8,13 l-1,-2 q4,-3 4,-6 q-5,0 -5,-5 z" '
-         f'fill="{colour}"/>')
 
 
 def bar_label(x, y, colour):
@@ -745,18 +731,18 @@ def build(text="", cursor=None, segments=frozenset(), power="on", model="1360"):
         conversion_print()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    lcd = dict(x=S(GLASS[0]), y=S(GLASS[1]), w=S(_gw), h=S(_gh), dots_x0=S(DOTS_X), dots_y0=S(DOTS_Y),
-               dot_pitch=S(PITCH), dot=S(DOT), columns=COLUMNS, rows=ROWS)
     # The switch's frame in whole pixels, around the drawn one: its overlay (overlay.py) is cut out of a
     # render, pixel for pixel.
     x0, y0, x1, y1 = (S(POWER_SWITCH[0]), S(POWER_SWITCH[1]), S(POWER_SWITCH[0] + POWER_SWITCH[2]),
                       S(POWER_SWITCH[1] + POWER_SWITCH[3]))
     x, y = math.floor(x0), math.floor(y0)
     w, h = math.ceil(x1) - x, math.ceil(y1) - y
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(x=x, y=y, w=w, h=h, position=power),
-                 "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+    left, top = S(GLASS[0]), S(GLASS[1])
+    return svg, svgkit.layout(
+        svg, (W, H), (left, top, left + S(_gw), top + S(_gh)), (S(DOTS_X), S(DOTS_Y)), (S(PITCH), S(PITCH)), (S(DOT), S(DOT)),
+        (COLUMNS // CELL_W - 1, ROWS // CELL_H), (CELL_W, CELL_H), dict(SEG_BOX),
+        {"power": dict(x=x, y=y, w=w, h=h, positions=["on", "off"], position=power)}, IND_INK, LCD_DOT_OPACITY,
+        SEGMENTS_ART_SCALE, matrix=(COLUMNS, ROWS), text_origin=(TEXT_LEFT, 0))
 
 
 def indicator_names(model):

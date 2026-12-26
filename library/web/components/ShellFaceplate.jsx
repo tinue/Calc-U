@@ -7,20 +7,20 @@
 // of it is down and up at once, too short for the held keys. The pointer
 // is useShellFaceplate's on the map's hit map; several pointers; holding the
 // LCD runs at full speed. A switch of the map (one of the machine's own
-// controls) is drawn with its overlay while `switches` has it in the
-// position the art does not show; a press on it is the faceplate's own and
-// sends `set-control` for the other position.
+// controls) is drawn with the overlay of the position `switches` has it in,
+// if that is not the one the art shows; a press on it is the faceplate's own
+// and sends `set-control` for its next position.
 //
 //   <ShellFaceplate shell model map art aspect width colours flashKey flashCount switches />
 //
 // map: the product's faceplate map (shell::faceplateValue: {model, width,
 // height, distance, display, keys: [{name, x, y, w, h}], lcd, switches:
-// [{name, x, y, w, h, artOn, overlay}]}) or null until it came; art: the
+// [{name, x, y, w, h, positions: [{position, overlay}]}]}) or null until it came; art: the
 // picture's file name (calcImage), the overlays file names next to it;
 // aspect: its width / height, known before the map is (layout, prerender);
 // colours: the chrome's colour set in use ({name: css}; null until it came:
 // the LCD is not painted then); switches: the control state's
-// machineControls ([{id, on, …}]; absent: as the art shows them).
+// machineControls ([{id, form, on, position, …}]; absent: as the art shows them).
 // Transparent buttons over the keys and switches, named by key or switch,
 // serve assistive technology and tests; they take no pointer of their own. A
 // held key with several rectangles is drawn on the one the pointer went down
@@ -88,13 +88,22 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
   // The switches: each one's position (the art's until the control state
   // has it), and those drawn with their overlay.
   const faceSwitches = (layout && layout.switches) || [];
-  const isOn = (s) => {
+  const positionOf = (s) => {
     const c = (switches || []).find((m) => m.id === s.name);
-    return c ? !!c.on : s.artOn;
+    if (!c) return s.positions.find((p) => !p.overlay).position;
+    return c.form === "slide" ? c.position : c.on ? "on" : "off";
   };
-  const overlaid = faceSwitches.filter((s) => isOn(s) !== s.artOn);
-  const overlaidNames = overlaid.map((s) => s.name).join(" ");
-  const setSwitch = (s) => { if (shell) shell.send("set-control", { control: s.name, on: !isOn(s) }); };
+  // Named and with its state: an on-off switch pressed or not, a slide by its position.
+  const switchState = (s) => {
+    const at = positionOf(s);
+    const onOff = s.positions.length === 2 && s.positions.some((p) => p.position === "on");
+    return onOff ? { "aria-label": s.name, "aria-pressed": at === "on" }
+      : { "aria-label": `${s.name}: ${at}`, "data-position": at };
+  };
+  const overlayOf = (s) => (s.positions.find((p) => p.position === positionOf(s)) || {}).overlay;
+  const overlaid = faceSwitches.filter(overlayOf);
+  const overlaidNames = overlaid.map(overlayOf).join(" ");
+  const setSwitch = (s) => { if (shell) shell.send("set-control", { control: s.name, position: "step" }); };
   const switchRef = React.useRef(null);
   switchRef.current = { faceSwitches, setSwitch };
   // The shell's productFirst hook: a press on a switch is the faceplate's
@@ -130,7 +139,7 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
       // The overlays go onto the art at its own size, so the art is scaled
       // once as a whole and an overlay's edge cannot show.
       let picture = img;
-      const overlays = overlaid.map((s) => [s, calcImage(s.overlay, reload)]);
+      const overlays = overlaid.map((s) => [s, calcImage(overlayOf(s), reload)]);
       if (overlays.length > 0 && overlays.every(([, o]) => o)) {
         const key = `${art} ${overlaidNames}`;
         if (composed.current.key !== key) {
@@ -167,7 +176,7 @@ function ShellFaceplate({ shell, model, map, art, aspect, width, colours, flashK
         // A pointer press is the productFirst hook's; this is for assistive technology.
         return (
           <button key={`switch-${s.name}`} type="button" tabIndex={-1} className="calcu-key" data-switch={s.name}
-            aria-label={s.name} aria-pressed={isOn(s)} onClick={(e) => { if (e.detail === 0) setSwitch(s); }}
+            {...switchState(s)} onClick={(e) => { if (e.detail === 0) setSwitch(s); }}
             style={{ left: r.x, top: r.y, width: r.w, height: r.h }} />
         );
       })}

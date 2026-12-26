@@ -36,8 +36,8 @@ bool readyOn(Run& r, const char* model, const char* version) {
     CHECK_EQ(r.line("attach slot-1 " + c1403::test::largestCard(model)), std::string("done\n"));
     CHECK_EQ(r.line("cold-boot"), std::string("done\n"));
     CHECK(r.done("wait"));
-    if (std::string(model) == c1403::kPc1360) {
-        CHECK(r.done("key y"));
+    if (const char* answer = c1403::modelOf(model)->coldStartAnswer) {
+        CHECK(r.done(std::string("key ") + answer));
         CHECK(r.done("wait"));
     }
     return variantOf(r) == version;
@@ -57,7 +57,7 @@ bool haveVersions(const char* model) {
 
 // Version 2 compares a string with a longer one that starts with it wrongly.
 TEST(rom_versions_pc1360_each_runs_its_rom) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     for (const auto& [version, shown] : {std::pair{"5", " 1."}, std::pair{"2", " 0."}}) {
         Run r;
         if (!readyOn(r, c1403::kPc1360, version)) CHECK(false);
@@ -67,7 +67,7 @@ TEST(rom_versions_pc1360_each_runs_its_rom) {
 
 // The byte at FFF0 of the BASIC ROM: 03 in version 1, CE in version 0.
 TEST(rom_versions_pc1350_each_runs_its_rom) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     for (const auto& [version, shown] : {std::pair{"1", " 3."}, std::pair{"0", " 206."}}) {
         Run r;
         if (!readyOn(r, c1403::kPc1350, version)) CHECK(false);
@@ -76,7 +76,7 @@ TEST(rom_versions_pc1350_each_runs_its_rom) {
 }
 
 TEST(rom_versions_pc1360_v2_program_printer_drives_and_power) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     calcu::testing::TempFolder tmp("c1360-v2");
     Run r;
     if (!readyOn(r, c1403::kPc1360, "2")) CHECK(false);
@@ -117,7 +117,7 @@ TEST(rom_versions_pc1360_v2_program_printer_drives_and_power) {
 
 // The other version with the same card in its slot.
 TEST(rom_versions_change_keeps_the_card) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Run r;
     if (!readyOn(r, c1403::kPc1360, "5")) CHECK(false);
     CHECK(mode(r, "PRO"));
@@ -131,7 +131,7 @@ TEST(rom_versions_change_keeps_the_card) {
 }
 
 TEST(rom_versions_by_preset) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1360) && haveVersions(c1403::kPc1350), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1360) && haveVersions(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1360));
     calcu::testing::TempFolder tmp("c1360-versions");
     Run r;
     for (const auto& [model, version, own] : {std::tuple{"PC-1360:2", "2", "PC-1360"}, std::tuple{"PC-1360", "5", "PC-1360"},
@@ -147,7 +147,7 @@ TEST(rom_versions_by_preset) {
 
 // Without the files of version 2 or 0 the default version still runs.
 TEST(rom_versions_missing_file_takes_its_version_only) {
-    SKIP_UNLESS(haveVersions(c1403::kPc1360) && haveVersions(c1403::kPc1350), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(haveVersions(c1403::kPc1360) && haveVersions(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1360));
     calcu::testing::TempFolder folder("c1403-default-versions");
     for (const char* model : {c1403::kPc1360, c1403::kPc1350})
         for (const auto& e : c1403::harnessCatalogue().model(ModelId{model})->variants.front().roms)

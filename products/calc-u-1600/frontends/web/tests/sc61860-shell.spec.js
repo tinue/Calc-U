@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const every = require('./models');
 const h = require('./helpers-1403');
 const { c, items } = h;
 
@@ -31,13 +32,13 @@ test('the model picker lists every model', async ({ page }) => {
   const picker = page.locator(c('bar-model'));
   const label = (row) => row.locator('.calcu-shell-label').allTextContents();
   await picker.click();
-  expect(await label(page.locator(c('bar-model-menu')))).toEqual(['PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1460', 'PC-1500A', 'PC-1600']);
+  expect(await label(page.locator(c('bar-model-menu')))).toEqual(every.groups.map((g) => g.standsFor));
   await page.keyboard.press('Escape');
   await expect(page.locator(c('bar-model-menu'))).toHaveCount(0);
   await page.locator(c('menu-machine')).click();
   await page.locator(c('item-model')).hover();
   expect(await label(page.locator(c('item-model')).locator(':scope > ul > li > .calcu-shell-row'))).toEqual(
-    ['PC-1350', 'PC-1360', 'PC-1402', 'PC-1403H', 'PC-1460', 'PC-1500A', 'PC-1600']);
+    every.groups.map((g) => g.standsFor));
   // A group with more models is a submenu: a click only opens it.
   await page.locator(c('item-model-group-PC-1401')).click();
   expect(await label(page.locator(`${c('item-model-group-PC-1401')} > ul`))).toEqual(['PC-1401', 'PC-1402']);
@@ -64,7 +65,7 @@ test('the PC-1600 and the SC61860 models in turn', async ({ page }) => {
     return e.defaultPrevented;
   });
   for (const [model, slot, medium, sc61860] of [['PC-1600', 1, 'CE-1600M', false], ['PC-1403H', 0, null, true],
-    ['PC-1360', 1, 'RAM card 32 KB', true], ['PC-1460', 0, null, true], ['PC-1350', 0, null, true], ['PC-1500A', 0, null, false]]) {
+    ['PC-1360', 1, 'RAM card 32 KB', true], ['PC-1475', 1, 'RAM card 64 KB', true], ['PC-1460', 0, null, true], ['PC-1350', 0, null, true], ['PC-1500A', 0, null, false]]) {
     if (model !== 'PC-1600') await h.pickModel(page, model);
     await expect(slot2).toHaveCount(slot);
     if (medium) {

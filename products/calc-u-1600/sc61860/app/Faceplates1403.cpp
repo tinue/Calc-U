@@ -1,8 +1,9 @@
 #include "Faceplates1403.hpp"
 
+#include <vector>
+
 #include "Faceplate1403Layout.hpp"
 #include "LcdLayout1403.hpp"
-#include "Machine/Models1403.hpp"
 
 namespace c1403 {
 
@@ -10,46 +11,43 @@ namespace shell = calcu::shell;
 
 namespace {
 
-// Each model's art, and the table and the LCD of its layout group.
-struct Faceplate {
-    const char* model;
-    const char* art;
-    const shell::FaceplateLayout& (*layout)();
-    const shell::DotMatrixLayout& (*lcd)();
-};
-
-constexpr Faceplate kFaceplates[] = {
-    {kPc1403H, "pc1403h.webp", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
-    {kPc1403, "pc1403.webp", faceplate::pc1403Layout, lcd::pc1403LcdLayout},
-    {kPc1401, "pc1401.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
-    {kPc1402, "pc1402.webp", faceplate::pc1401Layout, lcd::pc1401LcdLayout},
-    {kPc1460, "pc1460.webp", faceplate::pc1460Layout, lcd::pc1460LcdLayout},
-    {kPc1360, "pc1360.webp", faceplate::pc1360Layout, lcd::pc1360LcdLayout},
-    {kPc1350, "pc1350.webp", faceplate::pc1350Layout, lcd::pc1350LcdLayout},
-    {kPc1350J, "pc1350jp.webp", faceplate::pc1350jLayout, lcd::pc1350jLcdLayout},
-};
-
-const Faceplate* faceplateOf(const calcu::machine::ModelId& model) {
-    for (const Faceplate& f : kFaceplates)
-        if (model.value == f.model) return &f;
+const faceplate::ModelPlate* rowOf(const calcu::machine::ModelId& model) {
+    for (const faceplate::ModelPlate& m : faceplate::modelPlates())
+        if (model.value == m.model) return &m;
     return nullptr;
+}
+
+const faceplate::Plate* plateOf(const calcu::machine::ModelId& model) {
+    const faceplate::ModelPlate* m = rowOf(model);
+    return m ? &faceplate::plates()[m->plate] : nullptr;
 }
 
 } // namespace
 
 const shell::FaceplateLayout* faceplateLayout(const calcu::machine::ModelId& model) {
-    const Faceplate* f = faceplateOf(model);
-    return f ? &f->layout() : nullptr;
+    const faceplate::Plate* p = plateOf(model);
+    return p ? &p->layout : nullptr;
 }
 
 const char* faceplateArt(const calcu::machine::ModelId& model) {
-    const Faceplate* f = faceplateOf(model);
-    return f ? f->art : nullptr;
+    const faceplate::ModelPlate* m = rowOf(model);
+    return m ? m->art : nullptr;
+}
+
+const faceplate::Lcd* faceplateGlass(const calcu::machine::ModelId& model) {
+    const faceplate::Plate* p = plateOf(model);
+    return p ? &p->lcd : nullptr;
 }
 
 const shell::DotMatrixLayout* lcd::layoutFor(const calcu::machine::ModelId& model) {
-    const Faceplate* f = faceplateOf(model);
-    return f ? &f->lcd() : nullptr;
+    // Made once, one per plate: the GUIs keep pointers to them.
+    static const std::vector<shell::DotMatrixLayout> layouts = [] {
+        std::vector<shell::DotMatrixLayout> out;
+        for (const faceplate::Plate& p : faceplate::plates()) out.push_back(make(p));
+        return out;
+    }();
+    const faceplate::ModelPlate* m = rowOf(model);
+    return m ? &layouts[m->plate] : nullptr;
 }
 
 } // namespace c1403

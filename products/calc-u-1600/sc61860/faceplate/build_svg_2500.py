@@ -107,21 +107,8 @@ KANA = [["ヌ", "フ", "アァ", "ウゥ", "エェ", "オォ", "ヤャ", "ユュ
 NUM = [["del", "ins", "div", "mul", "plus"], ["7", "8", "9"], ["4", "5", "6"], ["1", "2", "3"], ["0", "dot-num", "minus-num"]]
 
 
-def u(*v):
-    """Scan pixels to canvas units."""
-    return tuple(x * K for x in v)
-
-
-def box(x, y, w, h):
-    return u(x, y, x + w, y + h)
-
-
-def line(points, colour, width, **kw):
-    kit.path("M" + " L".join(f"{x * K:.2f},{y * K:.2f}" for x, y in points), colour, width, **kw)
-
-
-def text(x, y, s, cap, colour, **kw):
-    kit.label(x * K, y * K, s, cap * K, colour, **kw)
+scan = kit.Scan(K)
+u, box, line, text = scan.u, scan.box, scan.line, scan.text
 
 
 # ---------------------------------------------------------------- the glass
@@ -155,7 +142,7 @@ def shell():
         line([(14, 146.6 + 4 * i), (44.5, 146.6 + 4 * i)], "#faf8ef", 2)
     for dx, colour in ((0.35, "#b9b3a4"), (0, "#fbf9f1")):
         kit.path("M25,127.5 L28.6,122.7 L32.2,127.5 Z", None, fill=colour, at=(dx * K, dx * K), scale=K)
-        text(29 + dx, 132.6 + dx, "OPEN", 4.6, colour, width=17 * K)
+        text(29 + dx, 132.6 + dx, "OPEN", 4.6, colour, width=17)
     # window of the paper roll: the roll's shaft, its bearing, the pale plate under it
     x0, y0, x1, y1 = 45.5, 14.5, 127.8, 96.2
     kit.rect(u(x0, y0, x1, y1), fill="#3b312f")
@@ -218,11 +205,11 @@ def panel(jp):
     names = [("プリンタ", 406), ("リモート", 497), ("電源", 587.6)] if jp else [("PRINT", 406), ("REMOTE", 497), ("POWER", 587.6)]
     for s, x in names:
         text(x, 152.9, s, 5.6 if jp else 5, "#f6f4ec", family="jp" if jp else "sans", stroke=1,
-             width=None if jp else {"PRINT": 19.5, "REMOTE": 28, "POWER": 27.5}[s] * K)
+             width=None if jp else {"PRINT": 19.5, "REMOTE": 28, "POWER": 27.5}[s])
     text(384.3, 164.7, "P", 4.4, PRINT)
     emit(f'<circle cx="{428.6 * K:.1f}" cy="{164.8 * K:.1f}" r="5" fill="{PRINT}"/>')
     for s, x, w in (("OFF", 470.6, 10.8), ("ON", 522, 8.4), ("OFF", 557.2, 10.4), ("ON", 616.4, 8.4)):
-        text(x, 164.7, s, 4.4, PRINT, width=w * K)
+        text(x, 164.7, s, 4.4, PRINT, width=w)
     # the fields and the business software's words
     for r, y in enumerate(FIELD_Y):
         for c, x in enumerate(FIELD_X):
@@ -232,14 +219,14 @@ def panel(jp):
             if s:
                 text(x + FIELD_W / 2, y, s, 4.7, CYAN, stroke=0.6,
                      width={"PROGRAM": 33.8, "TRANSFER": 34.2, "SYSTEM": 26.2, "FORMAT": 26.5, "SELECT": 25,
-                            "WRITE": 20.3, "PRINT": 19.3}[s] * K)
-    text(575.4, 202.8, "GRAPH", 4.7, CYAN, width=17.4 * K, stroke=0.6)
-    text(597.6, 202.8, "SEARCH", 4.7, "#26221f", width=20.6 * K, stroke=0.6)
+                            "WRITE": 20.3, "PRINT": 19.3}[s])
+    text(575.4, 202.8, "GRAPH", 4.7, CYAN, width=17.4, stroke=0.6)
+    text(597.6, 202.8, "SEARCH", 4.7, "#26221f", width=20.6, stroke=0.6)
     if jp:
         for i, s in enumerate(("ローバッ", "テリー")):
             text(363.8, 194 + 6.2 * i, s, 4.6, PRINT, family="jp")
     else:
-        text(363.8, 199.4, "LOW BATTERY", 3.5, PRINT, width=31.6 * K)
+        text(363.8, 199.4, "LOW BATTERY", 3.5, PRINT, width=31.6)
     for r, c in ((5.2, "#cfcabd"), (4.2, "#8d7f76"), (3.2, "#4a1f1c"), (1.1, "#a8635c")):
         emit(f'<circle cx="{363.9 * K:.1f}" cy="{207.6 * K:.1f}" r="{r * K:.1f}" fill="{c}"/>')
     end()
@@ -254,7 +241,7 @@ def display(g, st):
     line([(628, 16), (628, 115)], "#fffdf5", 4)
     line([(330.4, 115.4), (628, 115.4)], "#4a463e", 3)
     line([(330.4, 15.5), (628, 15.5)], "#b5afa1", 3)
-    text(542.4, 27.3, "MEMORY SAFE GUARD / AUTO POWER OFF", 3.4, "#c2beb2", width=96.5 * K)
+    text(542.4, 27.3, "MEMORY SAFE GUARD / AUTO POWER OFF", 3.4, "#c2beb2", width=96.5)
     kit.rect(u(358.8, 30.7, 592.2, 102.8), rx=5, fill="none", stroke=RULE, stroke_width=4)
     kit.rect(u(360.2, 32, 591, 101.6), rx=4, fill="#26241f")
     kit.glass(g, st)
@@ -367,17 +354,17 @@ def keyboard(jp):
             cap(JAPAN_IDS.get(name, name) if jp else name, x, y, KW, KW, "cream", legend)
     y = ROWS_Y[3]
     for ident, x in (("shift", 17.3), ("shift-right", 437.4)):
-        cap(ident, x, y, 40.2, 30.6, "grey", lambda x=x: text(x + 4.3, y + 17, "SHIFT", 5.6, CAPS["grey"][3], width=20.8 * K,
+        cap(ident, x, y, 40.2, 30.6, "grey", lambda x=x: text(x + 4.3, y + 17, "SHIFT", 5.6, CAPS["grey"][3], width=20.8,
                                                               anchor="start"))
     y = ROWS_Y[4]
     cap("caps", 68.3, y, KW, 30.6, "grey",
-        lambda: text(72.2, y + 17, "CAPS", 5.6, CAPS["grey"][3], width=20 * K, anchor="start"), lamp=True)
+        lambda: text(72.2, y + 17, "CAPS", 5.6, CAPS["grey"][3], width=20, anchor="start"), lamp=True)
     if jp:
         cap("kana", 68.3 + KP, y, KW, 30.6, "grey",
             lambda: text(72.8 + KP, y + 16.4, "カナ", 7.4, CAPS["grey"][3], family="jp", anchor="start"), lamp=True)
     cap("spc", 150.3, y, 235, 30.6, "cream")
     cap("enter", 396.8, y, 80, 30.6, "grey",
-        lambda: text(400.6, y + 17, "ENTER", 5.6, CAPS["grey"][3], width=24 * K, anchor="start"))
+        lambda: text(400.6, y + 17, "ENTER", 5.6, CAPS["grey"][3], width=24, anchor="start"))
     numeric()
 
 
@@ -386,10 +373,10 @@ def numeric():
 
     def legend(name, x, y):
         if name == "del":
-            text(x + 3.4, y + 9.6, "DEL", 5.6, PRINT_BLUE, width=13.6 * K, anchor="start")
-            text(x + 3.4, y + 17.2, "BS", 5.6, PRINT_BLUE, width=10 * K, anchor="start")
+            text(x + 3.4, y + 9.6, "DEL", 5.6, PRINT_BLUE, width=13.6, anchor="start")
+            text(x + 3.4, y + 17.2, "BS", 5.6, PRINT_BLUE, width=10, anchor="start")
         elif name == "ins":
-            text(x + 3.8, y + 13.3, "INS", 5.6, PRINT_BLUE, width=11.6 * K, anchor="start")
+            text(x + 3.8, y + 13.3, "INS", 5.6, PRINT_BLUE, width=11.6, anchor="start")
         elif name == "dot-num":
             kit.rect(box(x + 4, y + 14, 3, 3), fill=PRINT_BLUE)
         elif name in signs:
@@ -425,11 +412,11 @@ def small_keys():
                 yc = y + 6
                 if name in ("pen", "def", "mode"):
                     text(x + 4.6, yc, name.upper(), 5.4, ink, anchor="start",
-                         width={"pen": 14, "def": 14, "mode": 21.4}[name] * K)
+                         width={"pen": 14, "def": 14, "mode": 21.4}[name])
                 elif name == "cls":
-                    text(x + 5, yc, "CLS", 5.4, "#b5443c", anchor="start", width=13 * K)
+                    text(x + 5, yc, "CLS", 5.4, "#b5443c", anchor="start", width=13)
                 elif name == "brk":
-                    text(x + 17.6, yc, "ON/BRK", 5.8, ink, width=29.6 * K, stroke=1)
+                    text(x + 17.6, yc, "ON/BRK", 5.8, ink, width=29.6, stroke=1)
                 elif name == "feed":   # paper with its torn edge, and up
                     line([(x + 4.4, yc + 3), (x + 4.4, yc - 3), (x + 6, yc - 1.8), (x + 7.6, yc - 3), (x + 9.2, yc - 1.8),
                           (x + 10.8, yc - 3), (x + 12.4, yc - 1.8), (x + 12.4, yc + 3)], ink, 3)
@@ -484,7 +471,7 @@ def draw(model, st):
     shell()
     panel(m["japanese"])
     layer("print-text")
-    text(250.6, 16.4, "PLOTTER PRINTER", 4.7, PRINT, width=61.4 * K, stroke=0.6)
+    text(250.6, 16.4, "PLOTTER PRINTER", 4.7, PRINT, width=61.4, stroke=0.6)
     badge()
     if not realname.draw("#4b4843"):
         kit.label(45.4 * K, 199.2 * K, m["name"], 10.4 * K, "#4b4843", family="geo", anchor="start", stretch=1.1)

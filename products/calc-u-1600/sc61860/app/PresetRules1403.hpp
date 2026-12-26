@@ -29,7 +29,7 @@ public:
     calcu::presets::ExpectReading compare(calcu::machine::Machine&, const calcu::machine::DisplayOutput&,
                                           const calcu::presets::ExpectText&) override;
     calcu::presets::Applies applies(std::string_view keyword) const override;
-    // A PC-1360's (PC-1460's, PC-1350's) `.mem1` in slot 1 and `.mem2` in slot 2, each a fresh card;
+    // A PC-1360's (PC-1475's, PC-1460's, PC-1350's) `.mem1` in slot 1 and `.mem2` in slot 2, each a fresh card;
     // the other models have no slots.
     calcu::presets::SourceSlots sourceSlots() const override;
 

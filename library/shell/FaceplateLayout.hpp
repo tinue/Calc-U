@@ -29,15 +29,23 @@ struct KeyRect {
 
 // A switch of the machine on the faceplate: one of the machine's own
 // controls (`set-control` without a peripheral), not a key. The art shows it
-// in one position; while it is in the other, the overlay is drawn on its
+// in one position; while it is in another, that one's overlay is drawn on its
 // rectangle: a picture of exactly that rectangle, a file next to the art. A
-// press on the rectangle sets it to the other position.
+// press on the rectangle moves it to its next position (peripherals::kStep).
+struct SwitchPicture {
+    const char* position;  // peripherals::positionOf's name: a switch's "on" and "off", a slide's own
+    const char* overlay;   // the file name; nullptr: the art shows it so
+};
 struct FaceplateSwitch {
     const char* name;     // the control's ID
     double x, y, w, h;    // art pixels
-    bool artOn;           // the position the art shows is on
-    const char* overlay;  // the picture of the other position: its file name
+    const SwitchPicture* positions;
+    std::size_t positionCount;
 };
+
+// The overlay of the switch in `position`; nullptr where the art shows it so
+// or the position is unknown.
+const char* overlayAt(const FaceplateSwitch&, std::string_view position);
 
 struct FaceplateLayout {
     double imageWidth;
@@ -87,7 +95,8 @@ HitMap hitMap(const FaceplateLayout&, double distance);
 
 // The Web's form of a model's faceplate: {model, width, height (the art's
 // size), the hit map's form (distance, display, keys; ValueForms), lcd: the
-// dot-matrix layout's form, switches: [{name, x, y, w, h, artOn, overlay}]}.
+// dot-matrix layout's form, switches: [{name, x, y, w, h, positions:
+// [{position, overlay: "" as the art}]}]}.
 sessions::Value faceplateValue(std::string_view model, const FaceplateLayout&, double distance,
                                const DotMatrixLayout& lcd);
 

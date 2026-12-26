@@ -195,9 +195,9 @@ TEST(dap1403_attach_keys_bank_model_cpu) {
     CHECK(!checkAttach(obj({{"bin", Value("a.bin")}, {"cpu", Value("lh5801")}}), keys.program, keys, &error));
     // The models are every one of the product.
     const auto& product = cu1600::familyAttachKeys()(calcu::machine::ModelId{c1403::kPc1403H});
-    for (const char* model : {"PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1421", "PC-1261", "PC-1460", "PC-1350", "PC-1600"})
-        CHECK(checkAttach(obj({{"model", Value(model)}}), product.block, product, &error));
-    CHECK(!checkAttach(obj({{"model", Value("PC-1475")}}), product.block, product, &error));
+    for (const auto& m : cu1600::familiesCatalogue(cu1600::Models::Drawn).models())
+        CHECK(checkAttach(obj({{"model", Value(m.model.value)}}), product.block, product, &error));
+    CHECK(!checkAttach(obj({{"model", Value("PC-0000")}}), product.block, product, &error));
 }
 
 // ── Build & Load, breakpoints, stepping ──────────────────────────────────
@@ -216,9 +216,9 @@ TEST(dap1403_build_and_load_stops_at_the_entry) {
     // The registers by name, in any case, in expressions and the Registers scope.
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("pc")}})), "result").rfind("0xE030", 0) == 0);
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("PC+1")}})), "result").rfind("0xE031", 0) == 0);
-    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("A")}, {"value", Value("0x12")}})).empty());
+    CHECK(c.setRegister("A", "0x12").empty());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("a")}})), "result").rfind("0x12", 0) == 0);
-    const Value regs = c.request("variables", obj({{"variablesReference", Value(1000 * 4 + 1)}}));
+    const Value regs = c.request("variables", obj({{"variablesReference", Value(calcu::dap::test::kRegisters)}}));
     const Value* list = regs.find("variables");
     CHECK(list && list->elements() && !list->elements()->empty() && calcu::sessions::textOf(list->elements()->front(), "name") == "A");
     // The defaults: the listing's lowest line with bytes, the load address as entry.
@@ -349,6 +349,21 @@ TEST(dap1403_model_without_a_preset) {
     CHECK(c.said("Clean start: Cold boot"));
     CHECK(fx.machine() && fx.machine()->model().value == "PC-1403");
     CHECK(c.said("Loaded data.bin at E030-E04D; start with CALL &E04B"));   // its ENTRY
+}
+
+// An attach starts any model the apps draw, without a preset.
+TEST(dap1403_attaches_to_every_model) {
+    c1403::test::forEachModel([](const c1403::Model1403& m) {
+        if (!m.gui) return;
+        Fixture fx;
+        CHECK(fx.started());
+        Client c(fx);
+        c.begin();
+        c.request("attach", obj({{"model", Value(m.id)}}));
+        c.request("configurationDone");
+        CHECK(fx.machine() && fx.machine()->model().value == m.id);
+        CHECK(!calcu::sessions::writeJson(c.request("c1403/display-text")).empty());
+    });
 }
 
 // ── ROM code: published sources, documents disassembled on the fly ───────
@@ -517,9 +532,9 @@ TEST(dap1403_rom_sources_of_the_running_version) {
         CHECK(fx.started());
         Client c(fx);
         c.begin();
-        c.request("attach", obj({{"preset", Value(preset)}, {"romSources", Value(folder.string())}}));
+        c.request("attach", obj({{"preset", Value(preset)}, {"romSources", Value(calcu::files::fromPath(folder))}}));
         const auto holds = [&c](const fs::path& source) {
-            const std::vector<std::uint8_t> text = calcu::testing::readBytes(source.string());
+            const std::vector<std::uint8_t> text = calcu::testing::readBytes(source);
             const std::string all(text.begin(), text.end());
             const auto at = static_cast<std::ptrdiff_t>(std::min(all.find("; 41D7  010D"), all.size()));   // LIJ 0D in both
             const int line = 1 + static_cast<int>(std::count(all.begin(), all.begin() + at, '\n'));
@@ -542,9 +557,7 @@ TEST(dap1403_document_ends_after_a_jump) {
     CHECK(fx.started());
     Client c(fx);
     CHECK(atEntry(c));
-    CHECK(c.refusal("setVariable", obj({{"variablesReference", Value(1000 * 4 + 1)}, {"name", Value("PC")},
-                                         {"value", Value("0xFF8C")}}))
-              .empty());
+    CHECK(c.setRegister("PC", "0xFF8C").empty());
     const Top t = c.top();
     const std::int64_t ref = calcu::sessions::intOf(t.source, "sourceReference", 0);
     CHECK(ref > 0);
@@ -589,6 +602,59 @@ TEST(dap1403_verbose_step_in_stops_at_the_stub) {
     // Inside the switching a step is plain: one line, the stub's next.
     CHECK(stepped(c, "stepIn"));
     CHECK(c.top().name.rfind("1D48", 0) == 0);   // FARCALL_08
+}
+
+// The same on the PC-1360, both ROM versions, and the PC-1475, by the two ways a
+// far call is reached: the fixed entry 1EE4 (CPU:JT_FN_ABS) and a stub of
+// bank 0 (FAR_KW_TROFF), each called from E030 with bank 0 in. The routines
+// are FN_ABS and KW_TROFF of the listings (Calc-U-SDK machines/).
+TEST(dap1403_steps_pass_the_bank_switching_of_the_eight_bank_roms) {
+    struct Case {
+        const char* model;
+        const char* version;
+        std::uint16_t call;
+        const char* routine;
+    };
+    const Case cases[] = {
+        {c1403::kPc1360, ":5", 0x1EE4, "72AB"}, {c1403::kPc1360, ":5", 0x4237, "5104"},
+        {c1403::kPc1360, ":2", 0x1EE4, "72A8"}, {c1403::kPc1360, ":2", 0x4237, "5104"},
+        {c1403::kPc1475, "", 0x1EE4, "6E37"},   {c1403::kPc1475, "", 0x4235, "4F36"},
+    };
+    const calcu::testing::TempFolder tmp("c1403-dap-far-call");
+    for (const Case& k : cases) {
+        if (!c1403::test::romsFor(k.model)) {
+            testharness::skip(c1403::test::noRoms(k.model));
+            continue;
+        }
+        const int failed = testharness::failCount();
+        // Y answers RAM CARD S1 CLEAR O.K. ?; the ROM then sets up the JP of its far calls.
+        const std::string preset = tmp.str() + "/far-call" + calcu::settings::presetSuffix(k.model);
+        calcu::testing::writeText(preset, std::string("format-version: 2\nmodel: ") + k.model + k.version +
+                                              "\nslot-1: { name: RAM card 32 KB }\nkeys:\n  - key: y\n  - let-it-finish:\n");
+        Fixture fx;
+        CHECK(fx.started());
+        Client c(fx);
+        c.begin();
+        c.request("attach", obj({{"preset", Value(preset)}}));
+        c.request("configurationDone");
+        CHECK(!c.stoppedBy("pause").empty());
+        // CALL; RTN
+        CHECK(c.writeMemory("0xE030", {'\x78', static_cast<char>(k.call >> 8), static_cast<char>(k.call & 0xFF), '\x37'}).empty());
+        CHECK(c.writeMemory("0x3400", std::string(1, '\0')).empty());   // the bank register
+        CHECK(c.setRegister("PC", "0xE030").empty());
+        const std::vector<std::string> bank = fx.bankNow();
+        CHECK(stepped(c, "stepIn"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string(k.routine));
+        CHECK(fx.bankNow() != bank || k.call == 0x1EE4);
+        CHECK(stepped(c, "stepOut"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));   // right after the CALL
+        CHECK(fx.bankNow() == bank);
+        CHECK(c.setRegister("PC", "0xE030").empty());
+        CHECK(stepped(c, "next"));
+        CHECK_EQ(c.top().name.substr(0, 4), std::string("E033"));
+        if (testharness::failCount() != failed)
+            std::fprintf(stderr, "  on the %s%s, CALL %04X\n", k.model, k.version, static_cast<unsigned>(k.call));
+    }
 }
 
 // ── A program in memory, edit and continue ──────────────────────────────
@@ -762,7 +828,7 @@ struct PresetFile {
 // Without a preset in the request: the model's startup preset, the source's
 // card for its 32 KB.
 TEST(dap1403_source_card_over_the_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -778,7 +844,7 @@ TEST(dap1403_source_card_over_the_startup_preset) {
 // No startup preset either: the PC-1360 with the source's card alone, which
 // waits at RAM CARD S1 CLEAR O.K. ?; no code goes in before that is answered.
 TEST(dap1403_source_card_without_a_startup_preset) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -791,7 +857,7 @@ TEST(dap1403_source_card_without_a_startup_preset) {
 
 // Over a preset's cards, and in a slot the preset leaves empty.
 TEST(dap1403_source_cards_over_the_presets) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -815,7 +881,7 @@ TEST(dap1403_source_cards_over_the_presets) {
 
 TEST(dap1403_source_cards_refused) {
     SKIP_UNLESS(romsPresent(), kNoRoms);
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::kNoPc1360Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1360), c1403::test::noRoms(c1403::kPc1360));
     Fixture fx;
     CHECK(fx.started());
     Client c(fx);
@@ -827,8 +893,8 @@ TEST(dap1403_source_cards_refused) {
     };
     CHECK_EQ(refused(preset, withCards({{"mem", "card8k"}})),
              std::string("Clean start failed: The PC-1360 takes .mem1 and .mem2, not the source's .mem."));
-    CHECK_EQ(refused(preset, withCards({{"mem1", "card64k"}})),
-             std::string("Clean start failed: The source's .mem1 names card64k, a module Calc-U-1600 does not have."));
+    CHECK_EQ(refused(preset, withCards({{"mem1", "card3k"}})),
+             std::string("Clean start failed: The source's .mem1 names card3k, a module Calc-U-1600 does not have."));
     CHECK_EQ(refused(Value(path("dap-pc1403h.pc1403h")), withCards({{"mem1", "card8k"}})),
              std::string("Clean start failed: The PC-1403H takes no memory module (the source's .mem1)."));
 }
@@ -845,10 +911,10 @@ TEST(dap1403_write_memory_while_stopped) {
     CHECK_EQ(calcu::sessions::intOf(w, "bytesWritten"), std::int64_t(2));
     CHECK(c.event("memory").has_value());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("w[0xE060]")}})), "result").rfind("0xA55A", 0) == 0);
-    c.request("writeMemory", obj({{"memoryReference", Value("0x100010")}, {"data", Value(calcu::sessions::base64("\x42"))}}));
+    CHECK(c.writeMemory("0x100010", "\x42").empty());
     CHECK(calcu::sessions::textOf(c.request("evaluate", obj({{"expression", Value("#[0x10]")}})), "result").rfind("0x42", 0) == 0);
     // ROM is not writable.
-    CHECK_EQ(c.refusal("writeMemory", obj({{"memoryReference", Value("0x0010")}, {"data", Value(calcu::sessions::base64(std::string(1, char(0))))}})),
+    CHECK_EQ(c.writeMemory("0x0010", std::string(1, char(0))),
              std::string("Memory at 0x0010 isn't writable"));
 }
 

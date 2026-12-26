@@ -54,7 +54,7 @@ import realname  # noqa: E402
 import svgkit  # noqa: E402
 from build_svg import word_letters  # noqa: E402
 from lcdfont import FONT  # noqa: E402
-from platekit import label as ink_label, paren, small_strokes  # noqa: E402
+from platekit import cap_geom, dakuten_label, label as ink_label, paren, small_strokes  # noqa: E402
 from svgkit import (FONT_COND, FONT_JP, FONT_LOGO, FONT_SANS, emit, end, icon, ink_text, layer,  # noqa: E402
                     rich)
 
@@ -387,11 +387,6 @@ def japanese_print():
 
 
 # ---------------------------------------------------------------- keys
-def cap_geom(x, y, w, h):
-    ml, mr = (6, 13) if h > 90 else (4.5, 12)
-    return x + ml, y + h * 0.06, w - ml - mr, h * 0.83
-
-
 # The signs of the numeric block, drawn as on the caps, around the cap's centre: strokes (path, width) and dots.
 SIGNS = {
     "div": ([("M-38,-1 H9", 8), ("M13,20 L37,-7", 5)], [(-14.5, -18, 6.5), (-14.5, 16, 6.5)]),
@@ -441,15 +436,6 @@ def key(ident, x, y, size, scheme, label, font_size=36, family=FONT_SANS, weight
     else:
         rich(lx, ly, label, font_size, color=lcol, family=family, weight=weight, fit=fit, vcap=True)
     emit("</g>")
-
-
-def dakuten_label(x, y, colour):
-    """The voicing marks, the comma and the ring of the Japanese models' second kana key."""
-    for dx in (-31, -20):
-        emit(f'<path transform="translate({x + dx:.1f},{y - 15:.1f})" d="M0,0 q7,1 11,11 q-1,4 -5,1 q-6,-6 -6,-12 z" fill="{colour}"/>')
-    emit(f'<circle cx="{x + 24:.1f}" cy="{y - 9:.1f}" r="6" fill="none" stroke="{colour}" stroke-width="4"/>')
-    emit(f'<path transform="translate({x:.1f},{y + 7:.1f})" d="M-5,0 a5,5 0 0 1 10,0 q0,8 -8,13 l-1,-2 q4,-3 4,-6 q-5,0 -5,-5 z" '
-         f'fill="{colour}"/>')
 
 
 def kana_keys():
@@ -686,14 +672,11 @@ def build(text="", cursor=None, segments=frozenset(), power="on", model="1475"):
     keys()
     emit("</svg>")
     svg = "\n".join(svgkit.out)
-    x0, y0, x1, y1 = GLASS
-    lcd = dict(x=x0, y=y0, w=x1 - x0, h=y1 - y0, dots_x0=DOTS_X, dots_y0=DOTS_Y, dot_pitch_x=PITCH_X, dot_pitch_y=PITCH_Y,
-               dot_w=round(DOT_W, 3), dot_h=round(DOT_H, 3), chars=CHARS, lines=LINES, cell_columns=CELL_COLUMNS,
-               cell_rows=CELL_ROWS, cell_x=CELL_X, cell_y=CELL_Y)
-    return svg, {"size": [W, H], "keys": svgkit.keymap(svg), "lcd": lcd, "segments": dict(SEG_BOX),
-                 "segments_art": dict(file=f"pc{model}-segments.webp", scale=SEGMENTS_ART_SCALE),
-                 "power_switch": dict(POWER_SWITCH, position=power),
-                 "palette": dict(ink=IND_INK, dot_opacity=LCD_DOT_OPACITY)}
+    return svg, svgkit.layout(
+        svg, (W, H), GLASS, (DOTS_X, DOTS_Y), (PITCH_X, PITCH_Y), (DOT_W, DOT_H), (CHARS, LINES),
+        (CELL_X / PITCH_X, CELL_Y / PITCH_Y), dict(SEG_BOX),
+        {"power": dict(POWER_SWITCH, positions=["on", "off"], position=power)}, IND_INK, LCD_DOT_OPACITY, SEGMENTS_ART_SCALE,
+        (CELL_COLUMNS, CELL_ROWS))
 
 
 def indicator_names(model):

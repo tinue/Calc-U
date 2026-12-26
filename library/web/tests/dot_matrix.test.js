@@ -98,3 +98,10 @@ test("an_art_indicator_is_its_box_cut_from_the_art_at_its_brightness", () => {
   ctx.paintDotMatrix(r.c, drawn, busy(1), 30, 10, colour, null);
   assert.deepEqual(draws, []);
 });
+
+test("lines_of_cells_are_spaced_as_cells_are", () => {
+  const r = recorder();
+  const lines = { ...layout, indicators: [], dots: { ...layout.dots, y: 0, h: 0, pitchX: 10, pitchY: 1, dotW: 1, dotH: 1, cellRows: 2, cellStrideY: 2.5 } };
+  ctx.paintDotMatrix(r.c, lines, { on: true, frame: { width: 1, height: 4, dots: [1, 1, 1, 1], brightness: [] }, indicators: [] }, 30, 10, colour);
+  assert.deepEqual(r.fills.filter((f) => f.style === "ink").map((f) => f.y), [0, 1, 2.5, 3.5]);
+});

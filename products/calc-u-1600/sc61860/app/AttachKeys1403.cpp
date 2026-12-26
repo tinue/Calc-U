@@ -1,6 +1,9 @@
 #include "AttachKeys1403.hpp"
 
+#include <algorithm>
 #include <vector>
+
+#include "Machine/Models1403.hpp"
 
 namespace c1403 {
 
@@ -11,9 +14,11 @@ namespace {
 Tables makeTables() {
     using namespace calcu::debugger::attach;
     const std::vector<const char*> cpus{"sc61860"};
-    // The ROM bank by the value that selects it: the PC-1403's latch 08-0B, the PC-1460's
-    // 00-03, the PC-1360's register 00-07.
-    const Table bank{{"bank", Kind::Number, 0x0B, {}, "bank ", 0x00, true}};
+    // The ROM bank by the value that selects it, up to the highest of any model.
+    int last = 0;
+    for (const Model1403& m : models())
+        if (m.board->banks) last = std::max(last, m.board->firstBank + m.board->banks - 1);
+    const Table bank{{"bank", Kind::Number, static_cast<std::uint32_t>(last), {}, "bank ", 0x00, true}};
     Tables t;
     // The choices of `model` are the product's (app/Families).
     t.block = joined({{"model", Kind::Choice, 0, {}}}, commonBlockKeys());

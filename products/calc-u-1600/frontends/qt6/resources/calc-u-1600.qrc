@@ -3,28 +3,41 @@
     <file alias="icon.png">linux/calc-u-1600.png</file>
   </qresource>
   <qresource prefix="/faceplates">
+    <!-- generated: models (tools/gen_models.py) -->
     <file alias="pc1500.webp">faceplates/pc1500.webp</file>
     <file alias="pc1500A.webp">faceplates/pc1500A.webp</file>
     <file alias="pc1600.webp">faceplates/pc1600.webp</file>
-    <file alias="pc1350-power-off.webp">faceplates/pc1350-power-off.webp</file>
-    <file alias="pc1350-segments.webp">faceplates/pc1350-segments.webp</file>
-    <file alias="pc1350.webp">faceplates/pc1350.webp</file>
-    <file alias="pc1350jp-power-off.webp">faceplates/pc1350jp-power-off.webp</file>
-    <file alias="pc1350jp-segments.webp">faceplates/pc1350jp-segments.webp</file>
-    <file alias="pc1350jp.webp">faceplates/pc1350jp.webp</file>
-    <file alias="pc1360-power-off.webp">faceplates/pc1360-power-off.webp</file>
-    <file alias="pc1460-power-off.webp">faceplates/pc1460-power-off.webp</file>
-    <file alias="pc1360-segments.webp">faceplates/pc1360-segments.webp</file>
-    <file alias="pc1460-segments.webp">faceplates/pc1460-segments.webp</file>
-    <file alias="pc1360.webp">faceplates/pc1360.webp</file>
-    <file alias="pc1460.webp">faceplates/pc1460.webp</file>
-    <file alias="pc1401-power-off.webp">faceplates/pc1401-power-off.webp</file>
-    <file alias="pc1401-segments.webp">faceplates/pc1401-segments.webp</file>
-    <file alias="pc1401.webp">faceplates/pc1401.webp</file>
-    <file alias="pc1402.webp">faceplates/pc1402.webp</file>
+    <file alias="pc1403h.webp">faceplates/pc1403h.webp</file>
+    <file alias="pc1403h-power-off.webp">faceplates/pc1403h-power-off.webp</file>
     <file alias="pc1403-segments.webp">faceplates/pc1403-segments.webp</file>
     <file alias="pc1403.webp">faceplates/pc1403.webp</file>
-    <file alias="pc1403h-power-off.webp">faceplates/pc1403h-power-off.webp</file>
-    <file alias="pc1403h.webp">faceplates/pc1403h.webp</file>
+    <file alias="pc1401.webp">faceplates/pc1401.webp</file>
+    <file alias="pc1401-power-off.webp">faceplates/pc1401-power-off.webp</file>
+    <file alias="pc1401-segments.webp">faceplates/pc1401-segments.webp</file>
+    <file alias="pc1402.webp">faceplates/pc1402.webp</file>
+    <file alias="pc1421.webp">faceplates/pc1421.webp</file>
+    <file alias="pc1421-power-off.webp">faceplates/pc1421-power-off.webp</file>
+    <file alias="pc1421-segments.webp">faceplates/pc1421-segments.webp</file>
+    <file alias="pc1360.webp">faceplates/pc1360.webp</file>
+    <file alias="pc1360-power-off.webp">faceplates/pc1360-power-off.webp</file>
+    <file alias="pc1360-segments.webp">faceplates/pc1360-segments.webp</file>
+    <file alias="pc1261.webp">faceplates/pc1261.webp</file>
+    <file alias="pc1261-off.webp">faceplates/pc1261-off.webp</file>
+    <file alias="pc1261-pro.webp">faceplates/pc1261-pro.webp</file>
+    <file alias="pc1261-rsv.webp">faceplates/pc1261-rsv.webp</file>
+    <file alias="pc1261-segments.webp">faceplates/pc1261-segments.webp</file>
+    <file alias="pc1460.webp">faceplates/pc1460.webp</file>
+    <file alias="pc1460-power-off.webp">faceplates/pc1460-power-off.webp</file>
+    <file alias="pc1460-segments.webp">faceplates/pc1460-segments.webp</file>
+    <file alias="pc1350.webp">faceplates/pc1350.webp</file>
+    <file alias="pc1350-power-off.webp">faceplates/pc1350-power-off.webp</file>
+    <file alias="pc1350-segments.webp">faceplates/pc1350-segments.webp</file>
+    <file alias="pc1350jp.webp">faceplates/pc1350jp.webp</file>
+    <file alias="pc1350jp-power-off.webp">faceplates/pc1350jp-power-off.webp</file>
+    <file alias="pc1350jp-segments.webp">faceplates/pc1350jp-segments.webp</file>
+    <file alias="pc1475.webp">faceplates/pc1475.webp</file>
+    <file alias="pc1475-power-off.webp">faceplates/pc1475-power-off.webp</file>
+    <file alias="pc1475-segments.webp">faceplates/pc1475-segments.webp</file>
+    <!-- end generated -->
   </qresource>
 </RCC>

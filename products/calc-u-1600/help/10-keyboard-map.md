@@ -2,8 +2,8 @@
 
 How the keys of your computer's keyboard reach the machine's keys. The
 map is the same on the desktop and in the browser. The first tables are for
-the PC-1500, PC-1500A and PC-1600; the PC-14xx and the PC-13xx have
-[their own](#the-pc-14xx-and-the-pc-13xx).
+the PC-1500, PC-1500A and PC-1600; the SC61860 models have
+[their own](#the-sc61860-models).
 Typing into the faceplate, Paste Text and a preset's typed text follow
 the same character rules ([Getting started](02-getting-started.md),
 [shared Getting started](../../../library/help/02-getting-started.md)).
@@ -128,37 +128,42 @@ The PC-1600's `KB II` key latches, and while it is on the letters and
   layout, Option-U then U on a US Mac): the product takes part in the system's input
   method and types the composed character.
 
-## The PC-14xx and the PC-13xx
+## The SC61860 models
 
-| Key | PC-14xx | PC-13xx |
-|---|---|---|
-| Return / Enter | `ENTER` | `ENTER` |
-| ↑ ↓ ← → | `▲` `▼` `◀` `▶` | `▲` `▼` `◀` `▶` |
-| Backspace | `◀` | `◀` |
-| Tab | `BASIC` | `MODE` |
-| Esc | `BRK` | `BRK` |
-| Forward Delete | `C·CE` | `DEL` |
-| Shift+Forward Delete | Shift+`C·CE` | `DEL` |
-| Insert (Windows, Linux) | — | `INS` |
-| Home | — | `CLS` |
-| Shift+Home | — | Shift+`CLS` |
-| End | `SML` (PC-1403H, PC-1403, PC-1460) | `SML` |
-| Page Up | Shift+`◀` | Shift+`◀` |
-| Shift+Page Up | `DEF` | `DEF` |
-| Page Down | Shift+`▶` | Shift+`▶` |
+| Key | PC-14xx | PC-13xx | PC-1261 |
+|---|---|---|---|
+| Return / Enter | `ENTER` | `ENTER` | `ENTER` |
+| ↑ ↓ ← → | `▲` `▼` `◀` `▶` | `▲` `▼` `◀` `▶` | `▲` `▼` `◀` `▶` |
+| Backspace | `◀` | `◀` | `◀` |
+| Tab | `BASIC` | `MODE` | the slide switch, RUN and PRO in turn; with Shift RSV |
+| Esc | `BRK` | `BRK` | `BRK` |
+| Forward Delete | `C·CE` | `CLS` | `CL` |
+| Shift+Forward Delete | Shift+`C·CE` (`CA`) | Shift+`CLS` (`CA`) | Shift+`CL` (`CA`) |
+| Insert (Windows, Linux) | — | `INS` | — |
+| Home | — | `CLS` | — |
+| Shift+Home | — | Shift+`CLS` | — |
+| End | `SML` (PC-1403H, PC-1403, PC-1460, PC-1475) | `SML` | — |
+| Page Up | Shift+`◀` (`DEL`); PC-1475 `DEL` | `DEL` | Shift+`◀` (`DEL`) |
+| Shift+Page Up | `DEF` | `DEF` | `DEF` |
+| Page Down | Shift+`▶` (`INS`); PC-1475 `INS` | `INS` | Shift+`▶` (`INS`) |
+
+On the PC-1475 Backspace is `BS` and Insert `INS`.
 
 Letters, digits, the space and `+ - * / = . , ( )` type their own keys. The
 other characters:
 
-| Typed character | PC-14xx | PC-13xx |
-|---|---|---|
-| `!` `"` `#` `$` `%` `&` `?` | Shift+`Q` `W` `E` `R` `T` `Y` `U` | the same |
-| `@` | Shift+`I` | Shift+`P` |
-| `:` `;` | Shift+`O`, Shift+`P` | `:`, `;` |
-| `<` `>` | Shift+`*`, Shift+`-` | Shift+`(`, Shift+`)` |
-| `^` | `yˣ` | Shift+`-` |
-| `√` | `√` | Shift+`O` |
-| `π` | Shift+`EXP` | Shift+`I` |
+| Typed character | PC-14xx | PC-13xx | PC-1261 |
+|---|---|---|---|
+| `!` `"` `#` `$` `%` `&` `?` | Shift+`Q` `W` `E` `R` `T` `Y` `U` | the same | the same |
+| `@` | Shift+`I` | Shift+`P` | Shift+`3` |
+| `:` `;` | Shift+`O`, Shift+`P` | `:`, `;` | Shift+`I`, Shift+`P` |
+| `<` `>` | Shift+`*`, Shift+`-` | Shift+`(`, Shift+`)` | Shift+`*`, Shift+`-` |
+| `^` | `yˣ` | Shift+`-` | Shift+`/` |
+| `√` | `√` | Shift+`O` | Shift+`.` |
+| `π` | Shift+`EXP` (not on the PC-1421) | Shift+`I` | Shift+`0` |
+
+On the PC-1421 `(` and `)` are the keys `RM(` and `M+)`. On the PC-1261 `(`, `)`
+and `,` are Shift+`1`, Shift+`2` and Shift+`O`.
 
 A character that isn't listed has no key on these models and is ignored.
 F1 to F6 stay your computer's keys.
@@ -178,4 +183,5 @@ F1 to F6 stay your computer's keys.
 ## Not mapped
 
 `ON` and `OFF` have no key on your keyboard, nor has the POWER switch of the
-PC-14xx and the PC-13xx, nor `CAL`, nor the PC-1460's `LOCK`; click them on the faceplate.
+SC61860 models or the OFF of the PC-1261's slide switch, nor `CAL`, nor the PC-1460's `LOCK` and the PC-1421's
+financial keys; click them on the faceplate.

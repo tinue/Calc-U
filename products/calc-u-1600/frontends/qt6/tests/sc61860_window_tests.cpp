@@ -1,7 +1,9 @@
 // The window on the SC61860 models, on the real ROMs, offscreen. The display
 // is read through the session's `display` topic with the ROM's glyphs, not
 // from pixels.
+#include "../../../tests/EveryModel.hpp"
 #include "QtFixture.hpp"
+#include "app/Settings.hpp"
 #include "TestHarness.hpp"
 
 #include "AppPaths.hpp"
@@ -133,17 +135,20 @@ TEST(sc61860_window_opens_on_the_pc1403h) {
 // app would start without a faceplate. Needs no ROMs.
 TEST(faceplate_art_loads) {
     const QString folder = QStringLiteral(":/faceplates/");
-    for (const char* name : {"PC-1500", "PC-1500A", "PC-1600", "PC-1403H", "PC-1403", "PC-1401", "PC-1402", "PC-1360", "PC-1460", "PC-1350", "PC-1350J"}) {
-        const calcu::machine::ModelId model{name};
+    for (const cu1600::test::EveryModel& m : cu1600::test::kEveryModel) {
+        const calcu::machine::ModelId model{m.id};
         const auto& layout = cu1600::faceplateLayout(model);
         const QImage art(folder + QString::fromLatin1(cu1600::faceplateArt(model)));
         CHECK_EQ(art.width(), int(layout.imageWidth));
         CHECK_EQ(art.height(), int(layout.imageHeight));
         for (int i = 0; i < int(layout.switchCount); ++i) {
             const auto& s = layout.switches[i];
-            const QImage overlay(folder + QString::fromUtf8(s.overlay));
-            CHECK_EQ(overlay.width(), int(s.w));
-            CHECK_EQ(overlay.height(), int(s.h));
+            for (std::size_t p = 0; p < s.positionCount; ++p) {
+                if (!s.positions[p].overlay) continue;   // as the art shows it
+                const QImage overlay(folder + QString::fromUtf8(s.positions[p].overlay));
+                CHECK_EQ(overlay.width(), int(s.w));
+                CHECK_EQ(overlay.height(), int(s.h));
+            }
         }
         const std::string& segments = cu1600::lcdLayout(model).art;
         CHECK(segments.empty() || !QImage(folder + QString::fromStdString(segments)).isNull());
@@ -165,8 +170,14 @@ TEST(sc61860_model_picker_lists_every_model) {
             for (QAction* m : a->menu()->actions()) models << "  " + m->text();
     }
     picker->hidePopup();
-    CHECK(models == QStringList({"PC-1350", "  PC-1350", "  PC-1350J", "PC-1360", "PC-1402", "  PC-1401", "  PC-1402", "PC-1403H", "  PC-1403", "  PC-1403H", "PC-1460",
-                                 "PC-1500A", "  PC-1500", "  PC-1500A", "PC-1600"}));
+    // A group by its default model, with its models in a menu where there are several.
+    QStringList want;
+    for (const auto& group : cu1600::test::everyGroup()) {
+        want << QString::fromStdString(cu1600::settingsDecl().defaultOf(group));
+        if (group.size() > 1)
+            for (const std::string& m : group) want << QString::fromStdString("  " + m);
+    }
+    CHECK(models == want);
 }
 
 // [startup] model PC-1403: the PC-1403 starts on its own art, without a
@@ -189,7 +200,7 @@ TEST(sc61860_startup_pc1403_shows_its_faceplate) {
 
 // A switch from one family to the other takes the window with it: the art,
 // the bar's places, Module YAML and Copy Screen (disabled with their reasons
-// on an SC61860 model), and back.
+// on an SC61860 model), and back. One model of each kind of board.
 TEST(sc61860_and_pc1600_in_turn) {
     SKIP_UNLESS_WINDOW();
     SKIP_UNLESS(qtfixture::romsPresent() && qtfixture::pc1360RomsPresent(), "no PC-1600 or PC-1360 ROMs in roms/");
@@ -199,8 +210,8 @@ TEST(sc61860_and_pc1600_in_turn) {
     const auto copy = [&] { return f.action(calcu::shell::actions::kCopyScreen); };
     struct Step { const char* model; const char* art; bool twoSlots, sc61860; };
     for (const Step& s : {Step{"PC-1600", "pc1600.webp", true, false}, Step{"PC-1403H", "pc1403h.webp", false, true},
-                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1460", "pc1460.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
-                          Step{"PC-1350J", "pc1350jp.webp", false, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
+                          Step{"PC-1360", "pc1360.webp", true, true}, Step{"PC-1261", "pc1261.webp", false, true}, Step{"PC-1350", "pc1350.webp", false, true},
+                          Step{"PC-1401", "pc1401.webp", false, true}, Step{"PC-1500A", "pc1500A.webp", false, false}}) {
         if (f.model() != s.model)
             CHECK(f.command("model", calcu::sessions::Value::object({{"name", s.model}})).done);
         CHECK_EQ(f.model(), std::string(s.model));
@@ -319,6 +330,42 @@ TEST(sc61860_power_switch_click) {
     CHECK(f.waitFor([&] { return !face->overlayShown("power"); }, 5000));
     CHECK(face->grab().toImage().pixel(slider) == on);
     CHECK(f.waitFor([&] { return f.display().on && f.displayShows("0."); }, 5000));
+}
+
+// The PC-1261's slide switch: each click moves it one position on, turning at
+// its ends, and draws that position's overlay; the keys of its positions
+// move the drawn slide too.
+TEST(sc61860_slide_switch_click) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f;
+    pickModel(f, "PC-1261");
+    CHECK(f.waitFor([&] { return f.model() == "PC-1261" && indicatorOn(f, "RUN"); }, 10000));
+    CHECK(f.command("wait-idle").done);
+    calcu::qt6::FaceplateView* face = f.w().faceplate();
+    const QPoint c = face->switchCentre(QStringLiteral("slide"));
+    CHECK(c.x() >= 0 && !face->overlayShown("slide"));
+    const QImage run = face->grab().toImage();
+    const auto step = [&] {
+        click(face, c, true);
+        click(face, c, false);
+    };
+    step();
+    CHECK(f.waitFor([&] { return indicatorOn(f, "PRO") && face->overlayShown("slide"); }, 5000));
+    CHECK(face->shownKeys().empty());
+    shot(f, "window-pc1261-pro");
+    step();
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RSV"); }, 5000));
+    step();
+    CHECK(f.waitFor([&] { return indicatorOn(f, "PRO"); }, 5000));
+    step();
+    CHECK(f.waitFor([&] { return indicatorOn(f, "RUN") && !face->overlayShown("slide"); }, 5000));
+    CHECK(face->grab().toImage().pixel(c) == run.pixel(c));
+    step();
+    CHECK(f.waitFor([&] { return !f.display().on && face->overlayShown("slide"); }, 5000));
+    step();
+    CHECK(f.waitFor([&] { return f.display().on && indicatorOn(f, "RUN") && !face->overlayShown("slide"); }, 5000));
+    CHECK(f.command("run-step", calcu::sessions::Value::object({{"verb", "switch"}, {"value", "slide pro"}})).done);
+    CHECK(f.waitFor([&] { return indicatorOn(f, "PRO") && face->overlayShown("slide"); }, 5000));
 }
 
 // A host Shift tapped on its own is one press of SHIFT: the SHIFT symbol

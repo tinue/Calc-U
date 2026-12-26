@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Board/Sc61860Board.hpp"
+#include "Board/Board.hpp"
 #include "Debug/Inspect/Port11Plugs.hpp"
 #include "Program/ProgramMemory.hpp"
 #include "debugger/Inspector.hpp"
@@ -29,6 +29,8 @@ public:
     std::optional<std::vector<std::string>> view(const std::string& name) const override;
 
 protected:
+    static constexpr std::uint32_t kDisplayDriverStep = 0x200;
+
     // Where the model keeps what the views show beyond its SystemRam.
     struct Layout {
         std::uint32_t fixed;        // the fixed variables Z … A, up to `system`
@@ -37,16 +39,17 @@ protected:
         std::uint32_t displayRam;   // the display RAM's first byte (C0 bytes)
         const char* systemTitle;    // the system RAM dump's title
         const char* systemHolds;    // what the BASIC area calls it
-        int displayDrivers = 1;     // each C0 bytes, kDisplayDriverStep apart
+        int displayDrivers = 1;     // each C0 bytes, displayStep apart
         const char* smallTitle = "Small System RAM";   // the dump's of what lies before BASIC
         const char* smallHolds = "small system RAM";
+        std::uint32_t work = 0;     // work cells of the ROM after the fixed variables; 0: none
+        const char* workHolds = "";
+        std::uint32_t displayStep = kDisplayDriverStep;   // between the display drivers
     };
-
-    static constexpr std::uint32_t kDisplayDriverStep = 0x200;
 
     // `ramStart`: the RAM's first byte; below sys.basicOffset from there,
     // the small system RAM (if any).
-    Sc61860Inspector(const Sc61860Board& board, std::uint16_t ramStart, const SystemRam& sys, Layout layout,
+    Sc61860Inspector(const Board& board, std::uint16_t ramStart, const SystemRam& sys, Layout layout,
                      std::function<Port11Plugs()> plugs);
 
     std::uint8_t peek(std::uint32_t a) const { return board_.peek(static_cast<std::uint16_t>(a)); }
@@ -78,9 +81,19 @@ protected:
     static int gosubDepth(std::uint8_t v, std::uint8_t empty);
     static std::string gosubLevel(std::uint8_t v, std::uint8_t empty);
     static std::string password(std::uint8_t v);
+    static std::string decodeAngle(std::uint8_t v);
+
+    // The Inventory's last rows, on a model that takes only the printer.
+    void addPort11Printer(calcu::formats::TextTable& t) const;
+    // The GOSUB stack at the end of the SC61860 View: return addresses from
+    // `stack` up; the cell `levelAt`, `empty` for none, points after the newest.
+    void addGosubStack(std::vector<std::string>& out, std::uint32_t levelAt, std::uint32_t stack, std::uint8_t empty) const;
+    // merged() of a model that keeps the start of the last merged block.
+    bool mergedByPointers() const { return word(sys_.mergeStart) != word(sys_.basicStart); }
+
     static constexpr int kGosubLevels = 10;
 
-    const Sc61860Board& board_;
+    const Board& board_;
     const std::uint16_t base_;   // the RAM's first byte as built
     const SystemRam& sys_;
     const Layout layout_;

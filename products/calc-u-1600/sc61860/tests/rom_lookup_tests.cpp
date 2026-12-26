@@ -3,10 +3,12 @@
 // same files as one group with every file; the harness does not start on it. Without the PC-1401's
 // files the PC-1403H and PC-1403 still run.
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "HarnessRun1403.hpp"
 #include "TempFolder.hpp"
@@ -18,17 +20,6 @@
 namespace {
 const char* const kFiles[] = {"PC1403-INTROM.bin", "PC1403-BANK08.bin", "PC1403-BANK09.bin", "PC1403-BANK0A.bin",
                               "PC1403-BANK0B.bin"};
-const char* const kPc1401Files[] = {"PC1401-CPU.bin", "PC1401-BASIC.bin"};
-const char* const kPc1360Files[] = {"PC1360-CPU.bin",   "PC1360-BANK0.bin", "PC1360-BANK1.bin",
-                                    "PC1360-BANK2.bin", "PC1360-BANK3.bin", "PC1360-BANK4.bin",
-                                    "PC1360-BANK5.bin", "PC1360-BANK6.bin", "PC1360-BANK7.bin"};
-const char* const kPc1360V2Files[] = {"PC1360-CPU.bin",     "PC1360-BANK6.bin",   "PC1360V2-BANK0.bin",
-                                      "PC1360V2-BANK1.bin", "PC1360V2-BANK2.bin", "PC1360V2-BANK3.bin",
-                                      "PC1360V2-BANK4.bin", "PC1360V2-BANK5.bin", "PC1360V2-BANK7.bin"};
-const char* const kPc1460Files[] = {"PC1460-INTROM.bin", "PC1460-BANK00.bin", "PC1460-BANK01.bin",
-                                    "PC1460-BANK02.bin", "PC1460-BANK03.bin"};
-const char* const kPc1350Files[] = {"PC1350-CPU.bin", "PC1350-BASIC.bin"};
-const char* const kPc1350V0Files[] = {"PC1350-CPU.bin", "PC1350V0-BASIC.bin"};
 using c1403::test::has;
 } // namespace
 
@@ -39,24 +30,36 @@ TEST(rom_lookup_empty_folder_runs_no_model) {
     CHECK(r.set == nullptr);
     CHECK(r.missing.runs.empty());
     CHECK(r.missing.policy == calcu::roms::RomPolicy::PerModel);
-    std::string files, pc1401Files, pc1360Files, pc1360V2Files, pc1460Files, pc1350Files, pc1350V0Files;
+    const std::string text = calcu::roms::describe(r.missing, {"Calc-U-1600", {}});
+    std::string files;
     for (const char* f : kFiles) files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1401Files) pc1401Files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1360Files) pc1360Files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1360V2Files) pc1360V2Files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1460Files) pc1460Files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1350Files) pc1350Files += std::string("  ") + f + "  missing\n";
-    for (const char* f : kPc1350V0Files) pc1350V0Files += std::string("  ") + f + "  missing\n";
+    CHECK_EQ(text.substr(0, text.find("\n\nThe PC-1401 ")),
+             "Calc-U-1600 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" +
+                 files.substr(0, files.size() - 1));
     const std::string tail = "\nLooked in: " + empty.path().string() +
                              "\nIn a local build, run the product's roms/fetch_roms.sh\nto fetch them, then build again.";
-    const std::string text =
-        "Calc-U-1600 cannot start: no model has all its ROM files.\n\nThe PC-1403H and the PC-1403 need:\n" + files +
-        "\nThe PC-1401 and the PC-1402 need:\n" + pc1401Files + "\nThe PC-1360 (variant 5) needs:\n" + pc1360Files +
-        "\nThe PC-1360 (variant 2) needs:\n" + pc1360V2Files +
-        "\nThe PC-1460 needs:\n" + pc1460Files +
-        "\nThe PC-1350 (variant 1) and the PC-1350J (variant 1) need:\n" + pc1350Files +
-        "\nThe PC-1350 (variant 0) and the PC-1350J (variant 0) need:\n" + pc1350V0Files + tail;
-    CHECK_EQ(calcu::roms::describe(r.missing, {"Calc-U-1600", {}}), text);
+    CHECK(text.size() > tail.size() && text.substr(text.size() - tail.size()) == tail);
+    // Every version of every model is named in a paragraph with each of its files.
+    std::vector<std::string> paragraphs;
+    for (std::size_t from = 0, to; from != std::string::npos; from = to == std::string::npos ? to : to + 2) {
+        to = text.find("\n\n", from);
+        paragraphs.push_back(text.substr(from, to - from) + "\n");
+    }
+    for (const c1403::Model1403& m : c1403::models()) {
+        if (!m.gui) continue;   // the lookup is the GUIs' catalogue's
+        for (const calcu::machine::VariantDescriptor& v : *m.roms) {
+            const std::string name =
+                std::string("The ") + m.id + (m.roms->size() > 1 ? " (variant " + v.id.value + ") " : " ");
+            const std::string later = "the" + name.substr(3);
+            const bool told = std::any_of(paragraphs.begin(), paragraphs.end(), [&](const std::string& p) {
+                return (p.find(name) != std::string::npos || p.find(later) != std::string::npos) &&
+                       std::all_of(v.roms.begin(), v.roms.end(), [&](const calcu::machine::RomEntry& e) {
+                           return p.find("\n  " + e.fileName + "  missing\n") != std::string::npos;
+                       });
+            });
+            if (!told) CHECK_EQ(name, std::string("in a paragraph with all its files"));
+        }
+    }
 }
 
 #ifndef _WIN32

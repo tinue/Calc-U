@@ -31,12 +31,14 @@ constexpr Symbol kPc1401Symbols[] = {
 
 // The PC-1421's, as its ROM lights them (PC-140x-Display.md, observed in
 // the emulator): BUSY, DEF, SHIFT, E and M at the PC-1401's bits, RUN and
-// PRO at bits of their own (the PC-1401's STAT and PRINT). Its glass has
-// more (BGN, ΣPRN, ΣINT, PRN, INT, BAL, FIN, STAT, PRINT), whose bits wait
-// for a photo of it.
+// PRO at bits of their own (the PC-1401's STAT and PRINT). The financial
+// marks are named by what the ROM shows when it sets them
+// [ROM:pc1421/bas-1421.rom@8A25], [ROM:pc1421/bas-1421.rom@CA67]; SUM is
+// the sum sign before PRN or INT. The angle unit in 603C is not on the glass.
 constexpr Symbol kPc1421Symbols[] = {
-    {0x3C, 3, "RUN"}, {0x3D, 0, "BUSY"}, {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x7C, 0, "E"},
-    {0x7C, 1, "M"},   {0x7C, 6, "PRO"},
+    {0x3C, 3, "RUN"},  {0x3D, 0, "BUSY"},  {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x3D, 3, "BGN"},
+    {0x3D, 4, "STAT"}, {0x3D, 5, "FIN"},   {0x3D, 6, "PRINT"}, {0x7C, 0, "E"},   {0x7C, 1, "M"},
+    {0x7C, 2, "BAL"},  {0x7C, 3, "INT"},   {0x7C, 4, "PRN"}, {0x7C, 5, "SUM"},   {0x7C, 6, "PRO"},
 };
 
 // Characters 1-12 use commons H1-H7, 13-24 H8-H14 with their segment lines
@@ -96,7 +98,7 @@ constexpr Symbol kPc1261Symbols[] = {
     {0x7C, 1, "RAD"},   {0x7C, 2, "GRAD"}, {0x7C, 5, "ERROR"}, {0x7C, 6, "BAR"},
 };
 
-// Driver 0 has characters 1-12 of both lines, driver 1 13-24: line 1 at
+// The PC-1261 and the PC-1475: driver 0 has characters 1-12 of both lines, driver 1 13-24: line 1 at
 // 00-3B, line 2 at 40-7B, a byte per column from the left, bit 0 at the top.
 Sc61860Lcd::Dot pc1261Dot(int x, int y) {
     constexpr int kHalf = 12 * Sc61860Lcd::kColumns;
@@ -105,7 +107,21 @@ Sc61860Lcd::Dot pc1261Dot(int x, int y) {
                            static_cast<std::uint8_t>(y % Sc61860Lcd::kRows)};
 }
 
+// The PC-1475's symbols, all in driver 0 (2800; PC-1475-Memory-Map.md, Status
+// marks). DEGREE lights DE and G, GRAD G and RAD.
+constexpr Symbol kPc1475Symbols[] = {
+    {0x3C, 0, "BATT"}, {0x3C, 1, "("},     {0x3C, 1, ")"},     {0x3C, 2, "HYP"}, {0x3C, 3, "RSV"},   {0x3C, 4, "PRO"},
+    {0x3C, 5, "RUN"},  {0x3C, 6, "CAL"},   {0x3D, 0, "BUSY"},  {0x3D, 1, "DEF"}, {0x3D, 2, "SHIFT"}, {0x3D, 3, "DBL"},
+    {0x7C, 0, "E"},    {0x7C, 1, "M"},     {0x7C, 2, "RAD"},   {0x7C, 3, "G"},   {0x7C, 4, "MATRIX"}, {0x7C, 5, "STAT"},
+    {0x7C, 6, "PRINT"}, {0x7D, 0, "KANA"}, {0x7D, 1, "SMALL"}, {0x7D, 2, "SML"}, {0x7D, 3, "DE"},
+};
+
 } // namespace
+
+const Sc61860Lcd::Panel& Sc61860Lcd::pc1475() {
+    static const Panel p{24, nullptr, kPc1475Symbols, 0, 0, pc1261Dot, 2, true, 2};   // BUSY as a PC-140x's (unverified)
+    return p;
+}
 
 const Sc61860Lcd::Panel& Sc61860Lcd::pc1261() {
     static const Panel p{24, nullptr, kPc1261Symbols, 0, 0, pc1261Dot, 2, true, 2};   // BUSY as a PC-140x's (unverified)

@@ -64,7 +64,7 @@ license -- see the `LICENSE` file (at the repository root, and beside this file 
 `roms/fetch_roms.sh` downloads them from the public ROM repositories
 `roms/README.md` names.
 
-The faceplate art of the PC-1403H, PC-1403, PC-1401, PC-1402, PC-1460, PC-1360, PC-1350 and PC-1350J
+The faceplate art of the SC61860 models
 (`frontends/qt6/resources/faceplates/`) is drawn by the generators in
 `sc61860/faceplate/` with the fonts of `tools/faceplate/fonts/` (see the licenses there); the pictures
 contain no font files.
@@ -73,11 +73,11 @@ The same applies to ROM content bundled inside memory-module definitions
 fetched into `roms/` with the dumps — `CE-502B.module.yaml`
 (from tinue/PC-1500-ROM, `modules/`), Sharp's CE-502B Statistics module,
 from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules),
-and `CE-157.module.yaml` (same place), Sharp's CE-157 kana module, from a
-third-party dump of unknown origin.
+and `CE-157.module.yaml` (same place), Sharp's CE-157 kana module,
+dumped by PockEmul (https://pockemul.com) and used with permission.
 
 `examples/pc1600/dwx/S3/dwx.bin` is the PC-1600 DiskWorks v3 program by
-Christian Becker (KiKiSoft, 1993-2026) -- see
+KiKiSoft (1993-2026) -- see
 [github.com/hzprky/DiskWorks](https://github.com/hzprky/DiskWorks) and
 `examples/pc1600/dwx/DiskWorks.pc1600`. `examples/pc1600/machine-code/CALCULAT.BIN` is
 CalCula, a PC-1600 RPN calculator by the same author (KiKiSoft, 1993) --
@@ -97,6 +97,9 @@ ROM and the CE-502B module, and wrote the annotated
 (for TASM). Its routine names are used throughout the PC-1500 docs, among
 them [09-keyword-modules.md](help/09-keyword-modules.md).
 `roms/README.md` lists which dumps come from him.
+
+**[PockEmul](https://pockemul.com)** dumped the ROM of the CE-157 kana module and
+allowed its use here. The ROM's code is Sharp's.
 
 **Paul Chambre**'s analysis of how a PC-1500 ROM module adds BASIC keywords
 was the starting point for [09-keyword-modules.md](help/09-keyword-modules.md)

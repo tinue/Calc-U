@@ -87,13 +87,16 @@ struct MediaPlaceDescriptor {
 // A peripheral's keys and switches, or the machine's own outside its keys
 // (a POWER slide switch); never machine keys. The label is what a
 // GUI writes on the control, the short label what it writes in a narrow row;
-// empty: the ID, and the label for the short one.
-enum class ControlForm { Key, Switch };
+// empty: the ID, and the label for the short one. A slide is a switch with
+// more than two places, the machine's own only (a slide switch for the power
+// and the mode): `positions` names them from one end to the other.
+enum class ControlForm { Key, Switch, Slide };
 struct ControlDescriptor {
     ControlId id;
     ControlForm form;
     std::string label = {};
     std::string shortLabel = {};
+    std::vector<std::string> positions = {};
 };
 
 struct MachineDescriptor {

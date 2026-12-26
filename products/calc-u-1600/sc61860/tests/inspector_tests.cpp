@@ -250,11 +250,88 @@ TEST(inspector_pc1402_halted_program) {
     CHECK(has(r.line("display-text"), "9607."));
 }
 
+// The PC-1421 works out a loan of 1000 over 12 periods at 1 %: each key's
+// mark lights (FIN, BGN, STAT, PRN, INT, BAL, the sum sign), and the views
+// show the financial values below the fixed variables at 4580.
+TEST(inspector_pc1421_loan) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1421), c1403::test::kNoRoms);
+    Run r;
+    if (!c1403::test::ready(r, c1403::kPc1421)) return;
+    const auto press = [&r](std::initializer_list<const char*> keys) {
+        for (const char* k : keys) {
+            CHECK(r.done(std::string("key ") + k));
+            CHECK(r.done("wait"));
+        }
+        return r.line("display-text");
+    };
+    CHECK(has(r.line("inspect pointers"), "│ Variables    │ 46FC │ 4580 "));
+    CHECK(has(press({"cal"}), "indicators: FIN\n"));
+    CHECK(has(press({"cal"}), "indicators: STAT\n"));
+    CHECK(has(press({"cal", "cal"}), "indicators: FIN\n"));
+    CHECK(has(press({"shift", "cst"}), "indicators: BGN FIN\n"));
+    CHECK(has(press({"shift", "cst"}), "indicators: FIN\n"));
+    CHECK(has(press({"1", "2", "fin-n", "1", "fin-i", "1", "0", "0", "0", "pv", "comp", "pmt"}), "-88.84878868"));
+    std::string d = press({"1", "amrt"});
+    CHECK(has(d, "-78.84878868") && has(d, "indicators: FIN PRN\n"));
+    d = press({"amrt"});
+    CHECK(has(d, "-10.") && has(d, "indicators: FIN INT\n"));
+    d = press({"amrt"});
+    CHECK(has(d, "921.1512113") && has(d, "indicators: FIN BAL\n"));
+    d = press({"1", "p1p2", "3", "p1p2", "acc"});
+    CHECK(has(d, "-238.9197146") && has(d, "indicators: FIN PRN SUM\n"));
+    CHECK(has(press({"acc"}), "indicators: FIN INT SUM\n"));
+    const std::string b = r.line("inspect basic");
+    CHECK(has(b, "│ 44F9–457F │  135 B │ arrays and two-letter variables (46FC …) "));
+    CHECK(has(b, "│ 4580–464F │  208 B │ fixed variables Z … A "));
+    CHECK(has(b, "│ 4650–469F │   80 B │ financial work cells and flags "));
+    CHECK(has(r.line("inspect dump-system"), "── System RAM 4580–47FF ──\n"));
+    CHECK(has(r.line("inspect inventory"), "the SC61860A12's mask ROM "));
+}
+
+// The PC-1261 stopped two FOR loops and two subroutines deep: its cells in
+// 6600-67FF, the display RAM's two halves, the areas before and after BASIC.
+TEST(inspector_pc1261_views) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1261), c1403::test::noRoms(c1403::kPc1261));
+    Run r;
+    if (!c1403::test::ready(r, c1403::kPc1261)) return;
+    CHECK(r.done("wait 1s"));   // the cold start goes on behind the prompt
+    CHECK(has(r.line("inspect pointers"), "│ MEM          │      │ 9342 "));   // Sharp's manual, 64FF - 4081
+    CHECK(r.done("key mode"));
+    CHECK(r.done("wait"));
+    for (const char* line : {"10 WAIT 5:DIM B(3):FOR I=1 TO 3:GOSUB 30", "20 END", "30 FOR J=1 TO 2:GOSUB 40", "40 STOP"}) {
+        CHECK(r.done(std::string("type ") + line));
+        CHECK(r.done("key enter"));
+        CHECK(r.done("wait"));
+    }
+    CHECK(has(r.line("inspect pointers"), "PRO"));
+    CHECK(r.done("key mode"));
+    CHECK(r.done("wait"));
+    CHECK(r.done("type RUN"));
+    CHECK(r.done("key enter"));
+    CHECK(r.done("wait 1s"));
+    const std::string p = r.line("inspect pointers");
+    CHECK(has(p, "│ Start        │ 66E1 │ 4080 "));
+    CHECK(has(p, "│ Variables    │ 66FC │ 64D9 "));
+    CHECK(has(p, "2 open FOR loops of 5"));
+    CHECK(has(p, "2 GOSUB levels of 10"));
+    CHECK(has(p, "│ Mode         │ 203C │ 08    │ RUN "));
+    CHECK(has(p, "│ WAIT         │ 66E5 │ 0005  │"));
+    const std::string b = r.line("inspect basic");
+    CHECK(has(b, "│ 4000–407F │  128 B │ easy simulation programs "));
+    CHECK(has(b, "│ 64D9–64FF │   39 B │ arrays and two-letter variables (66FC …) "));
+    CHECK(has(b, "│ 6500–65CF │  208 B │ fixed variables Z … A "));
+    CHECK(has(b, "│ 65D0–65FF │   48 B │ RESERVE keys "));
+    CHECK(has(r.line("inspect sc61860"), "GOSUB stack depth 2 of 10 (66F4 = 87)."));
+    CHECK(has(r.line("inspect inventory"), "the SC61860A11's mask ROM "));
+    const std::string d = r.line("inspect dump-display");
+    CHECK(has(d, "Display RAM 2000–20BF") && has(d, "Display RAM 2800–28BF"));
+}
+
 // The PC-1350 and the PC-1350J: BASIC starts in the machine's own RAM or on
 // the card, MEM is the manual's (3070, 11262, 19454), and the ROM's angle,
 // WAIT and model cells are named.
 TEST(inspector_pc1350_after_cold_boot) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     struct Case {
         const char* model;
         const char* card;
@@ -290,7 +367,7 @@ TEST(inspector_pc1350_after_cold_boot) {
 // variables on the card (MEM "C"): the levels, the return addresses, and the
 // RAM between card and fixed variables, which BASIC then leaves alone.
 TEST(inspector_pc1350_halted_program) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::kNoPc1350Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1350), c1403::test::noRoms(c1403::kPc1350));
     Run r;
     CHECK(r.done("model PC-1350"));
     CHECK(r.done("attach slot-1 RAM-8K"));
@@ -319,7 +396,7 @@ TEST(inspector_pc1350_halted_program) {
 // The PC-1460: the PC-1403's rows, its RAM the card, its banks from 00; without
 // a card only what needs no RAM.
 TEST(inspector_pc1460_card) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::kNoPc1460Roms);
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1460), c1403::test::noRoms(c1403::kPc1460));
     struct Case {
         const char* card;
         const char* start;

@@ -14,7 +14,6 @@
 #include <string>
 #include <string_view>
 
-#include "Board/Board1403.hpp"
 #include "Machine/Catalogue1403.hpp"
 #include "Machine/Pc140xMachine.hpp"
 #include "Product1403.hpp"
@@ -118,7 +117,7 @@ struct Pc {
 } // namespace
 
 TEST(lcd1403_duty_follows_dis_and_busy_without_a_rom) {
-    c1403::Board1403 b(0x8000);
+    c1403::Board b = c1403::test::boardOf(c1403::kPc1403H);
     b.write(0x3000, 0x7F);   // position 1, column 0: all seven dots
     b.write(0x303D, 0x40);   // CAL
     // No cycle has passed: what is lit now. DIS is low (reset): BUSY alone.

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const h = require('./helpers-1403');
+const { extensions } = require('./models');
 
 // The PC-1403H on the Web page: a cold boot asks to clear the memory, ENTER
 // answers it, a BASIC line typed from the host keyboard reaches the
@@ -54,6 +55,35 @@ test('the POWER switch off and on', async ({ page }) => {
   await expect.poll(pixel).toEqual(on);
   await expect.poll(async () => (await h.display(page)).on).toBe(true);
   await h.waitForScreen(page, /0\./);
+});
+
+// The PC-1261's slide switch: each click moves it one position on, turning at
+// its ends, and draws that position's overlay; at OFF the machine is off.
+test('the slide switch of the PC-1261', async ({ page }) => {
+  await h.gotoReady(page);
+  await h.pickModel(page, 'PC-1261');
+  const slide = page.locator('.calcu-key[data-switch="slide"]');
+  await expect(slide).toHaveAttribute('data-position', 'run');
+  const box = await slide.boundingBox();
+  const art = () => page.evaluate(({ x, y, w, h: height }) => {
+    const c = document.querySelector('.calcu-face-art');
+    const r = c.getBoundingClientRect();
+    const k = c.width / r.width;
+    return c.getContext('2d').getImageData(Math.round((x - r.left) * k), Math.round((y - r.top) * k),
+      Math.round(w * k), Math.round(height * k)).data.join();
+  }, { x: box.x, y: box.y, w: box.width, h: box.height });
+  const seen = { run: await art() };
+  for (const at of ['pro', 'rsv', 'pro', 'run', 'off', 'run']) {
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(slide).toHaveAttribute('data-position', at);
+    await expect.poll(async () => (await h.display(page)).on).toBe(at !== 'off');
+    if (seen[at]) await expect.poll(art).toBe(seen[at]);
+    else {
+      await expect.poll(async () => Object.values(seen).includes(await art())).toBe(false);
+      seen[at] = await art();
+    }
+    if (at !== 'off') await expect.poll(() => h.indicators(page)).toContain(at.toUpperCase());
+  }
 });
 
 test('the indicators: DRG, SHIFT and the mode', async ({ page }) => {
@@ -113,7 +143,7 @@ test('a preset with an uploaded .bas loads', async ({ page }) => {
   await page.locator(h.c('menu-file')).click();
   await page.locator(h.c('item-load-preset')).click();
   const fc = await chooser;
-  expect(await fc.element().evaluate((e) => e.accept)).toBe('.pc1500,.pc1500a,.pc1600,.pc1403h,.pc1403,.pc1401,.pc1402,.pc1360,.pc1460,.pc1350,.pc1350j,.bas,.bbin,.bin,.tap,.img,.wav,.yaml');
+  expect(await fc.element().evaluate((e) => e.accept)).toBe([...extensions, '.bas,.bbin,.bin,.tap,.img,.wav,.yaml'].join(','));
   await fc.setFiles([bas, preset]);
   await h.waitForScreen(page, /^\s*0\.\s*$/);
   await h.notBusy(page);

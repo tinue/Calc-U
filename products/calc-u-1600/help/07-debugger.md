@@ -9,7 +9,7 @@ adds: debugging machine code from VS Code, and the INSPECTOR panel.
 Calc-U-1600 can debug machine code while it runs, from VS Code:
 - LH5801 code on the PC-1500 and PC-1500A;
 - Z80 (SC7852) and LH5803 code on the PC-1600;
-- SC61860 code on the PC-14xx and the PC-13xx.
+- SC61860 code on the SC61860 models.
 
 You get breakpoints (with conditions, hit counts and log messages), data
 breakpoints on memory, stepping by line or by instruction, registers,
@@ -23,8 +23,7 @@ of working:
 4. [Firmware analysis](#4-firmware-analysis)
 
 The examples are for the PC-1500 and the PC-1600;
-[SC61860 models](#the-pc-14xx-and-the-pc-13xx) says what is different on
-the PC-14xx and the PC-13xx. The [Reference](#reference) lists the views,
+[The SC61860 models](#the-sc61860-models) says what is different on those. The [Reference](#reference) lists the views,
 breakpoints, expressions and every key. The [INSPECTOR](#the-inspector) at the end shows what is in the
 machine right now, without a debugger.
 
@@ -138,8 +137,8 @@ MD5, and so does every ROM of Calc-U-1600. Where the assembler's debug info
 `X.dbg.json` (`cuasm --debug`) sits beside `X.asm` and was made from it as
 it is now, it places every line, tables and texts too; otherwise the
 addresses in the source's comments do (`; AAAA  <bytes>`, as `cuasm disasm` writes them). So the
-PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, the PC-1360's
-version 5 or 2, the PC-1350's version 1 or 0, and the CE-150,
+PC-1500's A01, A03 or A04 ROM, the PC-1600's new or old one, each version of
+an SC61860 model's, and the CE-150,
 CE-158 and CE-1600P ROMs where they are attached each get their own file.
 The routines' labels name the code in the Call Stack and the
 Disassembly view. A line shows only while its bytes are in memory, so a
@@ -512,20 +511,37 @@ to the folder's `launch.json`:
 
 ---
 
-## The PC-14xx and the PC-13xx
+## The SC61860 models
 
 The same debug server on the same port debugs these models, with the same
 configuration type `c1600`. The steps above apply to them too, with these
 differences:
 
-| | PC-14xx and PC-13xx |
+| | SC61860 models |
 |---|---|
-| The source's CPU and model | `.cpu sc61860`, and `.machine pc1403h`, `pc1403`, `pc1401`, `pc1402`, `pc1460`, `pc1360` or `pc1350` (also for the PC-1350J) |
+| The source's CPU and model | `.cpu sc61860`, and `.machine` with the model in small letters without its hyphen: `.machine pc1403h`; for the PC-1350J `pc1350` |
 | `cpu` in a `debug:` block | `sc61860` |
 | Thread in the Call Stack | `SC61860` |
-| Bank qualifier `bank` | PC-1403H and PC-1403: `0x08` to `0x0b`; PC-1460: `0x00` to `0x03`; PC-1360: `0x00` to `0x07`; all for 4000–7FFF. The other models have no banks |
+| Bank qualifier `bank` | the ROM bank at 4000–7FFF, by the numbers in the table below |
 | `me`, `pu`, `pv`, `bus-rom:`, `slot-1-rom:` | not on these models |
 | Frames of the Call Stack | the instructions run before a stop are recorded only while a breakpoint, a data breakpoint or a step is active |
+
+The ROM banks of each model, as `bank` takes them:
+
+<!-- generated: models (tools/gen_models.py) -->
+
+| Models | `bank` |
+|---|---|
+| PC-1360, PC-1475 | `0x00` to `0x07` |
+| PC-1403, PC-1403H | `0x08` to `0x0b` |
+| PC-1460 | `0x00` to `0x03` |
+| PC-1261, PC-1350, PC-1350J, PC-1401, PC-1402, PC-1421 | none: no ROM banks |
+
+<!-- end generated -->
+
+*Step Into* on a call between two ROM banks stops in the routine it calls, and
+*Step Out* right after the call: the ROM's own bank switching runs through.
+*Step Into (Verbose)* stops in it.
 
 A small program that debugs on the PC-1403H, at the start of its memory:
 
@@ -541,7 +557,7 @@ START:  lii      0x12
 The [Calc-U Debugger Manual](https://github.com/tinue/Calc-U-SDK/blob/main/docs/debugger/manual.md)
 has a tutorial on the PC-1403H. The annotated ROMs of these models are in
 Calc-U-SDK too (`machines/pc1403/disasm/`, `machines/pc1460/disasm/`, `machines/pc1360/disasm/`,
-`machines/pc1350/disasm/`).
+`machines/pc1350/disasm/`, `machines/pc1261/disasm/`).
 
 ---
 
@@ -750,15 +766,15 @@ debugger above.
 - **Dump ▾:** hex dumps of the BASIC area, a program module's area (S1, S2),
   a RAM disk (S1:, S2:), and on the PC-1500 the machine-language area
   7C00–7FFF. An entry that doesn't apply right now is greyed out.
-- **PC-14xx, PC-1350 and PC-1350J:** Memory has **Inventory**, **SC61860 View** (what the
+- **SC61860 models:** Memory has **Inventory**, **SC61860 View** (what the
   processor sees at the moment, with the selected ROM bank) and **BASIC
   Area**; Dump has the BASIC area, the program, the system RAM, the display
-  RAM and the processor's internal RAM. The PC-1360 has no views yet: there
+  RAM and the processor's internal RAM. The PC-1360 and the PC-1475 have no views yet: there
   the INSPECTOR shows only what was loaded and the run log.
 - **Module YAML:** the memory module in each slot, as an `initial-content:`
   block for a module definition (see
   [Module definitions](09-module-definitions.md#a-module-with-content-already-on-it)).
-  Disabled on the PC-14xx and the PC-13xx, which have no memory modules.
+  Disabled on the SC61860 models, which have no memory modules.
 - **Clear** (bin icon): empties the INSPECTOR.
 
 Two items of the **Machine** menu belong with it (desktop only):
@@ -780,6 +796,6 @@ The harness prints the same views without a window:
 `calcu --product c1600 inspect <view>` with `pointers`, `inventory`,
 `z80`, `lh`, `basic`, `programs`, `disks`, `physical`, `dump-basic`,
 `dump-s1`, `dump-s2`, `dump-disk-s1`, `dump-disk-s2` or `dump-ml`, on the
-PC-14xx, PC-1350 and PC-1350J also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
+SC61860 models except the PC-1360 and the PC-1475 also `sc61860`, `dump-program`, `dump-system`, `dump-display` and
 `dump-iram`;
 `inspect` alone lists the views of the model.

@@ -60,20 +60,12 @@ MODELS = {
 }
 
 
-def u(*v):
-    """Scan pixels to canvas units."""
-    return tuple(round(x * S, 2) for x in v)
-
-
-def text(x, y, t, cap, colour, width=None, **kw):
-    """kit.label() in scan pixels."""
-    kit.label(x * S, y * S, t, cap * S, colour, width=width and width * S, **kw)
+scan = kit.Scan(S, digits=2)
+u, text = scan.u, scan.text
 
 
 # ---------------------------------------------------------------- keys
-def legend(t, cap, width=None, **kw):
-    kw = {"weight": 700, **kw}
-    return kit.text_legend(t, cap * S, width=width and width * S, **kw)
+legend = scan.legend
 
 
 def sign(name, size):

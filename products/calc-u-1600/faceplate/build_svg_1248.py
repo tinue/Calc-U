@@ -77,14 +77,8 @@ ROWS = (145.8, 191, 237, 283)           # 789 | Q | A | Z
 D = 33                                  # a round key's width
 
 
-def u(*v):
-    """Scan pixels to canvas units."""
-    return tuple(round(x * S, 2) for x in v)
-
-
-def text(x, y, t, cap, colour, width=None, **kw):
-    """kit.label() in scan pixels."""
-    kit.label(x * S, y * S, t, cap * S, colour, width=width and width * S, **kw)
+scan = kit.Scan(S, digits=2)
+u, text = scan.u, scan.text
 
 
 def spread(x, y, t, cap, colour, gap):
@@ -206,9 +200,8 @@ def flat_key(ident, box, draw, fill=None, foil=None):
     emit("</g>")
 
 
-def legend(t, cap=12.2, width=None, **kw):
-    kw = {"weight": 700, **kw}
-    return kit.text_legend(t, cap * S, width=width and width * S, **kw)
+def legend(t, cap=12.2, *args, **kw):
+    return scan.legend(t, cap, *args, **kw)
 
 
 CX, CY = 412.5, 70                      # the middle of the cursor diamond
@@ -531,9 +524,9 @@ def draw(model, state):
 {shade("dish2", (("#000", 0.32), ("#000", 0.12), ("#000", 0)))}
 {kit.gradient("dimple", ("#4b4b49", "#2c2b29", "#121211"))}
 <linearGradient id="topBar" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="82">
-{stops(m["top"])}</linearGradient>
+{kit.stops(m["top"])}</linearGradient>
 <linearGradient id="footBar" gradientUnits="userSpaceOnUse" x1="0" y1="{321.4 * S:.0f}" x2="0" y2="{H}">
-{stops(m["foot"])}</linearGradient>
+{kit.stops(m["foot"])}</linearGradient>
 <pattern id="stripes" width="13.6" height="13.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
 <rect width="5.4" height="13.6" fill="#8b8b85" fill-opacity="0.3"/></pattern>"""
     kit.defs(g, extra=extra, japanese=KANJI)
@@ -551,10 +544,6 @@ def shade(ident, parts):
     marks = "".join(f'<stop offset="{i / (len(parts) - 1):.3g}" stop-color="{c}" stop-opacity="{o}"/>'
                     for i, (c, o) in enumerate(parts))
     return f'<linearGradient id="{ident}" x1="0" y1="0" x2="0" y2="1">{marks}</linearGradient>'
-
-
-def stops(colours):
-    return "".join(f'<stop offset="{i / (len(colours) - 1):.3g}" stop-color="{c}"/>' for i, c in enumerate(colours))
 
 
 if __name__ == "__main__":

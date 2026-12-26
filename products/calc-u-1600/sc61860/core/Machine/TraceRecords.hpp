@@ -21,16 +21,6 @@ namespace c1403 {
 
 inline constexpr std::uint32_t kTraceMagic = 0x53433631;   // 'SC61'
 inline constexpr std::uint16_t kTraceVersion = 1;
-inline constexpr std::uint16_t kTraceModelPc1403H = 0;
-inline constexpr std::uint16_t kTraceModelPc1403 = 1;
-inline constexpr std::uint16_t kTraceModelPc1401 = 2;
-inline constexpr std::uint16_t kTraceModelPc1402 = 3;
-inline constexpr std::uint16_t kTraceModelPc1421 = 4;
-inline constexpr std::uint16_t kTraceModelPc1360 = 5;
-inline constexpr std::uint16_t kTraceModelPc1261 = 6;
-inline constexpr std::uint16_t kTraceModelPc1460 = 7;
-inline constexpr std::uint16_t kTraceModelPc1350 = 8;
-inline constexpr std::uint16_t kTraceModelPc1350J = 9;
 inline constexpr std::uint8_t kRecordInstruction = 0x02;
 inline constexpr std::size_t kInstructionPayloadBytes = 28;
 inline constexpr std::size_t kInstructionRecordBytes = calcu::debugger::kTraceRecordHeadBytes + kInstructionPayloadBytes;

@@ -1,4 +1,4 @@
-// Golden runs of the PC-1403H, replayed through the machine interface. A
+// Golden runs of every model, replayed through the machine interface. A
 // run that differs is a finding, not a new reference.
 //
 // Each tests/golden-runs/<name>.run is a script; <name>.golden is what the
@@ -8,10 +8,12 @@
 //
 // Script lines (# starts a comment):
 //   model <id>          the model of the BuildRequest
+//   cards <id> ...      the RAM cards from slot 1 on (none given: the largest in slot 1)
 //   boot                build(), coldBoot(), on to key readiness
 //   keys <id> ...       each key pressed and released, 0.1 s each
+//   type <text>         the text's keys by the model's typing profile, then ENTER, 0.1 s each
 //   run <seconds>       advance(tick rate × seconds)
-//   switch <id> on|off  one of the machine's own switches (POWER: `power`)
+//   switch <id> <position>  one of the machine's own switches (POWER: `power` on|off) or slides
 // After every line the run records the tick count, the display as text
 // and its indicators, and whether the machine takes a key.
 
@@ -43,12 +45,15 @@ struct Run {
     c1403::DisplayFont1403 font = c1403::displayFont(roms.set.get());
     std::string model;
     std::unique_ptr<Machine> m;
+    std::vector<std::string> cards;
     std::string out, error;
 
     Ticks tenth() const { return m->descriptor().tickRate / 10; }
 
+    void press(const KeyId& k) { c1403::test::press(*m, k, tenth(), tenth()); }
+
     void boot() {
-        m = c1403::test::buildMachine(roms, model, &error);
+        m = c1403::test::buildMachine(roms, model, &error, 0, {}, cards);
         if (!m) return;
         m->coldBoot();
         // The ROM's start takes well under a second; 5 s is the readiness bound of the product.
@@ -73,16 +78,26 @@ struct Run {
         std::string cmd;
         in >> cmd;
         if (cmd == "model") { in >> model; return; }
+        if (cmd == "cards") {
+            for (std::string c; in >> c;) cards.push_back(c);
+            return;
+        }
         if (cmd == "boot") { boot(); if (error.empty()) record(line); return; }
         if (!m) { error = "boot first"; return; }
         if (cmd == "keys") {
             std::string k;
-            while (in >> k) {
-                m->keyDown(KeyId{k});
-                m->advance(tenth());
-                m->keyUp(KeyId{k});
-                m->advance(tenth());
+            while (in >> k) press(KeyId{k});
+        } else if (cmd == "type") {
+            static const c1403::Typing1403 typing;
+            const calcu::typing::TypingProfile& profile = *typing.profile(ModelId{model});
+            std::string text;
+            std::getline(in >> std::ws, text);
+            for (const char c : text) {
+                const auto presses = profile.charKeys(static_cast<char32_t>(c), nullptr);
+                if (!presses) { error = std::string("no key for ") + c; return; }
+                for (const auto& p : *presses) press(p.key);
             }
+            press(*profile.enter);
         } else if (cmd == "run") {
             double s = 0;
             in >> s;
@@ -91,8 +106,7 @@ struct Run {
             std::string id, position;
             in >> id >> position;
             calcu::peripherals::Controls* c = calcu::peripherals::machineControl(*m, id);
-            if (!c || (position != "on" && position != "off") ||
-                c->set(ControlId{id}, position == "on") != calcu::peripherals::ControlCall::Done) {
+            if (!c || c->move(ControlId{id}, position) != calcu::peripherals::ControlCall::Done) {
                 error = "no switch " + id + " " + position;
                 return;
             }

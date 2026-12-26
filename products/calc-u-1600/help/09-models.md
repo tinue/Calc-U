@@ -10,16 +10,35 @@ every product. This page says what they mean on the models of Calc-U-1600.
 |---|---|---|---|
 | PC-1500, PC-1500A | LH5801 | built in, and a module | 156 × 7 dots |
 | PC-1600 | SC7852 (Z80) and LH5803 | built in, and two modules | 156 × 32 dots |
-| PC-1403H | SC61860 | 32 KB | 24 characters |
-| PC-1403 | SC61860 | 8 KB | 24 characters |
-| PC-1401 | SC61860 | 4 KB | 16 characters |
-| PC-1402 | SC61860 | 10 KB | 16 characters |
-| PC-1460 | SC61860 | a RAM card | 24 characters |
-| PC-1360 | SC61860 | one or two RAM cards | 4 lines of 24 characters |
-| PC-1350, PC-1350J | SC61860 | 4 KB, and a RAM card | 4 lines of 24 characters |
 
 A model whose ROM files are missing or damaged can't be chosen; the others
 run.
+
+## The SC61860 models
+
+<!-- generated: models (tools/gen_models.py) -->
+
+| Model | Memory of its own | RAM cards | Display | ROM versions | Disk drive port | Asks |
+|---|---|---|---|---|---|---|
+| PC-1261 | 10 KB | — | 2 lines of 24 characters | one | — | — |
+| PC-1350 | 4 KB | one slot, 8 or 16 KB | 150 × 32 dots | 1, 0 | — | — |
+| PC-1350J | 4 KB | one slot, 8 or 16 KB | 150 × 32 dots | 1, 0 | — | — |
+| PC-1360 | none | two slots, 2, 4, 8, 16 or 32 KB | 150 × 32 dots | 5, 2 | yes | yes |
+| PC-1401 | 4 KB | — | 16 characters | one | — | — |
+| PC-1402 | 10 KB | — | 16 characters | one | — | — |
+| PC-1403 | 8 KB | — | 24 characters | one | yes | yes |
+| PC-1403H | 32 KB | — | 24 characters | one | yes | yes |
+| PC-1421 | 4 KB | — | 16 characters | one | — | — |
+| PC-1460 | none | one slot, 2, 4, 8, 16 or 32 KB | 24 characters | one | yes | yes |
+| PC-1475 | none | two slots, 2, 4, 8, 16, 32 or 64 KB | 2 lines of 24 characters | one | yes | yes |
+
+<!-- end generated -->
+
+A display of 150 × 32 dots shows 4 lines of 24 characters. Of several ROM
+versions the first is the default, the others are older. The **disk drive
+port** takes the CE-140F floppy drive and a folder as a drive. A model that
+**asks** wants to know after a Cold boot whether to clear the memory
+([The first steps](02-getting-started.md#the-first-steps-on-an-sc61860-model)).
 
 ## ROM variants
 
@@ -28,9 +47,7 @@ run.
 | PC-1500 | ROM A01, A03 or A04 (the default) | **ROM Revision** |
 | PC-1500A | one ROM, no choice | — |
 | PC-1600 | ROM New (the default) or Old | **ROM Version** |
-| PC-1360 | ROM 5 (the default) or 2, the older one | **ROM Version** |
-| PC-1350, PC-1350J | ROM 1 (the default) or 0, the older one | **ROM Version** |
-| PC-14xx | one ROM, no choice | — |
+| SC61860 models | [by their number](#the-sc61860-models); most have one ROM and no choice | **ROM Version** |
 
 Which ROM a model starts with is a setting
 ([Default models](08-settings.md#default-models)).
@@ -49,13 +66,13 @@ Each of them ends when the machine is ready for keys again.
 | **Power cycle** | switched off and on again: all memory is kept | the same |
 | **Cold boot** | the machine's own memory is emptied, as taking the batteries out would (the PC-1500 has no ALL RESET of its own) | the internal memory is emptied: the PC-1600's ALL RESET |
 
-On the PC-14xx and the PC-13xx:
+On the SC61860 models:
 
-| | PC-14xx | PC-13xx |
-|---|---|---|
-| **Reset** | the memory is kept; the computer is in CAL mode again | the memory and the RAM cards are kept; the computer is in RUN mode |
-| **Power cycle** | the same | the same |
-| **Cold boot** | the memory is emptied; the PC-1403H, PC-1403 and PC-1460 ask `MEMORY ALL CLEAR O.K.?` | the PC-1360 asks `RAM CARD S1 CLEAR O.K. ?`; Y empties the card. The PC-1350 and PC-1350J empty their memory without asking |
+| | SC61860 models |
+|---|---|
+| **Reset** | the memory and the RAM cards are kept; the PC-14xx are in CAL mode again, the others in RUN mode |
+| **Power cycle** | the same |
+| **Cold boot** | the memory is emptied. A model that asks does it after your answer (`MEMORY ALL CLEAR O.K.?`; the PC-1360 and the PC-1475 `RAM CARD S1 CLEAR O.K. ?`, where Y empties the card) |
 
 **Memory modules.** A Reset and a power cycle keep what is in a module. A
 Cold boot also empties a RAM module that has no battery of its own (CE-151,

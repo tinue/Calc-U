@@ -156,7 +156,7 @@ docs/developer/PC1600-Core-Limitations.md (LH5803 section).
   so it refuses MEM − 1 and MEM. Decide whether a CE-158 file in MODE 1
   gets `CLOAD`'s limit.
 
-## The SC61860 models (PC-1403H, PC-1403, PC-1401, PC-1402, PC-1360, PC-1421, PC-1261, PC-1460, PC-1350, PC-1350J)
+## The SC61860 models
 
 Paths are relative to `sc61860/`.
 
@@ -168,20 +168,15 @@ Paths are relative to `sc61860/`.
 - **A file alone** is classified with the PC-1403's BASIC.
 - **`eject: floppy-y`** is refused ("takes floppy or cassette."): the check (`library/media/PresetMedia.cpp`) knows the model's media places only, Y: is the CE-140F's. Accept the peripherals' places too.
 - **`sync-clock:`** is accepted and does nothing, as the machine has no clock, and the log says it was set: refuse it as Calc-U-59 does (`PresetRules1403.cpp`, `applies`), best before a 1.0.
-- **PC-1421: no faceplate in the apps**: `build_svg.py`'s 1421 top row is wrong; the other symbols' bits need the display photo.
 - **PC-1421: clock 256 000 cycles/s** is from Wikipedia only; check against a real 1421's BEEP.
 - **PC-1460: clock 256 000 cycles/s** is taken from the PC-1403; check against a real one's BEEP. Its 15-pin serial port has no peer.
-- **PC-1261: not in the apps**: `sc61860/faceplate/build_svg_1261.py` draws its faceplate, its pictures are not generated yet (`build.sh`); the apps lack a dot grid of two lines of cells (`shell::DotGrid`, `faceplate::DotGrid`), a faceplate switch of four positions (`shell::FaceplateSwitch` has two) and its table in `keys.py`.
-- **PC-1261: no INSPECTOR views**.
-- **PC-1261, the slide switch on its faceplate**: each mouse click moves it one position, OFF, RUN, PRO, RSV and back the same way; only the click switches the machine on and off. Tab and Shift+Tab (`KeyboardMap1403`) are MODE and SHIFT MODE, which do nothing at OFF.
-- **PC-1475: not emulated**: `sc61860/faceplate/build_svg_1475.py` draws its faceplate, its pictures are not generated yet (`build.sh`); missing are the machine in the core, and in the apps a dot grid of two lines of cells (as for the PC-1261) and its table in `keys.py`.
+- **PC-1475: check on a real one**: the clock 768 000 cycles/s against its BEEP, `MEM` and `DSKF(3)` with 32 KB in slot 1 and 64 KB in slot 2 (here 31134 and 58624; a user reports `MEM` 28400), when BUSY shows. Its serial port is not wired, and it has no INSPECTOR views.
 - **PC-1350: not wired**: a program module or extension ROM at 8000 (FO b0, 77FF b7), the 15-pin serial port.
-- **PC-1360 debugger**: the step-through regions (`Sc61860Debugging::passThrough`) know the PC-1403's and PC-1460's ROM addresses, none of the PC-1360's.
 - **PC-1360: the serial port** (PORT U b1-b3) is not wired.
 - **INSPECTOR, step 3**: variables (A–Z/A$–Z$, the array chain, M, the last answer); the FOR/GOSUB stacks as line numbers (and the line of FF65); a named internal-RAM view.
 - **Internal RAM has no memory reference in VS Code** (no Hex Editor); only typed (`#[a]`).
 - **No machine-state capability**: no state save; the POWER switch position is not kept.
-- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Sc61860Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
+- **Two counters in lockstep**: `Sc61860Machine::ticks_` and `Board::clock_`; choose one now that the 11-pin port exists. A state save must restore both.
 - **The wake after POWER ON** (BRK assumed).
 - **Pasted text at MEMORY ALL CLEAR** waits while BUSY.
 - **Keys right after ENTER** there: a 60 ms press is dropped up to ~190 ms after ENTER's release, while `idle-state` says "takes keys" from ~175 ms (`isKeyReady` counts a key-scan call as ready).
@@ -190,8 +185,8 @@ Paths are relative to `sc61860/`.
 - **One raw frame** after state-restore.
 - **The WAIT0 level** depends a little on the frame rate.
 - **One exponent** cannot be both linear above 10 % and cleared within 0.5 s (the user's call).
-- **Faceplates**: the model → layout group mapping is repeated (`build.sh`, `keys.py`, `kFaceplates`, `layoutFor`, the tests); `build_svg_1600.py:60` names a non-existent `kP16BackgroundRgb`.
-- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Sc61860Board::elapse`; `Board1403` steps every device on each ACK poll.
+- **Faceplates**: `build_svg_1600.py:61` names a non-existent `kP16BackgroundRgb`.
+- **Per-step costs**: `Sc61860Buzzer` divides while a tone sounds; per-step `xin(0)`/tap work in `Board::elapse`; `Board` steps every device on each ACK poll.
 - **Tests**: `CalcU1600Sc61860TraceReader` overlaps `CalcU1600Sc61860RomDevRun`; one app-session fixture could serve `dap_tests` (`Fixture`) and `app_layer_tests` (`Rig`).
 - **Watches** (unverified): log watches stop the advance per hit; `Sc61860::Reported` may count read marks twice in ADN/SBN/ANMA….
 - **Copy Screen** is disabled: the size of their displays in mm is not known (PC-1403-Ref has none).
@@ -382,7 +377,7 @@ See docs/developer/App-Layer.md and Web-Client.md.
 ## Feature ideas
 
 - **More models:** ROMs at hand, not emulated yet: PC-1250/1251/1255;
-  PC-1245; PC-1253; PC-1350; PC-1425; PC-1450; PC-1475; PC-2500.
+  PC-1245; PC-1253; PC-1425; PC-1450; PC-2500.
 
 - **The ROM version of a run in the test driver** (OLD/NEW, A01-A04),
   chosen by version rather than by path, for the external tester's suite.
@@ -500,9 +495,17 @@ See docs/developer/App-Layer.md and Web-Client.md.
 - **`pc1600-module-class`** is checked when a module file is read (`core/Connector/MemoryCardDefinition.hpp`) and used by nothing after it: check it against the module header bytes (`docs/formats/modules.md`), or drop the field. With `initial-content` it also takes any word: check it against the known classes, best before 1.0.
 - **Help chapter 10** holds a second copy of the module definition format (`help/10-module-definition-format.md`, `docs/formats/modules.md`): keep one source.
 - **Help: an Installing chapter and an FAQ** are missing.
+- **Help pictures to take again**: `02-model-picker.png` and `08-settings-models.png` lack the PC-1421, PC-1460, PC-1350, PC-1350J, PC-1261 and PC-1475; so do the pictures of the model list on calc-u.org and in the App Store.
 - **Help picture names** carry other chapters' numbers (e.g. `05-name-and-save.png` in chapter 4): name them by their chapter.
 - **Test driver names**: `card()`, `cardimage`, `read_card` in Calc-U-SDK's test kit (`python/calcu_testkit/pc1600/`) use a word the glossary avoids; name them by module.
 - **Test driver `app_save_folder()`** (Calc-U-SDK `python/calcu_testkit/session.py`) differs from `library/settings/Paths` for `~` alone, an empty `APPDATA`/`XDG_CONFIG_HOME` and Windows without `APPDATA`.
+- **The SDK's model facts from one source**, before the next batch of models. Calc-U-SDK keeps them by hand in the test kit (`python/calcu_testkit/pc1403/machine.py`, `_MODELS`), `vscode/calcu-debug/models.json` and, several times, `vscode/calcu-debug/package.json`.
+  1. Calc-U-1600's `models.json` stays the only source of facts about the machines and gets two more fields: starts in CAL mode, and the CPUs by the debugger's names (`sc61860`, `z80`, …).
+  2. The SDK keeps a checked-in copy, so that it builds and installs without Calc-U beside it. A script refreshes the copy and generates the test kit's table and `package.json`'s lists.
+  3. The SDK's own table keeps only what is the SDK's: folder, project templates, default card, and the order if it stays different.
+  4. The SDK's `tools/check` fails on a stale generated part and on a model of the copy that the SDK lacks; with Calc-U beside it, it reports a copy that is out of date.
+
+  The copy matches the Calc-U-1600 release the SDK is made for, not `main`: otherwise the SDK offers models the user's app does not have. Include file, ROM listing, template and debug preset of a model stay handwork.
 - **`c1600/apply` (edit and continue)** has no test in this repository; cuasm assembles LH5801/Z80 now, so it can be tested.
 - **`harness_page_b_banks_3a_3b`** (`tests/harness_tests.cpp:282`) samples the idle PC and checks 3b only if it happens to stop there; a deterministic one needs ROM code at 4000 of known behaviour.
 - **F055H/F05BH**: PC-1600-Ref `Storage/PC-1600-Filesystem.md:406` calls them the RAM-disk size; the INSPECTOR reads them as the RAM outside the disk, and FORMAT caps the disk at 8 × the first bank; unverified in the ROM.

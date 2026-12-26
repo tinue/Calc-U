@@ -572,38 +572,44 @@ TEST(no_version_1_left) {
 
 // ── The bundle file, the names ────────────────────────────────────────────
 
-TEST(bundle_lists_todays_entries) {
+namespace {
+
+// The presets of examples/, each by its path there.
+std::vector<std::string> examplePresets() {
+    std::vector<std::string> out;
+    for (const auto& e : fs::recursive_directory_iterator("examples"))
+        // windows: ok, an extension in ASCII
+        if (e.path().extension().string().rfind(".pc1", 0) == 0)
+            out.push_back(e.path().lexically_relative("examples").generic_string());
+    return out;
+}
+
+} // namespace
+
+TEST(bundle_lists_the_examples) {
     calcu::presets::DirectoryPresetBundle bundle("examples");
     const auto read = calcu::presets::readBundleFile(bundle);
     const auto* entries = std::get_if<std::vector<calcu::presets::BundleEntry>>(&read);
     CHECK(entries != nullptr);
     if (!entries) return;
-    std::vector<std::string> got;
-    for (const auto& e : *entries) got.push_back((e.startup ? std::string("startup ") : e.family + " " + e.group + " ") + e.preset);
-    // The bundle's groups and presets in its order.
-    const std::vector<std::string> want = {"startup pc1500/startup/default-pc1500.pc1500",
-                                           "startup pc1600/startup/default-pc1600.pc1600",
-                                           "startup pc1403/startup/default-pc1403.pc1403",
-                                           "startup pc1360/startup/default-pc1360.pc1360",
-                                           "startup pc1460/startup/default-pc1460.pc1460",
-                                           "PC-1500 Plotter pc1500/plotter/lissajou-1500.pc1500",
-                                           "PC-1500 Machine code pc1500/machine-code/memtest_1500a.pc1500a",
-                                           "PC-1600 BASIC pc1600/basic/hanoi.pc1600",
-                                           "PC-1600 Plotter pc1600/plotter/lissajou-1600.pc1600",
-                                           "PC-1600 Plotter pc1600/plotter/rectangles-1600.pc1600",
-                                           "PC-1600 Plotter pc1600/plotter/globus.pc1600",
-                                           "PC-1600 Plotter pc1600/plotter/biorhythmus_1600.pc1600",
-                                           "PC-1600 Plotter pc1600/plotter/ascii.pc1600",
-                                           "PC-1403 Printer pc1403/printer/calendar.pc1403",
-                                           "PC-1403 Printer pc1403/printer/ce126p-charset.pc1403",
-                                           "PC-1401 Printer pc1401/printer/calendar.pc1401",
-                                           "PC-1401 Printer pc1401/printer/ce126p-charset.pc1401",
-                                           "PC-1360 Printer pc1360/printer/calendar.pc1360"};
-    CHECK(got == want);
+    // Every SC61860 example and every startup preset is in it, once; of the
+    // PC-1500's and PC-1600's others only some are.
+    std::vector<std::string> bundled;
     for (const auto& e : *entries) {
+        bundled.push_back(e.preset);
+        CHECK_EQ(e.startup, e.preset.find("/startup/") != std::string::npos);
+        // A calendar brings its listing: pc1475/printer/calendar-1475.bas.
+        const std::size_t at = e.preset.find("/printer/calendar.pc");
+        if (at != std::string::npos)
+            CHECK(e.files == std::vector<std::string>{e.preset.substr(0, at) + "/printer/calendar" +
+                                                      (e.preset.rfind("pc1403/", 0) == 0 ? "" : "-" + e.preset.substr(2, at - 2)) + ".bas"});
         if (e.preset == "pc1600/basic/hanoi.pc1600") CHECK(e.files == std::vector<std::string>{"pc1600/basic/hanoi.bas"});
-        if (e.preset == "pc1401/printer/calendar.pc1401") CHECK(e.files == std::vector<std::string>{"pc1401/printer/calendar-1401.bas"});
-        if (e.preset == "pc1360/printer/calendar.pc1360") CHECK(e.files == std::vector<std::string>{"pc1360/printer/calendar-1360.bas"});
+    }
+    for (const std::string& path : examplePresets()) {
+        const auto n = std::count(bundled.begin(), bundled.end(), path);
+        const bool some = path.rfind("pc1500/", 0) == 0 || path.rfind("pc1600/", 0) == 0;
+        if (n != 1 && !(some && n == 0 && path.find("/startup/") == std::string::npos))
+            CHECK_EQ(path + " in examples/bundle.yaml", path + " there " + std::to_string(n) + " times");
     }
 }
 
@@ -617,10 +623,7 @@ TEST(examples_are_in_the_folder_of_their_family) {
     };
     calcu::presets::DirectoryPresetBundle bundle("examples");
     int found = 0;
-    for (const auto& e : fs::recursive_directory_iterator("examples")) {
-        const std::string path = e.path().lexically_relative("examples").generic_string();
-        // windows: ok, an extension in ASCII
-        if (e.path().extension().string().rfind(".pc1", 0) != 0) continue;
+    for (const std::string& path : examplePresets()) {
         ++found;
         const auto header = calcu::presets::readHeader(*calcu::presets::bundleSource(bundle, path), r.rules, r.catalogue);
         const auto* h = std::get_if<calcu::presets::PresetHeader>(&header);

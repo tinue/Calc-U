@@ -1,5 +1,5 @@
-// Written by faceplate/keys.py from faceplate/build_svg.py, build_svg_1450.py and build_svg_1360.py; do not edit
-// (the CTest CalcU1600Sc61860FaceplateKeys compares it with the generator).
+// Written by faceplate/keys.py from faceplate/faceplates.json and the generators it names; do not edit
+// (the CTest CalcU1600Sc61860FaceplateKeys compares it with them).
 #include "Faceplate1403Layout.hpp"
 
 #include <iterator>
@@ -11,6 +11,7 @@ namespace {
 using calcu::shell::FaceplateLayout;
 using calcu::shell::FaceplateSwitch;
 using calcu::shell::KeyRect;
+using calcu::shell::SwitchPicture;
 
 namespace pc1403 {
 
@@ -94,8 +95,13 @@ constexpr KeyRect kKeys[] = {
     {"eq", 2341, 940, 140, 105},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1403h-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 113, 246, 88, 96, true, "pc1403h-power-off.webp"},
+    {"power", 113, 246, 88, 96, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -134,7 +140,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{498.5, 260.2, 6.166, 10.297, 5.55, 9.47, 24, 5, 7, 5.78},
+    DotGrid{498.5, 260.2, 6.166, 10.297, 5.55, 9.47, 24, 5, 7, 5.78, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1403-segments.webp", 3},
@@ -224,8 +230,13 @@ constexpr KeyRect kKeys[] = {
     {"eq", 2341, 940, 140, 105},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1401-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 113, 246, 88, 96, true, "pc1401-power-off.webp"},
+    {"power", 113, 246, 88, 96, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -258,7 +269,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35},
+    DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1401-segments.webp", 3},
@@ -266,6 +277,134 @@ constexpr Lcd kLcd{
 };
 
 } // namespace pc1401
+
+namespace pc1421 {
+
+constexpr KeyRect kKeys[] = {
+    {"cal", 114, 557, 112, 75},
+    {"basic", 265, 557, 112, 75},
+    {"brk", 415, 557, 112, 75},
+    {"def", 566, 557, 112, 75},
+    {"down", 716, 557, 112, 75},
+    {"up", 867, 557, 112, 75},
+    {"left", 1017, 557, 112, 75},
+    {"right", 1167, 557, 112, 75},
+    {"shift", 1467, 557, 112, 75},
+    {"q", 114, 692, 112, 75},
+    {"w", 265, 692, 112, 75},
+    {"e", 415, 692, 112, 75},
+    {"r", 566, 692, 112, 75},
+    {"t", 716, 692, 112, 75},
+    {"y", 867, 692, 112, 75},
+    {"u", 1017, 692, 112, 75},
+    {"i", 1167, 692, 112, 75},
+    {"o", 1317, 692, 112, 75},
+    {"p", 1467, 692, 112, 75},
+    {"a", 114, 827, 112, 75},
+    {"s", 265, 827, 112, 75},
+    {"d", 415, 827, 112, 75},
+    {"f", 566, 827, 112, 75},
+    {"g", 716, 827, 112, 75},
+    {"h", 867, 827, 112, 75},
+    {"j", 1017, 827, 112, 75},
+    {"k", 1167, 827, 112, 75},
+    {"l", 1317, 827, 112, 75},
+    {"comma", 1467, 827, 112, 75},
+    {"z", 114, 962, 112, 75},
+    {"x", 265, 962, 112, 75},
+    {"c", 415, 962, 112, 75},
+    {"v", 566, 962, 112, 75},
+    {"b", 716, 962, 112, 75},
+    {"n", 867, 962, 112, 75},
+    {"m", 1017, 962, 112, 75},
+    {"spc", 1167, 962, 112, 75},
+    {"enter", 1317, 960, 262, 75},
+    {"comp", 1630, 106, 112, 75},
+    {"amrt", 1779, 106, 112, 75},
+    {"p1p2", 1928, 106, 112, 75},
+    {"acc", 2076, 106, 112, 75},
+    {"cfi", 2223, 106, 112, 75},
+    {"cce", 2370, 106, 112, 75},
+    {"fin-n", 1630, 225, 112, 75},
+    {"fin-i", 1779, 225, 112, 75},
+    {"pv", 1928, 225, 112, 75},
+    {"fv", 2076, 225, 112, 75},
+    {"pmt", 2223, 225, 112, 75},
+    {"pct", 2370, 225, 112, 75},
+    {"cst", 1630, 345, 112, 75},
+    {"sel", 1779, 345, 112, 75},
+    {"mar", 1928, 345, 112, 75},
+    {"pow", 2076, 345, 112, 75},
+    {"recip", 2223, 345, 112, 75},
+    {"sqrt", 2370, 345, 112, 75},
+    {"7", 1631, 471, 140, 105},
+    {"8", 1810, 471, 140, 105},
+    {"9", 1988, 471, 140, 105},
+    {"div", 2165, 471, 140, 105},
+    {"xm", 2341, 471, 140, 105},
+    {"4", 1631, 628, 140, 105},
+    {"5", 1810, 628, 140, 105},
+    {"6", 1988, 628, 140, 105},
+    {"mul", 2165, 628, 140, 105},
+    {"rm", 2341, 628, 140, 105},
+    {"1", 1631, 784, 140, 105},
+    {"2", 1810, 784, 140, 105},
+    {"3", 1988, 784, 140, 105},
+    {"minus", 2165, 784, 140, 105},
+    {"mplus", 2341, 784, 140, 105},
+    {"0", 1631, 940, 140, 105},
+    {"sign", 1810, 940, 140, 105},
+    {"dot", 1988, 940, 140, 105},
+    {"plus", 2165, 940, 140, 105},
+    {"eq", 2341, 940, 140, 105},
+};
+
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1421-power-off.webp"},
+};
+
+constexpr FaceplateSwitch kSwitches[] = {
+    {"power", 113, 246, 88, 96, kPositions, std::size(kPositions)},
+};
+
+constexpr Indicator kIndicators[] = {
+    {"BUSY", "BUSY", 540.8, 221.5, 70.6, 21.5},
+    {"DEF", "DEF", 621.7, 221.5, 49.5, 21.5},
+    {"SHIFT", "SHIFT", 730.8, 221.5, 81.3, 21.5},
+    {"BGN", "BGN", 828.1, 221.5, 56.5, 21.5},
+    {"SUM", "\u03a3", 1047.4, 221.5, 23.2, 21.5},
+    {"PRN", "PRN", 1073.4, 221.5, 54.4, 21.5},
+    {"INT", "INT", 1131.2, 221.5, 43.1, 21.5},
+    {"BAL", "BAL", 1232.4, 221.5, 55.5, 21.5},
+    {"M", "M", 1302, 221.5, 23.6, 21.5},
+    {"E", "E", 1335.53, 221.5, 12.537, 21.5},
+    {"PRINT", "", 574, 354.2, 23.2, 11.4},
+    {"FIN", "", 650.8, 354.2, 23.2, 11.4},
+    {"STAT", "", 713.5, 354.2, 23.2, 11.4},
+    {"RUN", "", 1162.6, 354.2, 23.2, 11.4},
+    {"PRO", "", 1225.2, 354.2, 23.2, 11.4},
+};
+
+constexpr FaceplateLayout kLayout{
+    2576,
+    1150,
+    {"lcd", 497, 195, 895, 187},
+    kKeys,
+    std::size(kKeys),
+    kSwitches,
+    std::size(kSwitches),
+};
+
+constexpr Lcd kLcd{
+    DotGrid{539.3, 264, 8.08, 10.85, 7.13, 9.93, 16, 5, 7, 6.35, 1, 0},
+    kIndicators,
+    std::size(kIndicators),
+    SegmentsArt{"pc1421-segments.webp", 3},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}},
+};
+
+} // namespace pc1421
 
 namespace pc1460 {
 
@@ -350,8 +489,13 @@ constexpr KeyRect kKeys[] = {
     {"eq", 2386.4, 880.9, 131, 96},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1460-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 88, 214, 78, 86, true, "pc1460-power-off.webp"},
+    {"power", 88, 214, 78, 86, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -390,7 +534,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{524, 228.2, 5.81, 9.83, 5.25, 9.05, 24, 5, 7, 5.783},
+    DotGrid{524, 228.2, 5.81, 9.83, 5.25, 9.05, 24, 5, 7, 5.783, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1460-segments.webp", 3},
@@ -466,8 +610,13 @@ constexpr KeyRect kKeys[] = {
     {"shift", 2402.4, 319.2, 98.4, 62.4},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1360-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 2416, 141, 73, 78, true, "pc1360-power-off.webp"},
+    {"power", 2416, 141, 73, 78, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -489,7 +638,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150},
+    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1360-segments.webp", 3},
@@ -565,8 +714,13 @@ constexpr KeyRect kKeys[] = {
     {"shift", 2402.4, 319.2, 98.4, 62.4},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1350-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 2416, 141, 73, 78, true, "pc1350-power-off.webp"},
+    {"power", 2416, 141, 73, 78, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -588,7 +742,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150},
+    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1350-segments.webp", 3},
@@ -664,8 +818,13 @@ constexpr KeyRect kKeys[] = {
     {"shift", 2402.4, 319.2, 98.4, 62.4},
 };
 
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1350jp-power-off.webp"},
+};
+
 constexpr FaceplateSwitch kSwitches[] = {
-    {"power", 2416, 141, 73, 78, true, "pc1350jp-power-off.webp"},
+    {"power", 2416, 141, 73, 78, kPositions, std::size(kPositions)},
 };
 
 constexpr Indicator kIndicators[] = {
@@ -688,7 +847,7 @@ constexpr FaceplateLayout kLayout{
 };
 
 constexpr Lcd kLcd{
-    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150},
+    DotGrid{291.57, 194.31, 8.26, 8.26, 7.26, 7.26, 1, 150, 32, 150, 1, 0},
     kIndicators,
     std::size(kIndicators),
     SegmentsArt{"pc1350jp-segments.webp", 3},
@@ -697,19 +856,275 @@ constexpr Lcd kLcd{
 
 } // namespace pc1350j
 
+namespace pc1261 {
+
+constexpr KeyRect kKeys[] = {
+    {"def", 105.15, 598.45, 139.5, 92.5},
+    {"shift", 324.15, 598.45, 139.5, 92.5},
+    {"down", 543.15, 598.45, 139.5, 92.5},
+    {"up", 762.15, 598.45, 139.5, 92.5},
+    {"left", 981.15, 598.45, 139.5, 92.5},
+    {"right", 1200.15, 598.45, 139.5, 92.5},
+    {"brk", 1419.15, 598.45, 139.5, 92.5},
+    {"q", 101.8, 781.75, 92, 92.5},
+    {"w", 253.9, 781.75, 92, 92.5},
+    {"e", 406, 781.75, 92, 92.5},
+    {"r", 558.1, 781.75, 92, 92.5},
+    {"t", 710.2, 781.75, 92, 92.5},
+    {"y", 862.3, 781.75, 92, 92.5},
+    {"u", 1014.4, 781.75, 92, 92.5},
+    {"i", 1166.5, 781.75, 92, 92.5},
+    {"o", 1318.6, 781.75, 92, 92.5},
+    {"p", 1470.7, 781.75, 92, 92.5},
+    {"a", 101.8, 965.05, 92, 92.5},
+    {"s", 253.9, 965.05, 92, 92.5},
+    {"d", 406, 965.05, 92, 92.5},
+    {"f", 558.1, 965.05, 92, 92.5},
+    {"g", 710.2, 965.05, 92, 92.5},
+    {"h", 862.3, 965.05, 92, 92.5},
+    {"j", 1014.4, 965.05, 92, 92.5},
+    {"k", 1166.5, 965.05, 92, 92.5},
+    {"l", 1318.6, 965.05, 92, 92.5},
+    {"eq", 1470.7, 965.05, 92, 92.5},
+    {"z", 101.8, 1148.35, 92, 92.5},
+    {"x", 253.9, 1148.35, 92, 92.5},
+    {"c", 406, 1148.35, 92, 92.5},
+    {"v", 558.1, 1148.35, 92, 92.5},
+    {"b", 710.2, 1148.35, 92, 92.5},
+    {"n", 862.3, 1148.35, 92, 92.5},
+    {"m", 1014.4, 1148.35, 92, 92.5},
+    {"spc", 1166.5, 1148.35, 92, 92.5},
+    {"enter", 1319.65, 1148.35, 243.7, 92.5},
+    {"7", 1632.35, 589.2, 158.5, 111},
+    {"8", 1860.75, 589.2, 158.5, 111},
+    {"9", 2089.15, 589.2, 158.5, 111},
+    {"cce", 2317.55, 589.2, 158.5, 111},
+    {"4", 1632.35, 772.5, 158.5, 111},
+    {"5", 1860.75, 772.5, 158.5, 111},
+    {"6", 2089.15, 772.5, 158.5, 111},
+    {"div", 2317.55, 772.5, 158.5, 111},
+    {"1", 1632.35, 955.8, 158.5, 111},
+    {"2", 1860.75, 955.8, 158.5, 111},
+    {"3", 2089.15, 955.8, 158.5, 111},
+    {"mul", 2317.55, 955.8, 158.5, 111},
+    {"0", 1632.35, 1139.1, 158.5, 111},
+    {"dot", 1860.75, 1139.1, 158.5, 111},
+    {"plus", 2089.15, 1139.1, 158.5, 111},
+    {"minus", 2317.55, 1139.1, 158.5, 111},
+};
+
+constexpr SwitchPicture kPositions[] = {
+    {"off", "pc1261-off.webp"},
+    {"run", nullptr},
+    {"pro", "pc1261-pro.webp"},
+    {"rsv", "pc1261-rsv.webp"},
+};
+
+constexpr FaceplateSwitch kSwitches[] = {
+    {"slide", 2374, 156, 110, 208, kPositions, std::size(kPositions)},
+};
+
+constexpr Indicator kIndicators[] = {
+    {"KANA", "\u30ab\u30ca", 311, 216.5, 39, 24.5},
+    {"SML", "SMALL", 272.5, 263, 115.5, 25},
+    {"SHIFT", "SHIFT", 281, 311, 97.5, 25.5},
+    {"DEF", "DEF", 300, 359, 59, 25.5},
+    {"BUSY", "", 437, 395, 29.5, 13.5},
+    {"PRINT", "", 649, 395, 29.5, 13.5},
+    {"DEG", "", 858, 395, 29.5, 13.5},
+    {"RAD", "", 996.5, 395, 29.5, 13.5},
+    {"GRAD", "", 1135.5, 395, 29.5, 13.5},
+    {"ERROR", "", 1348, 395, 29.5, 13.5},
+    {"BAR", "", 1489, 395, 29.5, 13.5},
+};
+
+constexpr FaceplateLayout kLayout{
+    2592,
+    1368,
+    {"lcd", 234, 190, 1907, 230},
+    kKeys,
+    std::size(kKeys),
+    kSwitches,
+    std::size(kSwitches),
+};
+
+constexpr Lcd kLcd{
+    DotGrid{424.5, 214.4, 10.99, 10.99, 10.111, 10.111, 24, 5, 7, 6.369, 2, 8.196},
+    kIndicators,
+    std::size(kIndicators),
+    SegmentsArt{"pc1261-segments.webp", 3},
+    LcdPalette{{0x17, 0x22, 0x2c, 235}},
+};
+
+} // namespace pc1261
+
+namespace pc1475 {
+
+constexpr KeyRect kKeys[] = {
+    {"cal", 100, 511.5, 107, 69},
+    {"basic", 241.3, 511.5, 107, 69},
+    {"brk", 382.6, 511.5, 107, 69},
+    {"down", 947.8, 511.5, 107, 69},
+    {"up", 1089.1, 511.5, 107, 69},
+    {"left", 1230.4, 511.5, 107, 69},
+    {"right", 1371.7, 511.5, 107, 69},
+    {"shift", 1513, 511.5, 107, 69},
+    {"shift", 100, 638.4, 107, 69},
+    {"def", 100, 765.3, 107, 69},
+    {"sml", 100, 892.2, 107, 69},
+    {"q", 241.3, 638.4, 107, 69},
+    {"w", 382.6, 638.4, 107, 69},
+    {"e", 523.9, 638.4, 107, 69},
+    {"r", 665.2, 638.4, 107, 69},
+    {"t", 806.5, 638.4, 107, 69},
+    {"y", 947.8, 638.4, 107, 69},
+    {"u", 1089.1, 638.4, 107, 69},
+    {"i", 1230.4, 638.4, 107, 69},
+    {"o", 1371.7, 638.4, 107, 69},
+    {"p", 1513, 638.4, 107, 69},
+    {"a", 241.3, 765.3, 107, 69},
+    {"s", 382.6, 765.3, 107, 69},
+    {"d", 523.9, 765.3, 107, 69},
+    {"f", 665.2, 765.3, 107, 69},
+    {"g", 806.5, 765.3, 107, 69},
+    {"h", 947.8, 765.3, 107, 69},
+    {"j", 1089.1, 765.3, 107, 69},
+    {"k", 1230.4, 765.3, 107, 69},
+    {"l", 1371.7, 765.3, 107, 69},
+    {"comma", 1513, 765.3, 107, 69},
+    {"z", 241.3, 892.2, 107, 69},
+    {"x", 382.6, 892.2, 107, 69},
+    {"c", 523.9, 892.2, 107, 69},
+    {"v", 665.2, 892.2, 107, 69},
+    {"b", 806.5, 892.2, 107, 69},
+    {"n", 947.8, 892.2, 107, 69},
+    {"m", 1089.1, 892.2, 107, 69},
+    {"spc", 1230.4, 892.2, 107, 69},
+    {"enter", 1371.7, 892.2, 248.3, 69},
+    {"hyp", 1700, 81.5, 107, 69},
+    {"sin", 1843.1, 81.5, 107, 69},
+    {"cos", 1986.2, 81.5, 107, 69},
+    {"tan", 2129.3, 81.5, 107, 69},
+    {"fse", 2272.4, 81.5, 107, 69},
+    {"cce", 2415.5, 81.5, 107, 69},
+    {"hex", 1700, 197, 107, 69},
+    {"deg", 1843.1, 197, 107, 69},
+    {"ln", 1986.2, 197, 107, 69},
+    {"log", 2129.3, 197, 107, 69},
+    {"recip", 2272.4, 197, 107, 69},
+    {"stat", 2415.5, 197, 107, 69},
+    {"exp", 1700, 312.5, 107, 69},
+    {"pow", 1843.1, 312.5, 107, 69},
+    {"sqrt", 1986.2, 312.5, 107, 69},
+    {"sq", 2129.3, 312.5, 107, 69},
+    {"lpar", 2272.4, 312.5, 107, 69},
+    {"rpar", 2415.5, 312.5, 107, 69},
+    {"7", 1698.5, 434, 137, 97},
+    {"8", 1869.9, 434, 137, 97},
+    {"9", 2041.3, 434, 137, 97},
+    {"div", 2212.7, 434, 137, 97},
+    {"del", 2384.1, 434, 137, 97},
+    {"4", 1698.5, 583.5, 137, 97},
+    {"5", 1869.9, 583.5, 137, 97},
+    {"6", 2041.3, 583.5, 137, 97},
+    {"mul", 2212.7, 583.5, 137, 97},
+    {"bs", 2384.1, 583.5, 137, 97},
+    {"1", 1698.5, 733, 137, 97},
+    {"2", 1869.9, 733, 137, 97},
+    {"3", 2041.3, 733, 137, 97},
+    {"minus", 2212.7, 733, 137, 97},
+    {"ins", 2384.1, 733, 137, 97},
+    {"0", 1698.5, 882.5, 137, 97},
+    {"sign", 1869.9, 882.5, 137, 97},
+    {"dot", 2041.3, 882.5, 137, 97},
+    {"plus", 2212.7, 882.5, 137, 97},
+    {"eq", 2384.1, 882.5, 137, 97},
+};
+
+constexpr SwitchPicture kPositions[] = {
+    {"on", nullptr},
+    {"off", "pc1475-power-off.webp"},
+};
+
+constexpr FaceplateSwitch kSwitches[] = {
+    {"power", 94, 218, 82, 86, kPositions, std::size(kPositions)},
+};
+
+constexpr Indicator kIndicators[] = {
+    {"BUSY", "BUSY", 440.5, 173, 61.5, 21},
+    {"DBL", "DBL", 521, 173, 45, 21},
+    {"DEF", "DEF", 583, 173, 45, 21},
+    {"SHIFT", "SHIFT", 654, 173, 71, 21},
+    {"KANA", "\u30ab\u30ca", 769, 173, 32, 21},
+    {"SMALL", "\u5c0f", 845, 173, 28, 21},
+    {"SML", "SML", 887, 173, 46, 21},
+    {"DE", "DE", 990, 173, 27.89, 21},
+    {"G", "G", 1021.69, 173, 14.03, 21},
+    {"RAD", "RAD", 1039.52, 173, 46.98, 21},
+    {"HYP", "HYP", 1165, 173, 44.5, 21},
+    {"(", "(", 1226, 173, 8, 21},
+    {")", ")", 1250, 173, 8, 21},
+    {"M", "M", 1293, 173, 25, 21},
+    {"E", "E", 1322.88, 173, 12.25, 21},
+    {"BATT", "BATT", 1361, 173, 52, 21},
+    {"CAL", "", 517.9, 346, 19.2, 10.4},
+    {"RSV", "", 618.9, 346, 19.2, 10.4},
+    {"RUN", "", 731.9, 346, 19.2, 10.4},
+    {"PRO", "", 814.4, 346, 19.2, 10.4},
+    {"MATRIX", "", 1183.4, 346, 19.2, 10.4},
+    {"STAT", "", 1264.4, 346, 19.2, 10.4},
+    {"PRINT", "", 1345.4, 346, 19.2, 10.4},
+};
+
+constexpr FaceplateLayout kLayout{
+    2592,
+    1048,
+    {"lcd", 413, 156, 1027, 209},
+    kKeys,
+    std::size(kKeys),
+    kSwitches,
+    std::size(kSwitches),
+};
+
+constexpr Lcd kLcd{
+    DotGrid{440, 206.9, 6.82, 8.5, 6.274, 7.905, 24, 5, 7, 6, 2, 7.918},
+    kIndicators,
+    std::size(kIndicators),
+    SegmentsArt{"pc1475-segments.webp", 3},
+    LcdPalette{{0x17, 0x1c, 0x2c, 237}},
+};
+
+} // namespace pc1475
+
+constexpr Plate kPlates[] = {
+    {pc1403::kLayout, pc1403::kLcd, "lcd-pc1403h", "lcd-pc1403h-ink"},
+    {pc1401::kLayout, pc1401::kLcd, "lcd-pc1401", "lcd-pc1401-ink"},
+    {pc1421::kLayout, pc1421::kLcd, "lcd-pc1421", "lcd-pc1421-ink"},
+    {pc1460::kLayout, pc1460::kLcd, "lcd-pc1460", "lcd-pc1460-ink"},
+    {pc1360::kLayout, pc1360::kLcd, "lcd-pc1360", "lcd-pc1360-ink"},
+    {pc1350::kLayout, pc1350::kLcd, "lcd-pc1350", "lcd-pc1350-ink"},
+    {pc1350j::kLayout, pc1350j::kLcd, "lcd-pc1350", "lcd-pc1350-ink"},
+    {pc1261::kLayout, pc1261::kLcd, "lcd-pc1261", "lcd-pc1261-ink"},
+    {pc1475::kLayout, pc1475::kLcd, "lcd-pc1475", "lcd-pc1475-ink"},
+};
+
+constexpr ModelPlate kModels[] = {
+    {"PC-1403H", "pc1403h.webp", 0},
+    {"PC-1403", "pc1403.webp", 0},
+    {"PC-1401", "pc1401.webp", 1},
+    {"PC-1402", "pc1402.webp", 1},
+    {"PC-1421", "pc1421.webp", 2},
+    {"PC-1460", "pc1460.webp", 3},
+    {"PC-1360", "pc1360.webp", 4},
+    {"PC-1350", "pc1350.webp", 5},
+    {"PC-1350J", "pc1350jp.webp", 6},
+    {"PC-1261", "pc1261.webp", 7},
+    {"PC-1475", "pc1475.webp", 8},
+};
+
 } // namespace
 
-const FaceplateLayout& pc1403Layout() { return pc1403::kLayout; }
-const Lcd& pc1403Lcd() { return pc1403::kLcd; }
-const FaceplateLayout& pc1401Layout() { return pc1401::kLayout; }
-const Lcd& pc1401Lcd() { return pc1401::kLcd; }
-const FaceplateLayout& pc1460Layout() { return pc1460::kLayout; }
-const Lcd& pc1460Lcd() { return pc1460::kLcd; }
-const FaceplateLayout& pc1360Layout() { return pc1360::kLayout; }
-const Lcd& pc1360Lcd() { return pc1360::kLcd; }
-const FaceplateLayout& pc1350Layout() { return pc1350::kLayout; }
-const Lcd& pc1350Lcd() { return pc1350::kLcd; }
-const FaceplateLayout& pc1350jLayout() { return pc1350j::kLayout; }
-const Lcd& pc1350jLcd() { return pc1350j::kLcd; }
+std::span<const Plate> plates() { return kPlates; }
+std::span<const ModelPlate> modelPlates() { return kModels; }
 
 } // namespace c1403::faceplate

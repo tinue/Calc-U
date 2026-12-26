@@ -160,7 +160,7 @@ test.describe('a phone', () => {
     expect(last.x + last.width).toBeLessThanOrEqual(390);
     await page.setViewportSize({ width: 844, height: 390 });   // two columns
     await expect.poll(async () => {
-      const [a, b] = [await box(page, 'settings-group-PC-1350'), await box(page, 'settings-group-PC-1360')];
+      const [a, b] = [await box(page, 'settings-group-PC-1261'), await box(page, 'settings-group-PC-1350')];
       return a.y === b.y && b.x > a.x + a.width;
     }).toBe(true);
     await page.setViewportSize({ width: 390, height: 844 });

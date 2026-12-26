@@ -1,18 +1,28 @@
 # Introduction
 
-Calc-U-1600 emulates eleven Sharp pocket computers of two families:
+Calc-U-1600 emulates Sharp pocket computers of two families:
 
 - the **PC-1500**, the **PC-1500A** and the **PC-1600**, with their memory
   modules, the CE-150 and CE-1600P plotters with their cassette
   interfaces, the CE-1600F floppy drive and the CE-158 interface;
-- the **PC-1403H**, **PC-1403**, **PC-1401**, **PC-1402**, **PC-1460**, **PC-1360**,
-  **PC-1350** and **PC-1350J** (the Japanese PC-1350), all built around the
-  SC61860 processor, with the CE-126P printer and its cassette interface,
-  the CE-140F floppy drive and RAM cards.
+- the **SC61860 models**, named after the processor they are built around, with
+  the CE-126P printer and its cassette interface. Some have a port for the
+  CE-140F floppy drive, some take RAM cards
+  ([What differs by model](09-models.md#the-sc61860-models)).
 
-This help calls the PC-1403H, PC-1403, PC-1401, PC-1402 and PC-1460 together the
-**PC-14xx**, and the PC-1360, PC-1350 and PC-1350J the **PC-13xx**. A folder on your computer can be a drive of the PC-1600, the
-PC-1403H, the PC-1403, the PC-1460 and the PC-1360, and the serial ports of the PC-1600
+The SC61860 models are:
+
+<!-- generated: models (tools/gen_models.py) -->
+
+**PC-1261**, **PC-1350**, **PC-1350J**, **PC-1360**, **PC-1401**, **PC-1402**,
+**PC-1403**, **PC-1403H**, **PC-1421**, **PC-1460** and **PC-1475**.
+
+<!-- end generated -->
+
+Where their keys and modes differ, this help calls those with a calculator mode
+the **PC-14xx**, and those with a four-line display the **PC-13xx**; the PC-1261
+is in neither. A folder on your computer can be a drive of the PC-1600 and of
+the SC61860 models with a disk drive port. The serial ports of the PC-1600
 and the CE-158 connect to your computer.
 
 Calc-U-1600 runs as a desktop program on macOS, Linux and Windows, and in
@@ -53,29 +63,17 @@ flowchart LR
     COM --> Host
 ```
 
-And the PC-14xx and the PC-13xx:
+And the SC61860 models, by what they have a place for:
 
 ```mermaid
 flowchart LR
-    App["Calc-U-1600"] --> P01["PC-1401 / PC-1402"]
-    App --> P03["PC-1403H / PC-1403"]
-    App --> P46["PC-1460"]
-    App --> P60["PC-1360"]
-    App --> P50["PC-1350 / PC-1350J"]
-    P50 --> Card["One slot<br/>(RAM card, 8 or 16 KB)"]
-    P50 --> C126
-    P60 --> Cards["Slot 1 / Slot 2<br/>(RAM cards, 2 to 32 KB)"]
-    P46 --> Card1["One slot<br/>(RAM card, 2 to 32 KB)"]
-    P01 --> C126["CE-126P printer<br/>with cassette interface"]
-    P03 --> C126
-    P46 --> C126
-    P60 --> C126
-    P03 --> C140["CE-140F floppy drive<br/>(X: and Y:)"]
-    P60 --> C140
-    P46 --> C140
-    P03 --> HD["Host drive<br/>(a folder on your computer)"]
-    P60 --> HD
-    P46 --> HD
+    App["Calc-U-1600"] --> All["Every SC61860 model"]
+    App --> Port["Models with a<br/>disk drive port"]
+    App --> Cards["Models with<br/>RAM card slots"]
+    All --> C126["CE-126P printer<br/>with cassette interface"]
+    Port --> C140["CE-140F floppy drive<br/>(X: and Y:)"]
+    Port --> Folder["Drive X: or Y:<br/>(a folder on your computer)"]
+    Cards --> Card["One or two<br/>RAM cards"]
 ```
 
 ## Where to go next

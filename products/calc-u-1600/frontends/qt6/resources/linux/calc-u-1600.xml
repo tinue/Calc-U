@@ -5,6 +5,7 @@
   <mime-type type="application/x-calcu1600-preset">
     <comment>Calc-U-1600 Preset</comment>
     <sub-class-of type="text/plain"/>
+    <!-- generated: models (tools/gen_models.py) -->
     <glob pattern="*.pc1500"/>
     <glob pattern="*.pc1500a"/>
     <glob pattern="*.pc1600"/>
@@ -12,9 +13,13 @@
     <glob pattern="*.pc1403"/>
     <glob pattern="*.pc1401"/>
     <glob pattern="*.pc1402"/>
+    <glob pattern="*.pc1421"/>
     <glob pattern="*.pc1360"/>
+    <glob pattern="*.pc1261"/>
     <glob pattern="*.pc1460"/>
     <glob pattern="*.pc1350"/>
     <glob pattern="*.pc1350j"/>
+    <glob pattern="*.pc1475"/>
+    <!-- end generated -->
   </mime-type>
 </mime-info>

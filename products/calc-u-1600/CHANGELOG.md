@@ -1,11 +1,21 @@
 # Changelog
 
-## [1.2.0] - work in progress
+## [1.3.0] - work in progress
+- **CE-157 for the PC-1500 and PC-1500A:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`). Its ROM was dumped by PockEmul.
+
+## [1.2.1] - 2026-12-26
+- **Assembly sources, SC61860 models:** `SC61860.inc` is built in (cuasm 1.5.0), one include for every one of them; the start program of Calc-U-SDK 1.4.0 uses it. **Breaking for sources:** some ROM names in the includes of the PC-1401, PC-1421, PC-1261, PC-1360 and PC-1475 changed (`INP_KEY` is `WAIT_KEY_DISP`; the others are in [its changelog](https://github.com/tinue/Calc-U-Asm/blob/main/CHANGELOG.md)).
+
+## [1.2.0] - 2026-12-25
 - **PC-1360:** ROM version 2 beside version 5: Machine ▸ ROM Version, Settings ▸ Models, `model: PC-1360:2` in a preset, `variant 2` in the harness.
 - **PC-1350 and PC-1350J (the Japanese model, with katakana):** new models with their faceplates, ROM version 1 or 0 (`model: PC-1350:0`), an 8 or 16 KB RAM card, CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
 - **PC-1460:** new model with its faceplate, a RAM card of 2 to 32 KB, CE-126P, cassette, CE-140F, host drive, INSPECTOR, BASIC listings, machine code and the debugger.
-- **PC-1421 and PC-1261, harness:** BASIC listings and BASIC tape images load and save, the PC-1421's with its financial keywords; assembly sources may name `pc1261` in `.machine`.
-- **CE-157 for the PC-1500 and PC-1500A:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`).
+- **PC-1475:** new model with its faceplate, two RAM card slots, a 64 KB card that is the RAM disk `F:` of 58,624 bytes, CE-126P, cassette, CE-140F, host drive, BASIC listings, machine code and the debugger.
+- **PC-1421:** new model with its faceplate, the financial keys and signs, CE-126P, cassette, INSPECTOR, BASIC listings with the financial keywords, machine code and the debugger.
+- **PC-1261:** new model with its faceplate, a display of two lines, the slide switch for OFF, RUN, PRO and RSV (`switch: slide pro` in a preset), CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
+- **Keyboard, PC-1360:** Delete is CLS and Shift+Delete CA, as the clear key on every other model; Page Up is DEL and Page Down INS.
+- **Debugger, PC-1360:** Step Into on a call between ROM banks stops in the routine it calls, Step Out right after the call, as on the PC-1403; Step Into (Verbose) stops in the bank switching.
+- **Examples:** a year's calendar on the CE-126P for each of the new models.
 - **Smaller:** the downloads are about 12 MB smaller, and the web version loads a model's faceplate about eight times faster.
 
 ## [1.1.0] - 2026-12-23

@@ -4,10 +4,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
 #include "CPU/Sc61860.hpp"
+#include "Machine/ModelTables.hpp"
 #include "machine/DebugTarget.hpp"
 
 // The SC61860's debug target, SC61860, and the machine's Debugging with it
@@ -16,12 +18,11 @@
 //   registers  A B I J X Y K L M N P Q R DP PC C Z, before the instruction
 //   spaces     memory: 64 K cells as the CPU addresses them, 0000-1FFF the
 //              mask ROM, 4000-7FFF the ROM bank switched in (numbered by
-//              their latch value: PC-1403 08-0B, PC-1360 00-07); iram: the
-//              96 cells of internal RAM
+//              their latch value, Board::firstBankLatch()); iram: the 96
+//              cells of internal RAM
 //   code space memory
-//   qualifier  bank: the bank latched (PC-1403 0x08-0x0b at 3C00, PC-1360
-//              0x00-0x07 at 3400); a breakpoint with a
-//              bank holds only inside 4000-7FFF
+//   qualifier  bank: the bank latched; a breakpoint with a bank holds only
+//              inside 4000-7FFF
 //
 // A peek reads without an effect; with a bank it reads 4000-7FFF of that
 // bank, the latch untouched. A poke is the CPU's write (into the latch it
@@ -45,7 +46,7 @@
 
 namespace c1403 {
 
-class Sc61860Board;
+class Board;
 
 class Sc61860Debugging final : public calcu::machine::Debugging,
                                public calcu::machine::DebugTarget,
@@ -54,7 +55,8 @@ public:
     static constexpr std::size_t kMemory = 0, kIram = 1;   // space indices
     static constexpr std::size_t kIramCells = 96;
 
-    explicit Sc61860Debugging(Sc61860Board&);
+    // `passes`: the ROM code that steps pass through (Model1403::passThrough).
+    Sc61860Debugging(Board&, std::span<const CodeRange> passes);
     ~Sc61860Debugging();
     Sc61860Debugging(const Sc61860Debugging&) = delete;
     Sc61860Debugging& operator=(const Sc61860Debugging&) = delete;
@@ -132,7 +134,8 @@ private:
         std::uint8_t length = 0;
     };
 
-    Sc61860Board& board_;
+    Board& board_;
+    std::span<const CodeRange> passes_;
     bool banked_;   // the board has ROM banks at 4000-7FFF
     calcu::machine::TargetInfo info_;
     calcu::machine::Checks checks_;

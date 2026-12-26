@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "Machine/Models1403.hpp"
 #include "formats/TextFormat.hpp"
 #include "formats/TextTable.hpp"
 
@@ -9,13 +10,13 @@ namespace c1403 {
 
 namespace {
 
-using calcu::formats::addNote;
 using calcu::formats::fmt;
 using calcu::formats::range;
 using calcu::formats::sizeLabel;
 using calcu::formats::TextTable;
 using R = TextTable::Align;
 
+constexpr std::uint32_t kCard = 0x2000, kRam = 0x6000;   // the card's region, the machine's own RAM
 constexpr std::uint32_t kFixed = 0x6C30;       // fixed variables Z…A, 6C30-6CFF
 constexpr std::uint32_t kSystem = 0x6D00;      // buffers, FOR stack, system cells, RESERVE keys, to 6FFF
 constexpr std::uint32_t kRamFlags = 0x6F00;
@@ -34,30 +35,18 @@ std::string decodeRamFlags(std::uint8_t v) {
 
 std::string decodeMode(std::uint8_t v) { return v & 0x80 ? "Japanese model" : "export model"; }
 
-std::string decodeAngle(std::uint8_t v) {
-    switch (v & 0x07) {
-    case 0x01: return "DEGREE";
-    case 0x02: return "RADIAN";
-    case 0x04: return "GRAD";
-    default: return "not set";
-    }
-}
-
 } // namespace
 
-Inspector1350::Inspector1350(const Board1350& board, const SystemRam& sys, std::function<Port11Plugs()> plugs)
-    : Sc61860Inspector(board, Board1350::kRamStart, sys,
-                       Layout{kFixed, kSystem, Board1350::kRamEnd - 1, 0x7000, "System RAM",
+Inspector1350::Inspector1350(const Board& board, const Model1403& m, std::function<Port11Plugs()> plugs)
+    : Sc61860Inspector(board, kRam, *m.systemRam,
+                       Layout{kFixed, kSystem, 0x6FFF, 0x7000, "System RAM",
                               "buffers, FOR stack, system RAM, RESERVE keys", 5, "RAM Header", "RAM header"},
-                       std::move(plugs)),
-      board1350_(board) {}
+                       std::move(plugs)) {}
 
 // MEM "C" needs a card: without one the ROM refuses it.
 std::uint32_t Inspector1350::variablesEnd() const {
-    return ramStart() < Board1350::kRamStart && (peek(kRamFlags) & kMemC) ? Board1350::kRamStart : kFixed;
+    return ramStart() < kRam && (peek(kRamFlags) & kMemC) ? kRam : kFixed;
 }
-
-bool Inspector1350::merged() const { return word(sys_.mergeStart) != word(sys_.basicStart); }
 
 // ── Pointers ─────────────────────────────────────────────────────────────
 
@@ -109,21 +98,18 @@ std::vector<std::string> Inspector1350::inventory() const {
     t.addRow({"Internal RAM", "RAM", "96 B", "(00–5F)", "the SC61860's registers and work area"});
 
     t.addSpan("Module slot");
-    if (const std::uint32_t start = ramStart(); start < Board1350::kRamStart)
-        t.addRow({"RAM card", "RAM", sizeLabel(Board1350::kRamStart - start), range(start, Board1350::kRamStart - 1), ""});
+    if (const std::uint32_t start = ramStart(); start < kRam)
+        t.addRow({"RAM card", "RAM", sizeLabel(kRam - start), range(start, kRam - 1), ""});
     else
         t.addRow({"(empty)"});
 
-    t.addSpan("11-pin port");
-    if (plugs_().printer) t.addRow({"CE-126P", "printer"});
-    else t.addRow({"(nothing plugged in)"});
+    addPort11Printer(t);
     return t.render();
 }
 
 // ── SC61860 View ─────────────────────────────────────────────────────────
 
 std::vector<std::string> Inspector1350::sc61860() const {
-    constexpr std::uint32_t kCard = Board1350::kCardStart, kRam = Board1350::kRamStart;
     const std::uint32_t start = ramStart();
     TextTable t({"Space", "Answers"});
     t.addRow({"0000–1FFF", "CPU ROM"});
@@ -140,24 +126,7 @@ std::vector<std::string> Inspector1350::sc61860() const {
     t.addRow({"8000–FFFF", "BASIC ROM"});
     std::vector<std::string> out = t.render();
 
-    // GOSUB's return addresses: 6F2C points after the newest.
-    out.push_back("");
-    const std::uint8_t level = peek(kGosubLevel);
-    const int depth = gosubDepth(level, kGosubEmpty);
-    if (depth < 0) {
-        out.push_back(fmt("GOSUB stack: 6F2C = %02X, not a level", level));
-        return out;
-    }
-    TextTable s({"Level", "At", "Returns to"});
-    for (int n = depth; n >= 1; --n) {
-        const std::uint32_t at = kGosubStack + 2u * unsigned(n - 1);
-        s.addRow({fmt("%d", n), fmt("%04X", unsigned(at)), fmt("%04X", word(at))});
-    }
-    if (!s.empty()) {
-        std::vector<std::string> st = s.render();
-        out.insert(out.end(), st.begin(), st.end());
-    }
-    addNote(out, fmt("GOSUB stack depth %d of %d (6F2C = %02X).", depth, kGosubLevels, level));
+    addGosubStack(out, kGosubLevel, kGosubStack, kGosubEmpty);
     return out;
 }
 

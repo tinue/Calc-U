@@ -42,9 +42,8 @@ fetch_if_needed() {
   # A file left over with different letter case (e.g. a stale ...-old.BIN)
   # would match `-f "$dest"` on a case-insensitive filesystem and never get
   # renamed to the name the lookup expects -- drop it first.
-  for existing in "$(dirname "$dest")"/*; do
-    [ "$existing" != "$dest" ] && [ "$(printf %s "$existing" | tr 'A-Z' 'a-z')" = "$(printf %s "$dest" | tr 'A-Z' 'a-z')" ] && rm -f "$existing"
-  done
+  name=$(basename "$dest")
+  find "$(dirname "$dest")" -maxdepth 1 -type f -iname "$name" ! -name "$name" -exec rm -f {} +
 
   if [ -f "$dest" ] && [ "$(md5_of "$dest")" = "$expected_md5" ]; then
     return 0

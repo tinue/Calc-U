@@ -1,15 +1,14 @@
 # The harness with the SC61860 models
 
-`calcu --product c1600` runs the PC-1403H, PC-1403, PC-1401, PC-1402,
-PC-1460, PC-1360, PC-1350 and PC-1350J as it runs the PC-1600 (`model PC-1403H`, a preset);
+`calcu --product c1600` runs the SC61860 models as it runs the PC-1600 (`model PC-1403H`, a preset);
 `--product c1403` is its alias that starts the PC-1403H instead of the
-startup model. The PC-1421 runs only in the harness (presets `.pc1421`): the
+startup model. The PC-1421 (presets `.pc1421`) is the
 PC-1401's board with the SC61860A12, its own ROMs (`PC1421-CPU.bin`,
 `PC1421-BASIC.bin`), keys and display symbols, 4 KB at 3800, the CE-126P;
-no INSPECTOR, whose views are the PC-1401's. So does the PC-1261
-(`.pc1261`), below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
+its financial marks are the indicators `BGN`, `FIN`, `STAT`, `PRN`, `INT`, `BAL` and `SUM` (the sum
+sign before PRN or INT). The PC-1261 (`.pc1261`) is below with the PC-1460 (`.pc1460`). The PC-1350 (`.pc1350`) and the PC-1350J (`.pc1350j`) have
 their own section, too. The PC-1360 (`.pc1360`)
-runs on its own board (`core/Board/Board1360`): the
+runs on its own board (`kPc1360Board`, `core/Board/BoardSpecs`): the
 SC61860A23, its CPU ROM and eight banks (`PC1360-CPU.bin`,
 `PC1360-BANK0.bin` … `BANK7.bin`, ROM version 5; `variant 2` runs version 2, `PC1360V2-BANK*.bin` with version 5's CPU ROM and bank 6), its RAM cards in the module slots `slot-1` and
 `slot-2` (empty unless a preset or `attach` fills them, and without a card it shows only `*`; `attach slot-1 RAM-32K`, the
@@ -28,18 +27,18 @@ other values and commands are in its
 
 ## PC-1261 and PC-1460
 
-The PC-1261 runs in the harness only and has no INSPECTOR; the PC-1460 runs
-in the apps too, with the PC-1403's views. Their BASIC is libsharpdx's: listings (`open`,
+The PC-1261 has INSPECTOR views of its own, the PC-1460 the PC-1403's
+([Inspector.md](Inspector.md)). Their BASIC is libsharpdx's: listings (`open`,
 `list-basic`, `c1600 save-basic`) and tape images work as on the PC-1403.
 
 | | PC-1261 | PC-1460 |
 |---|---|---|
-| Board | `Board1261`: SC61860A11, 10 KB at 4000–67FF, no banks | `Board1403` with the SC61860A29, banks 00–03 at 4000 |
+| Board | `kPc1261Board`: SC61860A11, 10 KB at 4000–67FF, no banks | `kPc1460Board`: the PC-1403's with the SC61860A29, banks 00–03 at 4000 |
 | ROMs | `PC1261-CPU.bin`, `PC1261-BASIC.bin` | `PC1460-INTROM.bin`, `PC1460-BANK00.bin` … `BANK03.bin` |
 | Card | none | `slot-1`, the PC-1360's cards; without one it shows only `*` |
 | Cold boot | asks nothing | MEMORY ALL CLEAR O.K.? on a fresh card; ENTER |
 | Display | 2 x 24 characters | as the PC-1403's |
-| Modes | the slide switch: `key mode` (RUN and PRO in turn), `key shift mode` (RSV), or a position by name: `key run`, `key pro`, `key rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
+| Modes | the slide switch: `key mode` (RUN and PRO in turn), `key shift mode` (RSV), or a position by name: `key run`, `key pro`, `key rsv`; `switch slide off\|run\|pro\|rsv`; `switch power off` its OFF | `key basic`, as on the PC-1403 |
 | Program area | pointers 66E1 (start), 66E3 (end); from 4080 | pointers FF01, FF03; from the card's start + 30 |
 | Peripherals | CE-126P with its cassette | CE-126P with its cassette, CE-140F, host drive |
 
@@ -48,9 +47,21 @@ The PC-1261 selects the CE-126P with two lines, SEL1 (the cassette) and SEL2
 30 for the digit 0 and 4F for the letter O. The PC-1460's 15-pin serial port
 has no peer.
 
+## PC-1475
+
+The export PC-1475 (`.pc1475`) runs on `kPc1475Board`, the PC-1360's registers with one more: its ROMs
+`PC1475-CPU.bin`, `PC1475-BANK0.bin` … `BANK7.bin`; `slot-1` and `slot-2` as the PC-1360's, with `RAM-64K`
+beside the smaller cards; two rows of 24 characters and the lower line of digits; the PC-1403's keys with
+`del`, `bs` and `ins` for `xm`, `rm` and `mplus`, `key basic` between RUN and PRO, `key cal`; the CE-126P with
+its cassette, the CE-140F and the host drive; `switch power off`; no INSPECTOR views. A cold boot with a fresh
+card shows `MEM$ = "1"` and RAM CARD S1 CLEAR O.K. ?; `key y`.
+
+As memory a card counts for at most 32 KB. A 64 KB card in `slot-2` is the RAM disk of 58624 bytes after
+`SET MEM "1"` and `INIT "F:"`.
+
 ## PC-1350 and PC-1350J
 
-`Board1350`: the SC61860A13, `PC1350-CPU.bin` and
+`kPc1350Board`: the SC61860A13, `PC1350-CPU.bin` and
 `PC1350-BASIC.bin` (ROM version 1; `variant 0` runs `PC1350V0-BASIC.bin`), no banks, 4 KB of its own at 6000–6FFF, the
 PC-1360's display (read as 24 x 4 characters) and key names. Its BASIC is
 libsharpdx's: listings, tape images and `c1600 save-basic` work.
@@ -92,11 +103,11 @@ addresses in brackets, the PC-1360's after `PC-1350-1360/PC-1360-Memory-Map.md` 
   (46C0) {FFDF} = F5, then its characters with 00 after them, FF14 (46D9)
   {FFEA} bit 5 set; every other BASIC load clears both. A tape image holding the
   PC-1403's own keywords is refused on the PC-1401, PC-1402 and PC-1421, as
-  is one holding the PC-1421's financial keywords; a PC-1360 tape (ID 72,
-  73) is refused on every other model, and every other tape on the PC-1360.
+  is one holding the PC-1421's financial keywords; a tape of the PC-1360 or the PC-1475 (ID 72,
+  73) is refused on every other model, and every other tape on these two.
 - **Machine code:** all of it in the model's RAM (PC-1403H &8000–&FFFF,
   PC-1403 &E000–&FFFF, PC-1401 and PC-1421 &3800–&47FF, PC-1402
-  &2000–&47FF; the PC-1360 its cards as the CPU reaches them now, up to &FFFF) or
+  &2000–&47FF; the PC-1360 and the PC-1475 their cards as the CPU reaches them now, up to &FFFF) or
   nothing; it is not started.
 - A damaged file (a tape checksum, a length, lines that do not
   de-tokenize) is refused with libsharpdx's reason; nothing is written.

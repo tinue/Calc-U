@@ -22,7 +22,8 @@ namespace calcu::shell {
 // square. With `cellColumns`, the frame's columns come in character cells
 // of that many dots, each `cellStride` pitches after the one before (the
 // gap between characters is not in the frame; a glass may space its cells
-// by a fraction of a pitch).
+// by a fraction of a pitch). `cellRows` and `cellStrideY` are the same for the
+// rows of a glass with more than one line of characters.
 struct DotGrid {
     double x = 0, y = 0, w = 0, h = 0;
     double pitchX = 0, pitchY = 0;
@@ -30,6 +31,8 @@ struct DotGrid {
     double dotFill = 0.9;
     int cellColumns = 0;
     double cellStride = 0;
+    int cellRows = 0;
+    double cellStrideY = 0;
 };
 
 // A status indicator. What it shows: Flag `caption` while names[0] is lit;
@@ -88,7 +91,7 @@ struct LitIndicator {
 std::vector<LitIndicator> litIndicators(const DotMatrixLayout&, const machine::DisplayOutput& frame);
 
 // The Web's form: {width, height, padX, background, ink, dots: {x, y, w, h,
-// pitchX, pitchY, dotW, dotH, dotFill, cellColumns, cellStride}, fontSize,
+// pitchX, pitchY, dotW, dotH, dotFill, cellColumns, cellStride, cellRows, cellStrideY}, fontSize,
 // fontWeight, indicators: [{kind: "flag" | "join" | "first" | "always",
 // names, caption, x, y, w, h, align: "top" | "middle" | "centre", scale,
 // style: "text" | "inverted" | "dot" | "bar" | "art", colour, fitWidth,

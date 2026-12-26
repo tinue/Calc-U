@@ -1,19 +1,24 @@
 #pragma once
+#include <utility>
+#include <vector>
+
 #include "Machine/Models1403.hpp"
 #include "harness/DisplayText.hpp"
 
 namespace c1403 {
 
-// The displays' glyphs, from the ROMs' character generators (displayFont in
-// Product1403): the PC-140x's and the PC-1261's 5 x 7, the PC-1360's and the
-// PC-1350's 5 x 8 with the blank column their ROMs add. A font stays empty without its ROM.
+// The displays' glyphs, one font per FontSpec of the models, from the ROMs'
+// character generators (displayFont in Product1403). A font stays empty
+// without its ROM.
 struct DisplayFont1403 {
-    calcu::harness::GlyphFont pc140x;
-    calcu::harness::GlyphFont pc1360;
-    calcu::harness::GlyphFont pc1350;
-    calcu::harness::GlyphFont pc1261;
+    std::vector<std::pair<const FontSpec*, calcu::harness::GlyphFont>> fonts;
+    // The model's; for another one's the first model's.
     const calcu::harness::GlyphFont& of(const calcu::machine::ModelId& m) const {
-        return m.value == kPc1360 ? pc1360 : m.value == kPc1350 || m.value == kPc1350J ? pc1350 : m.value == kPc1261 ? pc1261 : pc140x;
+        const Model1403* model = modelOf(m.value);
+        for (const auto& [spec, font] : fonts)
+            if (model && spec == model->font) return font;
+        static const calcu::harness::GlyphFont kNone;
+        return fonts.empty() ? kNone : fonts.front().second;
     }
 };
 
