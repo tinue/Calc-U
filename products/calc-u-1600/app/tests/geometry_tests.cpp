@@ -74,14 +74,20 @@ TEST(test_lcd_indicators) {
     const auto lit = [](const char* model, std::initializer_list<const char*> names) {
         return shell::litIndicators(cu1600::lcd::layoutFor(ModelId{model}), frameWith(names));
     };
-    // PC-1500: KANA reads JPN, DE+G is one word, the battery dot is always on;
-    // the places as measured on the real display.
+    // PC-1500: each indicator is cut out of the art, KANA reads カナ, G stands
+    // right after DE, the battery dot is always on.
     auto p15 = lit("PC-1500A", {"KANA", "DE", "G"});
-    CHECK(p15.size() == 3);
-    if (p15.size() != 3) return;
-    CHECK(p15[0].text == "JPN" && p15[0].slot->x == 0.1943);
-    CHECK(p15[1].text == "DEG" && p15[1].slot->x == 0.3579);
-    CHECK(p15[2].slot->style == Style::Dot && p15[2].slot->x == 0.9874);
+    CHECK(p15.size() == 4);
+    if (p15.size() != 4) return;
+    CHECK(p15[0].text == "カナ" && p15[0].slot->style == Style::Art);
+    CHECK(p15[1].text == "DE" && p15[2].text == "G");
+    const double gap = p15[2].slot->x - (p15[1].slot->x + p15[1].slot->w);
+    CHECK(gap > 0 && gap < 10);
+    CHECK(p15[3].slot->kind == shell::DotMatrixIndicator::Kind::Always && p15[3].slot->style == Style::Art);
+    // No two boxes overlap: a cut would show a part of its neighbour.
+    const auto& p15Slots = cu1600::lcd::layoutFor(ModelId{"PC-1500"}).indicators;
+    for (std::size_t i = 1; i < p15Slots.size(); ++i)
+        CHECK(p15Slots[i].x >= p15Slots[i - 1].x + p15Slots[i - 1].w);
     // PC-1500: I and II each have their own place.
     CHECK(lit("PC-1500", {"I", "II"}).size() == 3);
     // PC-1600: S and BATT inverted, I/II/III share one place (first wins),

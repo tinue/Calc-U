@@ -5,6 +5,7 @@
   <qresource prefix="/faceplates">
     <!-- generated: models (tools/gen_models.py) -->
     <file alias="pc1500.webp">faceplates/pc1500.webp</file>
+    <file alias="pc1500-segments.webp">faceplates/pc1500-segments.webp</file>
     <file alias="pc1500A.webp">faceplates/pc1500A.webp</file>
     <file alias="pc1500d.webp">faceplates/pc1500d.webp</file>
     <file alias="pc1501.webp">faceplates/pc1501.webp</file>

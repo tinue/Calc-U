@@ -6,6 +6,7 @@
 | Output | |
 |---|---|
 | `frontends/qt6/resources/faceplates/pc1500.webp`, `pc1500A.webp`, `pc1500d.webp`, `pc1501.webp` | the PC-1500, PC-1500A, PC-1500D and PC-1501 faceplates (4000 x 1760), LCD off |
+| `frontends/qt6/resources/faceplates/pc1500-segments.webp` | the indicators of these four, all lit on a clear ground (`--segments-art`); a GUI cuts a lit one's box (`app/LcdLayout.cpp`) out of it |
 | `frontends/qt6/resources/faceplates/pc1600.webp` | the PC-1600 faceplate (4000 x 1777), LCD off |
 | `frontends/qt6/resources/faceplates/pc1600K.webp` | the PC-1600K faceplate (4000 x 1777), LCD off; no app shows it, so it is git-ignored |
 | `app/KeyLayout/PC1500KeyLayout.cpp`, `PC1600KeyLayout.cpp` | the key rectangles (`keys.py`; the PC-1500A, PC-1500D and PC-1501 share the PC-1500's, the PC-1600K the PC-1600's) |

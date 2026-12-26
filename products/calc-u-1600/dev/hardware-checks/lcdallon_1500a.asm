@@ -13,7 +13,7 @@
 ; this emulator's own source, not guessed):
 ;   0x7600-0x764D  78 bytes, dot-matrix pixel data, columns 0-38 and
 ;                  78-116 (low/high nibble of each byte respectively)
-;   0x764E         SYMB1: bit0=BUSY,1=SHIFT,2=JPN,3=SML,4=romanIII,
+;   0x764E         SYMB1: bit0=BUSY,1=SHIFT,2=KANA,3=SML,4=romanIII,
 ;                  5=romanII,6=romanI,7=DEF
 ;   0x764F         SYMB2: bit0=DE,1=G,2=RAD,4=RESERVE,5=PRO,6=RUN
 ;   0x7700-0x774D  78 bytes, dot-matrix pixel data, columns 39-77 and

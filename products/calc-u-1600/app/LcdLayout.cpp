@@ -12,29 +12,36 @@ using K = DotMatrixIndicator::Kind;
 using S = DotMatrixIndicator::Style;
 using A = DotMatrixIndicator::Align;
 
-// ── PC-1500/1500A layout constants -- hand-tuned to match the real
-// device's indicator-bar/dot-matrix proportions; fractions of the panel's
-// height and of its width less 4 pixels each side ─────────────────────────
-constexpr double kP15PadX = 4;
-constexpr double kP15IndicatorBarFraction = 18.0 / 42.0;
-constexpr double kP15IndicatorFontHeightFraction = 0.277;
-constexpr double kP15IndicatorTopInsetFraction = 0.01;
-constexpr double kP15ContentScale = 24.52 / 31.1;
-constexpr double kP15MatrixTopGapFraction = 0.2;
+// ── PC-1500/1500A layout constants -- the panel in units of the
+// faceplate's art, the dots in it as measured on photos of a PC-1500A
+// (faceplate/build_svg_1500.py draws by the same numbers). The segments'
+// art has kP15ArtScale pixels to a unit. ─────────────────────────────────
+constexpr double kP15Width = 2309;
+constexpr double kP15Height = 208;
+constexpr double kP15ArtScale = 3;
+constexpr double kP15DotsX = 68;
+constexpr double kP15DotsY = 91.5;
+constexpr double kP15Column = 13.85;
+constexpr double kP15Row = 15.45;
+constexpr double kP15DotW = 11.9;
+constexpr double kP15DotH = 13.1;
 
-constexpr double kP15BusyX = 0.0053;
-constexpr double kP15ShiftX = 0.0998;
-constexpr double kP15JapX = 0.1943;
-constexpr double kP15SmallX = 0.2572;
-constexpr double kP15AngleX = 0.3579;
-constexpr double kP15RunX = 0.5090;
-constexpr double kP15ProX = 0.6034;
-constexpr double kP15ReserveX = 0.6664;
-constexpr double kP15DefX = 0.7922;
-constexpr double kP15RomanIX = 0.8740;
-constexpr double kP15RomanIIX = 0.8930;
-constexpr double kP15RomanIIIX = 0.9245;
-constexpr double kP15BatteryX = 0.9874;
+// The indicators' ink, measured on a photo of a PC-1500A with every one lit:
+// from .. to in dot columns, the letters' top and bottom in units.
+struct P15Item { const char* name; const char* caption; double from, to; };
+constexpr P15Item kP15Items[] = {
+    {"BUSY", "BUSY", 0.84, 8.74},          {"SHIFT", "SHIFT", 15.12, 23.78}, {"KANA", "カナ", 27.80, 31.49},
+    {"SMALL", "SMALL", 35.37, 45.65},      {"DE", "DE", 54.73, 58.35},       {"G", "G", 58.83, 60.59},
+    {"RAD", "RAD", 61.07, 67.09},          {"RUN", "RUN", 78.68, 84.59},     {"PRO", "PRO", 90.72, 96.74},
+    {"RESERVE", "RESERVE", 102.95, 116.80}, {"DEF", "DEF", 123.83, 129.33},  {"I", "I", 136.34, 137.48},
+    {"II", "II", 138.05, 139.79},          {"III", "III", 140.34, 142.64},
+};
+constexpr double kP15InkTop = 27.0;
+constexpr double kP15InkBottom = 57.2;
+constexpr double kP15InkMargin = 1;   // round letters reach a little beyond
+
+constexpr double kP15BatteryColumn = 155.1;   // the battery dot's centre
+constexpr double kP15BatterySize = 20.6;
 
 // ── PC-1600 layout constants -- hand-tuned; fractions are of the panel's
 // own width/height directly. ──────────────────────────────────────────────
@@ -86,39 +93,32 @@ double p16X(std::string_view item) {
 
 DotMatrixLayout pc1500() {
     DotMatrixLayout l;
-    l.padX = kP15PadX;
     l.background = std::string(kPC1500Background);
     l.ink = std::string(kInk);
-    l.fontSize = kP15ContentScale * kP15IndicatorFontHeightFraction;
-    l.fontWeight = 600;
-    // The bar takes its share of the content's height, the matrix the
-    // rest, a gap below the bar.
-    const double bar = kP15ContentScale * kP15IndicatorBarFraction / (1 + kP15IndicatorBarFraction);
-    l.dots.x = 0;
-    l.dots.w = 1;
-    l.dots.y = bar + kP15ContentScale * kP15MatrixTopGapFraction;
-    l.dots.h = kP15ContentScale - bar;
-    const double top = kP15ContentScale * kP15IndicatorTopInsetFraction;
-    const auto flag = [&](const char* name, double x, const char* caption) {
-        return at(K::Flag, {name}, caption, x, top, 1, l.fontSize * 1.4);
-    };
-    DotMatrixIndicator angle = at(K::Join, {"DE", "G", "RAD"}, "", kP15AngleX, top, 1, l.fontSize * 1.4);
-    const double dot = l.fontSize * 0.4;
-    DotMatrixIndicator battery = at(K::Always, {}, "", kP15BatteryX, top, dot, dot);
-    battery.style = S::Dot;
-    l.indicators = {flag("BUSY", kP15BusyX, "BUSY"),
-                    flag("SHIFT", kP15ShiftX, "SHIFT"),
-                    flag("KANA", kP15JapX, "JPN"),
-                    flag("SMALL", kP15SmallX, "SMALL"),
-                    flag("RUN", kP15RunX, "RUN"),
-                    flag("PRO", kP15ProX, "PRO"),
-                    flag("RESERVE", kP15ReserveX, "RESERVE"),
-                    flag("DEF", kP15DefX, "DEF"),
-                    flag("I", kP15RomanIX, "I"),
-                    flag("II", kP15RomanIIX, "II"),
-                    flag("III", kP15RomanIIIX, "III"),
-                    angle,
-                    battery};
+    l.width = kP15Width;
+    l.height = kP15Height;
+    l.art = "pc1500-segments.webp";
+    l.artScale = kP15ArtScale;
+    l.dots.x = kP15DotsX;
+    l.dots.y = kP15DotsY;
+    l.dots.w = 156 * kP15Column;
+    l.dots.h = 7 * kP15Row;
+    l.dots.pitchX = kP15Column;
+    l.dots.pitchY = kP15Row;
+    l.dots.dotW = kP15DotW;
+    l.dots.dotH = kP15DotH;
+    for (const P15Item& i : kP15Items) {
+        DotMatrixIndicator s = at(K::Flag, {i.name}, i.caption, kP15DotsX + i.from * kP15Column - kP15InkMargin,
+                                  kP15InkTop - kP15InkMargin, (i.to - i.from) * kP15Column + 2 * kP15InkMargin,
+                                  kP15InkBottom - kP15InkTop + 2 * kP15InkMargin);
+        s.style = S::Art;
+        l.indicators.push_back(std::move(s));
+    }
+    const double size = kP15BatterySize + 2 * kP15InkMargin;
+    DotMatrixIndicator battery = at(K::Always, {}, "", kP15DotsX + kP15BatteryColumn * kP15Column - size / 2,
+                                    (kP15InkTop + kP15InkBottom - size) / 2, size, size);
+    battery.style = S::Art;   // fainter in the art than the others, as on the glass
+    l.indicators.push_back(std::move(battery));
     return l;
 }
 

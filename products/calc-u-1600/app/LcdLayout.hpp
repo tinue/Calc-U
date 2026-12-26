@@ -21,11 +21,11 @@ inline constexpr std::string_view kPC1600Background = "lcd-pc1600";
 inline constexpr std::string_view kInk = "lcd-ink";
 
 // The LCD of `model`. The PC-1500/1500A: the indicator row above the dot
-// matrix, both sized off the panel's height, the battery dot always on (no
-// data bit backs it). The PC-1600: a fixed-legend status row above a
+// matrix, each indicator cut out of the segments' art at its own place, the
+// battery dot always on (no data bit backs it). The PC-1600: a fixed-legend status row above a
 // 156 x 32 graphics area; S and BATT inverted, I/II/III share one position
 // (the first lit one wins). DE/G/RAD read as one word (DE+G = DEG,
-// G+RAD = GRAD).
+// G+RAD = GRAD), on the PC-1500 by their places.
 const calcu::shell::DotMatrixLayout& layoutFor(const calcu::machine::ModelId& model);
 
 } // namespace cu1600::lcd

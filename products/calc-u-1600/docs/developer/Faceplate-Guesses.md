@@ -110,7 +110,7 @@ Measured: kana, the marks for SHIFT in red, the カナ key, and the label カナ
 | 1500d | tone of the key shelf, the red and the grey keys | the PC-1500's; the shelf looks paler and cooler on the photo, but the flash decides that | low | same |
 | 1500j, 1501 | the red mark at the = key is the Japanese comma 、 | blurred on their scans; the sharper PC-1500D photo shows a Western comma, drawn there. Probably the same on these two | low | a sharp photo of either |
 | 1500d | kana by the module, not built in | Wikipedia and the family database say CE-157 | medium | manual |
-| all three | kana indicator reads JPN | the glass of the PC-1500; not readable on the scans | medium | a photo in kana mode |
+| all three | the indicators are the PC-1500A's, カナ among them | measured on a photo of a PC-1500A with every indicator lit; not readable on the scans of these | high | a photo in kana mode |
 | all three | some kana and marks | blurred on the scans; read with the PC-1600K's layout, which agrees wherever it is legible | high | sharp photo |
 
 Left out: logos. The machines called 1500J and 1500D both say only "PC-1500"; the plates say "Calc-U-1500J" and "Calc-U-1500D" to tell them apart.
