@@ -34,7 +34,7 @@ The generator is in the last column of `list`.
 | `build_svg_1261.py` | the same | `ROW,COL` | `--switch POSITION` | `all` |
 | `build_svg_1360.py`, `build_svg_1475.py` | the same | `ROW,COL` | `--power on\|off` | `all` |
 | `build_svg.py` (1401 to 1403h, 1421, el55xx) | one line | `COL` | `--power on\|off` | `all`, `model`: a typical set |
-| `build_svg_1500.py` | one line, in capitals | `COL` | none | `all` |
+| `build_svg_1500.py` | one line | `COL` | none | `all` |
 | `build_svg_1600.py` | `--text` once per line | `ROW,COL` | none | `all` |
 | `build_svg_ti59.py` | `--led`, digits | none | none | none |
 
