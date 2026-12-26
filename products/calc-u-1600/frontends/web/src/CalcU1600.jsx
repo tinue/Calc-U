@@ -13,10 +13,8 @@
 // file) are the library's (useProgramLoading, by the
 // product's program suffixes).
 
-// FACE_ART and FACE_ASPECT: src/models.js. The faceplate map of
+// FACE_ART, FACE_ASPECT and FUNCTION_KEY_MODELS: src/models.js. The faceplate map of
 // `c1600.faceplate-map` has the key and LCD rectangles in art pixels.
-// The models with the function keys F1 to F6.
-const FUNCTION_KEY_MODELS = ["PC-1500", "PC-1500A", "PC-1600"];
 
 // A grey image (Copy Screen) as a PNG Blob.
 function grayPng(image) {

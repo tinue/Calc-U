@@ -131,8 +131,8 @@ Your computer's keyboard drives the faceplate directly:
 - **Letters, digits, `+ - * / ( ) . =`**, **Space**, **Enter/Return**
   (ENTER) and the **arrow keys** type as you'd expect.
 - **Backspace** is BS on the PC-1600 and the PC-1475 and ← on every other model.
-- **F1–F6** are the six function keys of the PC-1500, PC-1500A and
-  PC-1600. The other models have none, and there the keys stay your
+- **F1–F6** are the six function keys of the PC-1500, PC-1500A,
+  PC-1500D, PC-1501 and PC-1600. The other models have none, and there the keys stay your
   computer's.
 - **Tab** is MODE (RUN/PRO), on the PC-14xx the BASIC key. On the PC-1261
   it moves the slide switch between RUN and PRO, and **Shift+Tab** to RSV.

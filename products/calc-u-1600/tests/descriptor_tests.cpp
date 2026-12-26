@@ -191,9 +191,9 @@ TEST(peripheral_descriptors) {
     auto p = [&](const char* id) { return c.peripheral(PeripheralId{id}); };
     for (const char* m : {"CE-151", "CE-155", "CE-161", "CE-1638", "CE-163F", "CE-1600M", "CE-1601M", "256K custom", "superRAM r4"})
         CHECK(p(m) != nullptr);
-    const bool ce502b = testRomSet() != nullptr;   // from the ROM set
-    if (ce502b) CHECK(p("CE-502B") != nullptr && p("CE-157") != nullptr);
-    CHECK_EQ(c.peripherals().size(), std::size_t(ce502b ? 16 : 14));   // 4, the bus ROM + the eleven modules
+    const bool romSet = testRomSet() != nullptr;   // the CE-502B and the CE-157 come from it
+    if (romSet) CHECK(p("CE-502B") != nullptr && p("CE-157") != nullptr);
+    CHECK_EQ(c.peripherals().size(), std::size_t(romSet ? 16 : 14));   // 4, the bus ROM + the eleven modules
 
     const PeripheralDescriptor* ce150 = p("CE-150");
     CHECK(ce150 && ce150->roms.at(0).fileName == "CE-150.ROM");

@@ -70,7 +70,8 @@ struct DotMatrixLayout {
     double fontSize = 0;            // units of height; drawn in whole pixels
     int fontWeight = 400;           // CSS weights (Qt's QFont::Weight is the same)
     // The Art indicators' picture: its file name next to the faceplate's art,
-    // the panel's top-left at its top-left, `artScale` pixels to a unit;
+    // the panel's top-left at its top-left, `artScale` pixels to a unit; it
+    // may end below the last indicator;
     // transparent but where a segment is lit, in its ink at its opacity.
     std::string art;
     double artScale = 0;

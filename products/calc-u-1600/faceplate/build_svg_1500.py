@@ -123,19 +123,19 @@ COLS, ROWS = 156, 7
 MATRIX_X0, MATRIX_Y0 = PANEL["x"] + 68, PANEL["y"] + 91.5
 DOT_PX, DOT_PY = 13.85, 15.45
 DOT_W, DOT_H = 11.9, 13.1
-# The indicators, measured on a photo of a PC-1500A with every one lit, tied to the dots seen in it: name -> (caption,
-# its ink from .. to in dot columns). app/LcdLayout.cpp has the same places; it cuts the lit ones out of the segments' art.
-SEGS = {"BUSY": ("BUSY", 0.84, 8.74), "SHIFT": ("SHIFT", 15.12, 23.78), "KANA": ("カナ", 27.80, 31.49),
-        "SMALL": ("SMALL", 35.37, 45.65), "DE": ("DE", 54.73, 58.35), "G": ("G", 58.83, 60.59),
-        "RAD": ("RAD", 61.07, 67.09), "RUN": ("RUN", 78.68, 84.59), "PRO": ("PRO", 90.72, 96.74),
-        "RESERVE": ("RESERVE", 102.95, 116.80), "DEF": ("DEF", 123.83, 129.33), "I": ("I", 136.34, 137.48),
-        "II": ("II", 138.05, 139.79), "III": ("III", 140.34, 142.64)}
+# The indicators, measured on a photo of a PC-1500A with every one lit, tied to the dots seen in it: name ->
+# their ink from .. to in dot columns. app/LcdLayout.cpp has the same places; it cuts the lit ones out of the segments' art.
+SEGS = {"BUSY": (0.84, 8.74), "SHIFT": (15.12, 23.78), "KANA": (27.80, 31.49), "SMALL": (35.37, 45.65),
+        "DE": (54.73, 58.35), "G": (58.83, 60.59), "RAD": (61.07, 67.09), "RUN": (78.68, 84.59), "PRO": (90.72, 96.74),
+        "RESERVE": (102.95, 116.80), "DEF": (123.83, 129.33), "I": (136.34, 137.48), "II": (138.05, 139.79),
+        "III": (140.34, 142.64)}
 SEG_INK = (27.0, 57.2)      # the letters' top and bottom, from the panel's top
 SEG_GAP = 7.1               # between two letters of a word
 SEG_OPACITY = 0.92
 # The battery dot: its centre in dot columns, its diameter; fainter than the rest even with a full battery.
 BATT_COLUMN, BATT_D, BATT_OPACITY = 155.1, 20.6, 0.57
 SEGMENTS_ART_SCALE = 3      # pixels to a unit
+SEGMENTS_ART_H = 60         # the art ends below the indicators, not with the panel
 SEG_BOX = {}
 
 
@@ -547,16 +547,16 @@ def dots(text, cursor, segments):
 
     emit('<g id="lcd-segments">')
     y0, y1 = (PANEL["y"] + y for y in SEG_INK)
-    for name, (txt, c0, c1) in SEGS.items():
+    for name, (c0, c1) in SEGS.items():
         x0, x1 = MATRIX_X0 + c0 * DOT_PX, MATRIX_X0 + c1 * DOT_PX
         SEG_BOX[name] = dict(x=round(x0, 1), y=round(y0, 1), w=round(x1 - x0, 1), h=round(y1 - y0, 1))
         emit(f'<g id="seg-{name}" class="segment" opacity="{SEG_OPACITY if name in segments else 0.0}">')
         if name == "KANA":
-            B.ink_text(x0, x1, y0, y1, txt, LCD_INK, 400, ("PCGothicJP", B.FONT_JP), 1.4)
-        elif set(txt) == {"I"}:
-            roman(x0, x1, y0, y1, len(txt))
+            B.ink_text(x0, x1, y0, y1, "カナ", LCD_INK, 400, ("PCGothicJP", B.FONT_JP), 1.4)
+        elif set(name) == {"I"}:
+            roman(x0, x1, y0, y1, len(name))
         else:
-            word(x0, x1, y0, y1, txt)
+            word(x0, x1, y0, y1, name)
         emit("</g>")
     # battery dot: always on
     d, x, y = BATT_D, MATRIX_X0 + BATT_COLUMN * DOT_PX, (y0 + y1) / 2
@@ -594,8 +594,7 @@ def main():
     emit("</svg>")
     svg = "\n".join(B.out)
     if a.segments_art:
-        svg = B.group_art("lcd-segments", PANEL, SEGMENTS_ART_SCALE,
-                          ["PCHeros", "PCGothicJP"])
+        svg = B.group_art("lcd-segments", dict(PANEL, h=SEGMENTS_ART_H), SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"])
     lcd = dict(PANEL, cols=COLS, rows=ROWS, matrix_x0=round(MATRIX_X0, 2), matrix_y0=round(MATRIX_Y0, 2),
                dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot_w=DOT_W, dot_h=DOT_H)
     B.finish(out, svg, {"size": [W, H], "keys": B.keymap(svg), "lcd": lcd, "segments": SEG_BOX},

@@ -110,6 +110,7 @@ SEG_INK = (-6.15, -3.65)    # the letters' top and bottom in dot rows
 JP = {"ROMAJI": [("ロ", 25.10, 27.40, -5.70, -3.60), ("-", 27.80, 29.05, -5.02, -4.55), ("マ", 29.45, 31.70, -5.70, -3.65),
                  ("字", 32.10, 34.75, -6.05, -3.60)],
       "KANA": [("→", 35.05, 36.95, -5.35, -4.35), ("カ", 37.70, 39.50, -6.05, -3.60), ("ナ", 40.20, 42.00, -6.10, -3.60)]}
+SEGMENTS_ART_H = 64         # the art ends below the indicators, not with the panel
 SEG_BOX = {}
 
 
@@ -433,9 +434,7 @@ def dot_y(row):
 
 def cut_out(name, shape, x0, x1, y0, y1):
     """The path `shape` in ink, the name's letters cut out of it: the glass shows through."""
-    b = shape.split(",")[0][1:]
-    emit(f'<mask id="cut-{name}" maskUnits="userSpaceOnUse" x="{float(b) - 20:.1f}" y="{y0 - 20:.1f}" width="140" height="80">'
-         f'<path d="{shape}" fill="#fff"/>')
+    emit(f'<mask id="cut-{name}"><path d="{shape}" fill="#fff"/>')
     B.ink_text(x0, x1, y0, y1, name, "#000")
     emit(f'</mask><path d="{shape}" fill="{LCD_INK}" mask="url(#cut-{name})"/>')
 
@@ -525,7 +524,7 @@ def main():
     emit("</svg>")
     svg = "\n".join(B.out)
     if a.segments_art:
-        svg = B.group_art("lcd-segments", PANEL_LCD, P.SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"])
+        svg = B.group_art("lcd-segments", dict(PANEL_LCD, h=SEGMENTS_ART_H), P.SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"])
     lcd = dict(PANEL_LCD, cols=COLS, rows=ROWS, matrix_x0=round(MX0, 2), matrix_y0=round(MY0, 2),
                dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot_w=DOT, dot_h=DOT)
     B.finish(out, svg, {"size": [W, H], "keys": B.keymap(svg), "lcd": lcd, "segments": SEG_BOX},
