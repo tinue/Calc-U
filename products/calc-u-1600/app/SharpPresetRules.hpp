@@ -11,7 +11,7 @@
 //
 // What Calc-U-1600 tells the library's preset loader, per model: idle is
 // key readiness held for 20 frames, asked every frame; after the build a
-// PC-1500 or PC-1500A answers `NEW0? :CHECK` with CL, at most five times;
+// PC-1500 model answers `NEW0? :CHECK` with CL, at most five times;
 // `screenshot:` writes Copy Screen's picture; `expect:` finds its text in
 // one line of the display read with the ROM's font; the markers of
 // preset.md §7; the product's keywords (app/SharpPresetKeys).
@@ -29,7 +29,7 @@ public:
                                           const calcu::presets::ExpectText&) override;
     calcu::presets::Applies applies(std::string_view keyword) const override;
     void checkHeader(const calcu::presets::LoadPlan&, calcu::presets::ReadContext&) const override;
-    // A PC-1500's or PC-1500A's `.mem` in slot 1; a PC-1600's `.mem1` in
+    // A PC-1500 model's `.mem` in slot 1; a PC-1600's `.mem1` in
     // slot 1 and `.mem2` in slot 2.
     calcu::presets::SourceSlots sourceSlots() const override;
 

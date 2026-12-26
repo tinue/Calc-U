@@ -7,7 +7,7 @@
 // fits it into a pane and gives its hit map).
 namespace KeyLayout {
 
-// The PC-1600 has its own art, the PC-1500 and PC-1500A share one.
+// The PC-1500 models share one layout, the PC-1600 has its own.
 const calcu::shell::FaceplateLayout& layoutFor(const calcu::machine::ModelId& model);
 
 } // namespace KeyLayout

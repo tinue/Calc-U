@@ -6,7 +6,7 @@
 namespace KeyLayout {
 
 const calcu::shell::FaceplateLayout& layoutFor(const calcu::machine::ModelId& model) {
-    // PC-1500 and PC-1500A share the art apart from the model-name text.
+    // The PC-1500 models' arts differ in their print and colours only.
     return model.value == "PC-1600" ? pc1600Layout() : pc1500Layout();
 }
 

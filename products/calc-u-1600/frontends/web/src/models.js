@@ -37,3 +37,5 @@ const FACE_ASPECT = {
   "PC-1350J": 2592 / 1048,
   "PC-1475": 2592 / 1048,
 };
+// The models with the function keys F1 to F6.
+const FUNCTION_KEY_MODELS = ["PC-1500", "PC-1500A", "PC-1500D", "PC-1501", "PC-1600"];

@@ -71,13 +71,13 @@ const std::vector<Row> kAc12 = {
     {"PC1600-P1-B4-CE1600P-old.bin", 16384, "df41b050acbc29c83214cbaaf29bee91"},
     {"PC1600-P1-B5-CE1600P-OR-F-old.bin", 16384, "33f3ef7207eac06587cc4c6d70c6cbd0"},
 };
-// The CE-502B's module definition, md5 recorded when it was moved
-// into PC-1500-ROM (roms/README.md).
+// The module definitions with a ROM: its bytes (the CE-157's RAM carries
+// none), md5 recorded when they were moved into PC-1500-ROM (roms/README.md).
 constexpr const char* kCe502bFile = "CE-502B.module.yaml";
-constexpr const char* kCe502bMd5 = "7c7af4b7adab69b5e75297bc1c3d7279";
-// The CE-157's, from the same place.
-constexpr const char* kCe157File = "CE-157.module.yaml";
-constexpr const char* kCe157Md5 = "fa41cd4ed65f9cfae66e816abdf6cd55";
+const std::vector<Row> kModules = {
+    {kCe502bFile, 16384, "7c7af4b7adab69b5e75297bc1c3d7279"},
+    {"CE-157.module.yaml", 4096, "fa41cd4ed65f9cfae66e816abdf6cd55"},
+};
 
 using calcu::testing::readText;
 
@@ -160,7 +160,7 @@ struct Session {
 TEST(full_set_is_the_21_files_and_the_modules) {
     const auto& files = sharp::fullRomSet().files;
     CHECK(sharp::fullRomSet().catalogueErrors.empty());
-    CHECK_EQ(files.size(), kAc12.size() + 2);
+    CHECK_EQ(files.size(), kAc12.size() + kModules.size());
     for (const Row& r : kAc12) {
         const auto it = std::find_if(files.begin(), files.end(), [&](const auto& f) { return f.entry.fileName == r.file; });
         CHECK(it != files.end());
@@ -170,19 +170,13 @@ TEST(full_set_is_the_21_files_and_the_modules) {
         CHECK_EQ(it->entry.decodedAmount, r.bytes);
         CHECK_EQ(it->entry.md5, std::string(r.md5));
     }
-    const auto ce502b = std::find_if(files.begin(), files.end(), [](const auto& f) { return f.entry.fileName == kCe502bFile; });
-    CHECK(ce502b != files.end());
-    if (ce502b != files.end()) {
-        CHECK(ce502b->entry.encoding == calcu::machine::RomEncoding::Text);
-        CHECK_EQ(ce502b->entry.decodedAmount, std::uint64_t{16384});
-        CHECK_EQ(ce502b->entry.md5, std::string(kCe502bMd5));
-    }
-    const auto ce157 = std::find_if(files.begin(), files.end(), [](const auto& f) { return f.entry.fileName == kCe157File; });
-    CHECK(ce157 != files.end());
-    if (ce157 != files.end()) {
-        CHECK(ce157->entry.encoding == calcu::machine::RomEncoding::Text);
-        CHECK_EQ(ce157->entry.decodedAmount, std::uint64_t{4096});   // the ROM; the RAM carries no bytes
-        CHECK_EQ(ce157->entry.md5, std::string(kCe157Md5));
+    for (const Row& r : kModules) {
+        const auto it = std::find_if(files.begin(), files.end(), [&](const auto& f) { return f.entry.fileName == r.file; });
+        CHECK(it != files.end());
+        if (it == files.end()) continue;
+        CHECK(it->entry.encoding == calcu::machine::RomEncoding::Text);
+        CHECK_EQ(it->entry.decodedAmount, r.bytes);
+        CHECK_EQ(it->entry.md5, std::string(r.md5));
     }
     // The host drive's own ROM is not in the full set: it is not looked up.
     CHECK(!sharp::isFullSetFile("PC1600-P1-B7-HOSTDRIVE.bin"));
@@ -190,8 +184,7 @@ TEST(full_set_is_the_21_files_and_the_modules) {
     SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/");
     // The fetched files are the ones of the table (fetch_roms.sh checked them).
     for (const Row& r : kAc12) CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(r.file)), std::string(r.md5));
-    CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(kCe502bFile)), std::string(kCe502bMd5));
-    CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(kCe157File)), std::string(kCe157Md5));
+    for (const Row& r : kModules) CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(r.file)), std::string(r.md5));
 }
 
 TEST(fetch_script_has_the_same_names_and_md5) {
@@ -209,8 +202,7 @@ TEST(fetch_script_has_the_same_names_and_md5) {
     }
     std::vector<std::pair<std::string, std::string>> want;
     for (const Row& r : kAc12) want.emplace_back(r.file, r.md5);
-    want.emplace_back(kCe502bFile, kCe502bMd5);
-    want.emplace_back(kCe157File, kCe157Md5);
+    for (const Row& r : kModules) want.emplace_back(r.file, r.md5);
     // All the SC61860 models', as their catalogue names them.
     const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::harnessCatalogue());
     for (const auto& f : sc61860.files) want.emplace_back(f.entry.fileName, f.entry.md5);

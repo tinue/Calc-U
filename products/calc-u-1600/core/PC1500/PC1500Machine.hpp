@@ -24,7 +24,7 @@
 #include "PC1500Memory.hpp"
 #include "PC1500TraceFile.hpp"
 
-// A PC-1500 or PC-1500A: the core and the calcu::machine::Machine in one
+// A PC-1500 model: the core and the calcu::machine::Machine in one
 // class. Ticks are LH5801 cycles at 1,300,000 per second. It owns a
 // value-type CPU + memory pair: step()/pressKey()/display() plus the
 // trace/breakpoint passthrough the debugger builds on. The ON key isn't in

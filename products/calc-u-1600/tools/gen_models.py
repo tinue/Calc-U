@@ -47,7 +47,9 @@ def web():
             "// The art of each model and its width / height, known before the session is\n"
             "// (layout and prerender need it).\n"
             "const FACE_ART = {\n" + "".join(f'  "{m["id"]}": "{m["pictures"][0]}",\n' for m in MODELS) + "};\n"
-            "const FACE_ASPECT = {\n" + "".join(each('  "{id}": {width} / {height},\n')) + "};\n")
+            "const FACE_ASPECT = {\n" + "".join(each('  "{id}": {width} / {height},\n')) + "};\n"
+            "// The models with the function keys F1 to F6.\n"
+            "const FUNCTION_KEY_MODELS = [" + ", ".join(f'"{m["id"]}"' for m in MODELS if m not in SC61860) + "];\n")
 
 
 def cmake():

@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace {
-constexpr double kDotFill = 0.9; // the on-screen LCD's (app/LcdLayout, DotGrid::dotFill)
+constexpr double kDotFill = 0.9; // of the pitch; the picture's own, the screen's dots are measured (app/LcdLayout)
 } // namespace
 
 GrayImage renderLcdImage(const LcdBitmap& bitmap, ScreenSizeMm size, double dpi) {
