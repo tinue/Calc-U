@@ -26,10 +26,12 @@ brushes the plate and the print together:
   keys        key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg_1500.py [--model 1500|1500a|1500j|1500d|1501] [--text 'PC-1500'] [--cursor N]
-                         [--segments DE,G,RUN,BATT] [--keep-svg] [--no-png] -o out.svg
+                         [--segments DE,G,RUN,BATT] [--segments-art] [--keep-svg]
+                         [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry, segment boxes).
-Without --text, --cursor and --segments the LCD is off: the faceplate; with them, a preview.
+Without --text, --cursor and --segments the LCD is off: the faceplate; with them, a preview. --segments-art writes the
+indicators alone, all lit on a clear ground (the panel, SEGMENTS_ART_SCALE pixels to a unit).
 """
 import argparse
 import sys
@@ -113,24 +115,27 @@ def col(x0, i):
     return round(x0 + i * PITCH)
 
 
-# LCD dot matrix: same geometry as Calc-U-1600's on-screen LCD (app/LcdLayout; panel 508,280,2309,208)
+# The LCD's panel in the app (app/LcdLayout.cpp has the same geometry) and in it the dots, measured on three photos of a
+# PC-1500A against the window's frame, the parallax between frame and glass taken out: 6.3 dot columns free at the left,
+# 7.2 at the right. The dots are a little taller than wide.
 PANEL = dict(x=508, y=280, w=2309, h=208)
 COLS, ROWS = 156, 7
-_IX, _IW = PANEL["x"] + 4, PANEL["w"] - 8
-_EFF = PANEL["h"] * 24.52 / 31.1
-_BAR = _EFF * (18 / 42) / (1 + 18 / 42)
-DOT_PX = _IW / COLS
-DOT_PY = (_EFF - _BAR) / ROWS
-DOT = min(DOT_PX, DOT_PY) * 0.9
-MATRIX_Y0 = PANEL["y"] + _BAR + _EFF * 0.2
-SEG_FONT = _EFF * 0.277
-SEG_Y = PANEL["y"] + _EFF * 0.01
-# status segments: name -> (x fraction of the interior, caption)
-SEGS = {"BUSY": (0.0053, "BUSY"), "SHIFT": (0.0998, "SHIFT"), "KANA": (0.1943, "JPN"), "SMALL": (0.2572, "SMALL"),
-        "DE": (0.3579, "DE"), "G": (0.3579, "G"), "RAD": (0.3579, "RAD"), "RUN": (0.5090, "RUN"),
-        "PRO": (0.6034, "PRO"), "RESERVE": (0.6664, "RESERVE"), "DEF": (0.7922, "DEF"), "I": (0.8740, "I"),
-        "II": (0.8930, "II"), "III": (0.9245, "III")}
-SEG_DX = {"G": 1.12, "RAD": 1.72}   # DE / G / RAD read as one word (DEG, GRAD, RAD): offsets in font sizes
+MATRIX_X0, MATRIX_Y0 = PANEL["x"] + 68, PANEL["y"] + 91.5
+DOT_PX, DOT_PY = 13.85, 15.45
+DOT_W, DOT_H = 11.9, 13.1
+# The indicators, measured on a photo of a PC-1500A with every one lit, tied to the dots seen in it: name -> (caption,
+# its ink from .. to in dot columns). app/LcdLayout.cpp has the same places; it cuts the lit ones out of the segments' art.
+SEGS = {"BUSY": ("BUSY", 0.84, 8.74), "SHIFT": ("SHIFT", 15.12, 23.78), "KANA": ("カナ", 27.80, 31.49),
+        "SMALL": ("SMALL", 35.37, 45.65), "DE": ("DE", 54.73, 58.35), "G": ("G", 58.83, 60.59),
+        "RAD": ("RAD", 61.07, 67.09), "RUN": ("RUN", 78.68, 84.59), "PRO": ("PRO", 90.72, 96.74),
+        "RESERVE": ("RESERVE", 102.95, 116.80), "DEF": ("DEF", 123.83, 129.33), "I": ("I", 136.34, 137.48),
+        "II": ("II", 138.05, 139.79), "III": ("III", 140.34, 142.64)}
+SEG_INK = (27.0, 57.2)      # the letters' top and bottom, from the panel's top
+SEG_GAP = 7.1               # between two letters of a word
+SEG_OPACITY = 0.92
+# The battery dot: its centre in dot columns, its diameter; fainter than the rest even with a full battery.
+BATT_COLUMN, BATT_D, BATT_OPACITY = 155.1, 20.6, 0.57
+SEGMENTS_ART_SCALE = 3      # pixels to a unit
 SEG_BOX = {}
 
 
@@ -496,6 +501,29 @@ def display(text, cursor, segments):
     end()
 
 
+def word(x0, x1, y0, y1, txt):
+    """A word's letters, SEG_GAP apart, alike scaled to fill x0..x1; round letters overshoot y0..y1 as in the font."""
+    file = B.face("PCHeros", 700)[1]
+    boxes = [b for _, b in B.glyph_runs(txt, file, 100)]
+    sy = (y1 - y0) / B.glyph_runs("E", file, 100)[0][1][3]
+    sx = (x1 - x0 - (len(txt) - 1) * SEG_GAP) / sum(b[2] - b[0] for b in boxes)
+    x = x0
+    for ch, b in zip(txt, boxes):
+        emit(f'<text transform="matrix({sx:.5f} 0 0 {sy:.5f} {x - b[0] * sx:.2f} {y1:.2f})" font-family="{FONT_SANS}" '
+             f'font-size="100" font-weight="700" fill="{LCD_INK}">{ch}</text>')
+        x += (b[2] - b[0]) * sx + SEG_GAP
+
+
+def roman(x0, x1, y0, y1, n):
+    """The numeral I, II or III: n stems between two bars."""
+    bar, stem, inset = 3.6, 5.4, 4.6
+    step = (x1 - x0 - 2 * inset - stem) / (n - 1) if n > 1 else 0
+    first = x0 + inset if n > 1 else (x0 + x1 - stem) / 2
+    d = "".join(f"M{x0:.2f},{y:.2f}H{x1:.2f}v{bar}H{x0:.2f}z" for y in (y0, y1 - bar))
+    d += "".join(f"M{first + i * step:.2f},{y0:.2f}h{stem}V{y1:.2f}h-{stem}z" for i in range(n))
+    emit(f'<path d="{d}" fill="{LCD_INK}"/>')
+
+
 def dots(text, cursor, segments):
     emit('<g id="lcd-dots">')
     on, ghost = [], []
@@ -507,31 +535,34 @@ def dots(text, cursor, segments):
         for ry, row in enumerate(glyph):
             for rx in range(6):
                 bit = row[rx] if rx < 5 else "0"
-                p = (_IX + (c * 6 + rx + 0.5) * DOT_PX - DOT / 2, MATRIX_Y0 + (ry + 0.5) * DOT_PY - DOT / 2)
+                p = (MATRIX_X0 + (c * 6 + rx + 0.5) * DOT_PX - DOT_W / 2, MATRIX_Y0 + (ry + 0.5) * DOT_PY - DOT_H / 2)
                 (on if bit == "1" else ghost).append(p)
 
     def rects(pts, dx=0, dy=0):
-        return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{DOT:.2f}v{DOT:.2f}h-{DOT:.2f}z" for x, y in pts)
+        return "".join(f"M{x + dx:.2f},{y + dy:.2f}h{DOT_W:.2f}v{DOT_H:.2f}h-{DOT_W:.2f}z" for x, y in pts)
     emit(f'<path id="lcd-ghost" d="{rects(ghost)}" fill="#000" fill-opacity="0.018"/>')
     emit(f'<path id="lcd-dot-shadow" d="{rects(on, 3, 3.5)}" fill="#3d4530" fill-opacity="0.30" filter="url(#lcdshadow)"/>')
     emit(f'<path id="lcd-on" d="{rects(on)}" fill="{LCD_INK}" fill-opacity="0.93"/>')
     emit("</g>")
 
     emit('<g id="lcd-segments">')
-    for name, (fx, txt) in SEGS.items():
-        x = _IX + fx * _IW + SEG_DX.get(name, 0) * SEG_FONT
-        op = 0.92 if name in segments else 0.0
-        w = len(txt) * SEG_FONT * 0.52
-        SEG_BOX[name] = dict(x=round(x, 1), y=round(SEG_Y, 1), w=round(w, 1), h=round(SEG_FONT, 1))
-        emit(f'<text id="seg-{name}" class="segment" opacity="{op}" x="{x:.1f}" y="{SEG_Y + SEG_FONT * 0.82:.1f}" '
-             f'font-family="{FONT_COND}" font-size="{SEG_FONT:.1f}" font-weight="700" fill="{LCD_INK}" '
-             f'textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{txt}</text>')
+    y0, y1 = (PANEL["y"] + y for y in SEG_INK)
+    for name, (txt, c0, c1) in SEGS.items():
+        x0, x1 = MATRIX_X0 + c0 * DOT_PX, MATRIX_X0 + c1 * DOT_PX
+        SEG_BOX[name] = dict(x=round(x0, 1), y=round(y0, 1), w=round(x1 - x0, 1), h=round(y1 - y0, 1))
+        emit(f'<g id="seg-{name}" class="segment" opacity="{SEG_OPACITY if name in segments else 0.0}">')
+        if name == "KANA":
+            B.ink_text(x0, x1, y0, y1, txt, LCD_INK, 400, ("PCGothicJP", B.FONT_JP), 1.4)
+        elif set(txt) == {"I"}:
+            roman(x0, x1, y0, y1, len(txt))
+        else:
+            word(x0, x1, y0, y1, txt)
+        emit("</g>")
     # battery dot: always on
-    d = SEG_FONT * 0.4
-    x = _IX + 0.9874 * _IW
-    SEG_BOX["BATT"] = dict(x=round(x - d, 1), y=round(SEG_Y + d / 2, 1), w=round(d, 1), h=round(d, 1))
-    emit(f'<circle id="seg-BATT" class="segment" cx="{x - d / 2:.1f}" cy="{SEG_Y + d:.1f}" r="{d / 2:.1f}" '
-         f'fill="{LCD_INK}" opacity="{0.92 if "BATT" in segments else 0.0}"/>')
+    d, x, y = BATT_D, MATRIX_X0 + BATT_COLUMN * DOT_PX, (y0 + y1) / 2
+    SEG_BOX["BATT"] = dict(x=round(x - d / 2, 1), y=round(y - d / 2, 1), w=round(d, 1), h=round(d, 1))
+    emit(f'<circle id="seg-BATT" class="segment" cx="{x:.1f}" cy="{y:.1f}" r="{d / 2:.1f}" '
+         f'fill="{LCD_INK}" opacity="{BATT_OPACITY if "BATT" in segments else 0.0}"/>')
     emit("</g>")
 
 
@@ -542,12 +573,13 @@ def main():
     ap.add_argument("--segments", default="", help="lit indicators, e.g. DE,G,RUN,BATT (BATT = battery dot), or all")
     ap.add_argument("--model", choices=MODELS, default="1500")
     realname.option(ap)
+    ap.add_argument("--segments-art", action="store_true", help="the indicators' art in place of the faceplate")
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
     ap.add_argument("--band", help="colour of the display band, e.g. #6c645a")
     a = ap.parse_args()
-    segments = B.lit_indicators(ap, a.segments, (*SEGS, "BATT"))
+    segments = B.lit_indicators(ap, "all" if a.segments_art else a.segments, (*SEGS, "BATT"))
     realname.choose(a)
     global M
     M = dict(MODELS[a.model], **({"band": a.band} if a.band else {}))
@@ -561,8 +593,11 @@ def main():
     keys()
     emit("</svg>")
     svg = "\n".join(B.out)
-    lcd = dict(PANEL, cols=COLS, rows=ROWS, matrix_x0=round(_IX, 2), matrix_y0=round(MATRIX_Y0, 2),
-               dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot=round(DOT, 4))
+    if a.segments_art:
+        svg = B.group_art("lcd-segments", PANEL, SEGMENTS_ART_SCALE,
+                          ["PCHeros", "PCGothicJP"])
+    lcd = dict(PANEL, cols=COLS, rows=ROWS, matrix_x0=round(MATRIX_X0, 2), matrix_y0=round(MATRIX_Y0, 2),
+               dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot_w=DOT_W, dot_h=DOT_H)
     B.finish(out, svg, {"size": [W, H], "keys": B.keymap(svg), "lcd": lcd, "segments": SEG_BOX},
              a.keep_svg, a.no_png)
 

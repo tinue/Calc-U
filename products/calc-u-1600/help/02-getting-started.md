@@ -177,7 +177,7 @@ letters (`SML`).
 
 **The PC-1500D and the PC-1501** have the key カナ (**End**) in place of SML.
 Plug in the [CE-157 kana module](04-media.md#the-slot-pickers) first. カナ then shows
-`JPN` on the display, and the keys type the katakana printed to their right,
+カナ on the display, and the keys type the katakana printed to their right,
 with SHIFT the red ones. Press カナ again to go back to letters. Without the CE-157
 the key does nothing. These models have no key that locks small letters: press
 SHIFT before each one.

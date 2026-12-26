@@ -1,6 +1,7 @@
 #!/bin/sh
 # build.sh: regenerate the faceplates (LCD off) and the key rectangles from the generators.
 #   frontends/qt6/resources/faceplates/pc1500.webp, pc1500A.webp, pc1500d.webp, pc1501.webp, pc1600.webp   (used by Qt and Web)
+#   frontends/qt6/resources/faceplates/pc1500-segments.webp                    (the PC-1500s' indicators, all lit, which the GUIs cut a lit one from)
 #   frontends/qt6/resources/faceplates/pc1600K.webp                            (the PC-1600K; no app shows it, git-ignored)
 #   app/KeyLayout/PC1500KeyLayout.cpp, PC1600KeyLayout.cpp                      (the key tables)
 # Run by hand after changing a generator, and commit the outputs: the builds do not render.
@@ -25,12 +26,14 @@ render "$TMP/pc1500" "$HERE/build_svg_1500.py"
 render "$TMP/pc1500a" "$HERE/build_svg_1500.py" --model 1500a
 render "$TMP/pc1500d" "$HERE/build_svg_1500.py" --model 1500d
 render "$TMP/pc1501" "$HERE/build_svg_1500.py" --model 1501
+render "$TMP/pc1500-segments" "$HERE/build_svg_1500.py" --segments-art
 render "$TMP/pc1600" "$HERE/build_svg_1600.py"
 render "$TMP/pc1600k" "$HERE/build_svg_1600.py" --model 1600k
 "$WEBP" "$TMP/pc1500.png" "$OUT/pc1500.webp"
 "$WEBP" "$TMP/pc1500a.png" "$OUT/pc1500A.webp"
 "$WEBP" "$TMP/pc1500d.png" "$OUT/pc1500d.webp"
 "$WEBP" "$TMP/pc1501.png" "$OUT/pc1501.webp"
+"$WEBP" --lossless "$TMP/pc1500-segments.png" "$OUT/pc1500-segments.webp"
 "$WEBP" "$TMP/pc1600.png" "$OUT/pc1600.webp"
 "$WEBP" "$TMP/pc1600k.png" "$OUT/pc1600K.webp"
 python3 "$HERE/keys.py" "$TMP"
