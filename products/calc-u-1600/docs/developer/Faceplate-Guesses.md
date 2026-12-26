@@ -116,6 +116,16 @@ Measured: kana, the marks for SHIFT in red, the カナ key, and the label カナ
 Left out: logos. The machines called 1500J and 1500D both say only "PC-1500"; the plates say "Calc-U-1500J" and "Calc-U-1500D" to tell them apart.
 Known differences from the real machine: the PC-1501's frame around the function keys is thinner than drawn (the PC-1500A's is used).
 
+## PC-1600: `build_svg_1600.py`
+
+Models: 1600, 1600k
+Measured: the display (indicators, dots, margins) on nine photos of a PC-1600 with every indicator lit.
+
+| Model | Guess | Why / derived from | Sure? | How to check |
+|---|---|---|---|---|
+| both | exact colour of the glass | reckoned from the metal frame beside it on photos in mixed light, then toned down | medium | a photo in daylight |
+| 1600k | the display is the PC-1600's | the same machine but for the print | high | a photo with the contrast turned up |
+
 ## PC-G850 body: `build_svg_g850.py`
 
 Models: g850v (measured), g850vs, g850s, g850

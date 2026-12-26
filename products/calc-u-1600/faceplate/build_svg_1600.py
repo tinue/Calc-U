@@ -26,10 +26,11 @@ brushes the plate and the print together:
   keys        key wells, caps and cap labels; data-x/y/w/h = the key well
 
 Usage: build_svg_1600.py [--model 1600|1600k] [--text LINE1 --text LINE2 ...] [--cursor L,C] [--segments RUN,BATT]
-                         [--keep-svg] [--no-png] -o out.svg
+                         [--segments-art] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (key wells, LCD dot geometry, segment boxes).
-Without --text, --cursor and --segments the LCD is off: the faceplate; with them, a preview.
+Without --text, --cursor and --segments the LCD is off: the faceplate; with them, a preview. --segments-art writes the
+indicators alone, all lit on a clear ground (the panel, build_svg_1500.py's SEGMENTS_ART_SCALE pixels to a unit).
 """
 import argparse
 import sys
@@ -58,7 +59,9 @@ WHITE = "#ecebe7"         # print on the band
 TEAL = "#3aa595"          # PC-1600K: the Japanese captions and the 漢字 boxes (photos: blue-green)
 KANJI_BOX = "#5cc6bb"     # PC-1600K: the filled 漢字 box around the last function key
 FN_FACE = "#55585a"       # small function keys on the band
-P.LCD_BG = ("#a6b19e", "#9ca895", "#909c8a")   # Calc-U-1600 kP16BackgroundRgb in the middle
+# The glass: its hue against the metal frame beside it on nine photos of a PC-1600, less the photos' own saturation;
+# the middle one is the app's (app/SharpChrome.cpp).
+P.LCD_BG = ("#a7b182", "#9da876", "#919c6b")
 LCD_INK = P.LCD_INK
 P.CAPS.update({
     "black":  ("#151210", "#2a2622", "#2c2723", "#f4f2ee"),
@@ -87,31 +90,27 @@ FN_Y, FN_W, FN_H = 820, 114, 48
 FN_X = [241, 487, 773, 1059, 1346, 1632, 1918, 2235]     # DEF, F1..F6, KBII
 LEGEND_GAP = P.LEGEND_GAP
 
-# LCD dot matrix: Calc-U-1600's on-screen LCD geometry (app/LcdLayout; panel 272,229,2060,487; 156 x 32 dots, 26 x 4 characters)
+# The LCD's panel in the app (app/LcdLayout.cpp has the same geometry) and in it the dots (156 x 32, 26 x 4 characters),
+# measured on nine photos of a PC-1600 straightened by the dots seen in them, against the window's frame. The dots are
+# square, their pitch the same both ways.
 PANEL_LCD = dict(x=272, y=229, w=2060, h=487)
 COLS, ROWS = 156, 32
-MX0 = PANEL_LCD["x"] + 0.05 * PANEL_LCD["w"]
-MX1 = PANEL_LCD["x"] + 0.955 * PANEL_LCD["w"]
-MY0 = PANEL_LCD["y"] + 0.18 * PANEL_LCD["h"]
-MY1 = PANEL_LCD["y"] + 1.00 * PANEL_LCD["h"]
-DOT_PX, DOT_PY = (MX1 - MX0) / COLS, (MY1 - MY0) / ROWS
-DOT = min(DOT_PX, DOT_PY) * 0.9
-SEG_FONT = PANEL_LCD["h"] * 26 / 337
-SEG_Y = PANEL_LCD["y"] + 0.03 * PANEL_LCD["h"]
-# status segments: name -> (raw x measured on a close-up of the display (LcdLayout.hpp), caption, style); remapped like LcdLayout.hpp
-_RAW = {"BUSY": 0.04837, "SHIFT": 0.10587, "S": 0.17526, "SMALL": 0.31047, "DE": 0.39611, "RUN": 0.50436,
-        "PRO": 0.54401, "RESERVE": 0.60984, "DEF": 0.72086, "ROMAN": 0.76209, "CTRL": 0.81562, "BATT": 0.87192}
-SEGS = {"BUSY": ("BUSY", 0), "SHIFT": ("SHIFT", 0), "S": ("S", 1), "SMALL": ("SMALL", 0), "DE": ("DE", 0),
-        "G": ("G", 0), "RAD": ("RAD", 0), "RUN": ("RUN", 0), "PRO": ("PRO", 0), "RESERVE": ("RESERVE", 0),
-        "DEF": ("DEF", 0), "I": ("I", 0), "II": ("II", 0), "III": ("III", 0), "CTRL": ("CTRL", 0), "BATT": ("BATT", 1)}
-SEG_AT = {"G": ("DE", 1.12), "RAD": ("DE", 1.72), "I": ("ROMAN", 0), "II": ("ROMAN", 0), "III": ("ROMAN", 0)}
+MX0, MY0 = PANEL_LCD["x"] + 98, PANEL_LCD["y"] + 105
+DOT_PX = DOT_PY = 11.83
+DOT = 10.2
+# The indicators, measured on the same photos laid over each other (the contrast at its highest shows them all): name ->
+# their ink from .. to in dot columns. app/LcdLayout.cpp has the same places; it cuts the lit ones out of the segments' art.
+SEGS = {"BUSY": (-1.30, 7.80), "SHIFT": (9.00, 19.05), "S": (22.10, 24.00), "ROMAJI": (25.10, 34.75),
+        "KANA": (35.05, 42.00), "SMALL": (46.75, 58.40), "DE": (62.70, 66.75), "G": (67.40, 69.35), "RAD": (70.00, 76.90),
+        "RUN": (82.65, 89.35), "PRO": (89.90, 96.75), "RESERVE": (102.00, 118.10), "DEF": (122.35, 128.65),
+        "I": (129.80, 131.25), "II": (131.90, 133.90), "III": (134.55, 137.20), "CTRL": (139.85, 148.95),
+        "BATT": (150.05, 157.25)}
+SEG_INK = (-6.15, -3.65)    # the letters' top and bottom in dot rows
+# The Japanese ones' characters: from .. to in dot columns, top and bottom in dot rows. - is the short dash of ロ-マ字.
+JP = {"ROMAJI": [("ロ", 25.10, 27.40, -5.70, -3.60), ("-", 27.80, 29.05, -5.02, -4.55), ("マ", 29.45, 31.70, -5.70, -3.65),
+                 ("字", 32.10, 34.75, -6.05, -3.60)],
+      "KANA": [("→", 35.05, 36.95, -5.35, -4.35), ("カ", 37.70, 39.50, -6.05, -3.60), ("ナ", 40.20, 42.00, -6.10, -3.60)]}
 SEG_BOX = {}
-
-
-def seg_x(name):
-    base, dx = SEG_AT.get(name, (name, 0))
-    t = (_RAW[base] - 0.04837) / (0.87192 - 0.04837)
-    return PANEL_LCD["x"] + (0.025 + t * (0.9205 - 0.025)) * PANEL_LCD["w"] + dx * SEG_FONT
 
 
 rrect = P.rrect
@@ -424,6 +423,34 @@ def display(lines, cursor, segments):
     end()
 
 
+def dot_x(column):
+    return MX0 + column * DOT_PX
+
+
+def dot_y(row):
+    return MY0 + row * DOT_PY
+
+
+def cut_out(name, shape, x0, x1, y0, y1):
+    """The path `shape` in ink, the name's letters cut out of it: the glass shows through."""
+    b = shape.split(",")[0][1:]
+    emit(f'<mask id="cut-{name}" maskUnits="userSpaceOnUse" x="{float(b) - 20:.1f}" y="{y0 - 20:.1f}" width="140" height="80">'
+         f'<path d="{shape}" fill="#fff"/>')
+    B.ink_text(x0, x1, y0, y1, name, "#000")
+    emit(f'</mask><path d="{shape}" fill="{LCD_INK}" mask="url(#cut-{name})"/>')
+
+
+def japanese_sign(ch, x0, x1, y0, y1):
+    if ch == "-":
+        emit(f'<rect x="{x0:.2f}" y="{y0:.2f}" width="{x1 - x0:.2f}" height="{y1 - y0:.2f}" fill="{LCD_INK}"/>')
+    elif ch == "→":
+        y, t, head = (y0 + y1) / 2, 1.9, 9.5
+        emit(f'<path d="M{x0:.2f},{y - t:.2f}H{x1 - head:.2f}V{y0:.2f}L{x1:.2f},{y:.2f}L{x1 - head:.2f},{y1:.2f}'
+             f'V{y + t:.2f}H{x0:.2f}z" fill="{LCD_INK}"/>')
+    else:
+        B.ink_text(x0, x1, y0, y1, ch, LCD_INK, 400, ("PCGothicJP", FONT_JP), 1.2)
+
+
 def dots(lines, cursor, segments):
     emit('<g id="lcd-dots">')
     on, ghost = [], []
@@ -447,18 +474,24 @@ def dots(lines, cursor, segments):
     emit("</g>")
 
     emit('<g id="lcd-segments">')
-    for name, (txt, inverted) in SEGS.items():
-        x = seg_x(name)
-        w = len(txt) * SEG_FONT * 0.52
-        op = 0.92 if name in segments else 0.0
-        SEG_BOX[name] = dict(x=round(x, 1), y=round(SEG_Y, 1), w=round(w, 1), h=round(SEG_FONT, 1))
-        emit(f'<g id="seg-{name}" class="segment" opacity="{op}">')
-        fill = LCD_INK
-        if inverted:  # panel colour in an ink box (S, BATT)
-            emit(f'<rect x="{x - 4:.1f}" y="{SEG_Y - 1:.1f}" width="{w + 8:.1f}" height="{SEG_FONT + 2:.1f}" fill="{LCD_INK}"/>')
-            fill = P.LCD_BG[1]
-        emit(f'<text x="{x:.1f}" y="{SEG_Y + SEG_FONT * 0.82:.1f}" font-family="{FONT_COND}" font-size="{SEG_FONT:.1f}" '
-             f'font-weight="700" fill="{fill}" textLength="{w:.1f}" lengthAdjust="spacingAndGlyphs">{txt}</text>')
+    y0, y1 = (dot_y(v) for v in SEG_INK)
+    for name, (c0, c1) in SEGS.items():
+        x0, x1 = dot_x(c0), dot_x(c1)
+        SEG_BOX[name] = dict(x=round(x0, 1), y=round(y0, 1), w=round(x1 - x0, 1), h=round(y1 - y0, 1))
+        emit(f'<g id="seg-{name}" class="segment" opacity="{P.SEG_OPACITY if name in segments else 0.0}">')
+        if name in JP:
+            for ch, a, b, top, bottom in JP[name]:
+                japanese_sign(ch, dot_x(a), dot_x(b), dot_y(top), dot_y(bottom))
+        elif name == "S":
+            cut_out(name, f"M{x0:.2f},{y0:.2f}H{x1:.2f}V{y1:.2f}H{x0:.2f}z", dot_x(22.38), dot_x(23.74), y0 + 1.6, y1 - 1.6)
+        elif name == "BATT":   # a battery, its terminal at the left
+            body, ty0, ty1 = dot_x(150.40), dot_y(-5.45), dot_y(-4.35)
+            cut_out(name, f"M{body:.2f},{y0:.2f}H{x1:.2f}V{y1:.2f}H{body:.2f}V{ty1:.2f}H{x0:.2f}V{ty0:.2f}H{body:.2f}z",
+                    dot_x(150.80), dot_x(156.85), y0 + 3.6, y1 - 3.4)
+        elif set(name) == {"I"}:
+            P.roman(x0, x1, y0, y1, len(name))
+        else:
+            P.word(x0, x1, y0, y1, name)
         emit("</g>")
     emit("</g>")
 
@@ -471,6 +504,7 @@ def main():
     ap.add_argument("--cursor", default="none", help="line,column of the cursor, e.g. 3,13 (default: none)")
     ap.add_argument("--segments", default="", help="lit indicators, e.g. DE,G,RUN,BATT, or all")
     realname.option(ap)
+    ap.add_argument("--segments-art", action="store_true", help="the indicators' art in place of the faceplate")
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
     ap.add_argument("--no-png", action="store_true", help="write the SVG and layout only")
     ap.add_argument("-o", "--out", required=True, help="SVG path (PNG and layout JSON next to it)")
@@ -480,7 +514,7 @@ def main():
     out = a.out
     lines = a.text or []
     cursor = None if a.cursor == "none" else tuple(int(v) for v in a.cursor.split(","))
-    segments = B.lit_indicators(ap, a.segments, SEGS)
+    segments = B.lit_indicators(ap, "all" if a.segments_art else a.segments, SEGS)
     B.out.clear()
     emit(B.svg_open(W, H))
     P.defs()
@@ -490,8 +524,10 @@ def main():
     keys()
     emit("</svg>")
     svg = "\n".join(B.out)
+    if a.segments_art:
+        svg = B.group_art("lcd-segments", PANEL_LCD, P.SEGMENTS_ART_SCALE, ["PCHeros", "PCGothicJP"])
     lcd = dict(PANEL_LCD, cols=COLS, rows=ROWS, matrix_x0=round(MX0, 2), matrix_y0=round(MY0, 2),
-               dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot=round(DOT, 4))
+               dot_pitch_x=round(DOT_PX, 4), dot_pitch_y=round(DOT_PY, 4), dot_w=DOT, dot_h=DOT)
     B.finish(out, svg, {"size": [W, H], "keys": B.keymap(svg), "lcd": lcd, "segments": SEG_BOX},
              a.keep_svg, a.no_png)
 

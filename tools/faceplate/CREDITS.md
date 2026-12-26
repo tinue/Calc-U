@@ -34,7 +34,7 @@ Manuals without an address are Sharp's own, from the maintainer's collection of 
 | `build_svg_1500.py` | PC-1500, 1500A | own: 600 dpi flatbed scans of both |
 | | PC-1500J, 1501 | PF; [auction photo of a boxed PC-1501](https://auctions.yahoo.co.jp/jp/auction/x1237338312) |
 | | PC-1500D | JB `PC-1500D`; [Wikipedia](https://en.wikipedia.org/wiki/Sharp_PC-1500) on the model |
-| `build_svg_1600.py` | PC-1600 | own: 600 dpi flatbed scan |
+| `build_svg_1600.py` | PC-1600 | own: 600 dpi flatbed scan; nine photos of the display with every indicator lit |
 | | PC-1600K | PF `pc-1600k`; two photos from www.casio880.com (`806-PC-1600K-1.jpg`, `846-PC-1600K-1.jpg`) |
 | `build_svg_1211.py` | PC-1210, 1211, 1212 | PF; [PC-1211 manual](https://albillo.hpcalc.org/publications/SHARP%20Book%20-%20PC-1211%20Instruction%20Manual.pdf) p. 12 (AL); [photo](https://www.thimet.de/CalcCollection/Calculators/Sharp-PC-1211/Contents.htm) (TH) |
 | `build_svg_5100.py` | EL-5100, 5100S, 5101, 5102 | PF; [EL-5100 manual](http://striegels.com/alan/sharp/Sharp%20EL-5100%20Instruction%20Manual.pdf) p. 71; WC [EL-5100](https://commons.wikimedia.org/wiki/File:Sharp_EL-5100_calculadora_cient%C3%ADfica_Museo_Pedag%C3%B3gico_Colombiano.jpg), MuseoPedagogicoUPN, CC BY-SA 4.0 |
