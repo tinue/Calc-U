@@ -589,7 +589,7 @@ def main():
     defs()
     body_and_prints()
     printed_text()
-    display(a.text.upper(), a.cursor, segments)
+    display(a.text, a.cursor, segments)
     keys()
     emit("</svg>")
     svg = "\n".join(B.out)
