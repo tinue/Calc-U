@@ -68,7 +68,7 @@ PANEL = "#241b13"           # the switch's panel
 SHIFT_INK = "#a25d4b"       # the shift symbols, CA, HELP, P<->NP
 PRINT = "#1c1c1c"
 WHITE = "#f1f1ef"
-LCD = ("#c5c981", "#bbbf76", "#adb16b")
+LCD = ("#b9c2b4", "#b0b8ab", "#a3ab9e")   # against the plate, on photos in overcast daylight
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
 CAPS = {
     #           face       face-top   skirt      label

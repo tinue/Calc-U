@@ -61,6 +61,10 @@ Other companies' logos (the university co-operative's, the insurance company's, 
 
 Common to all: indicators that are not lit on a scan are placed by a manual's figure or a sister machine with the same glass; colours are
 drawn between scans, which are dark, and photos. No picture of a machine is in this repository; the sources are linked.
+The glass is measured in overcast daylight, against the plate, on the PC-1261, 1401, 1403H and 1600; their sisters with the same
+glass follow them. The PC-1100, 1280, 1350, 1360, 1365, 1404G to 1417G, 1425, 1440 to 1475 and 2500 and the PC-E200/G800 families
+have an estimated grey-green between those: their pictures, found online or sent, look yellower than the measured machines did in
+ours. To check: a photo of the lit display in overcast daylight, with some of the plate.
 "Left out" everywhere: the maker's name, "POCKET COMPUTER PC-..." (but see 6 above) and other companies' logos.
 
 ## PC-121x body: `build_svg_1211.py`

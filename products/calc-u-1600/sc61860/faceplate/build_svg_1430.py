@@ -60,23 +60,23 @@ MODELS = {"1430": dict(
     name="Calc-U-1430", name_y=117, plate="#d3d4d1", tint="#bfb8ae", panel="#93938a", panel_x=(244, 1577), shift_tint=False,
     print="#9a4a38", panel_print="#8a4334", panel_ink="#2a2a2a", stat=("#a8503a", "#f4f0ec"), stat_box=(2383, 313, 2479, 349),
     stat_cap=17, bezel=("#4a3a14", "#3d2f0d", "#33270a"), rule=None, slogan=(1459, 472, WHITE), mask=("#66706f", "#78827f"),
-    lcd=("#bfc39b", "#b2b78e", "#a5a983"), keys="metal", big="brown", clear="red")}
+    lcd=("#afc0b1", "#a4b4a6", "#97a699"), keys="metal", big="brown", clear="red")}
 MODELS["el5400"] = dict(MODELS["1430"], name="Calc-U-5400", plate="#cbccc8", tint="#b2aa9e", panel="#86867c",
                       bezel=("#41351f", "#352a17", "#2b2212"))
 MODELS["1431"] = dict(MODELS["1430"], name="Calc-U-1431", plate="#cccecc", tint="#acb1b1", panel="#8b9090",
                       bezel=("#484745", "#3e3d3b", "#343331"), mask=("#4c4f4b", "#5c605b"), big="black")
 MODELS["1405g"] = dict(MODELS["1430"], name="Calc-U-1405G", plate="#afb8b5", tint="#9ca7a3", panel="#959b98",
                        print="#94493c", panel_print="#84463a", bezel=("#4e4e49", "#444440", "#3a3a36"),
-                       slogan=(1459, 472, "#c9c9c4"), mask=("#5c605a", "#70756d"), lcd=("#c3c199", "#b7b58c", "#a9a781"),
+                       slogan=(1459, 472, "#c9c9c4"), mask=("#5c605a", "#70756d"), lcd=("#aabba6", "#9faf9c", "#93a190"),
                        big="black")
 MODELS["1415g"] = dict(MODELS["1405g"], name="Calc-U-1415G", plate="#b5bfbb", tint="#a2ada9", panel="#9aa29d",
                        bezel=("#524e4b", "#494543", "#3e3b39"),
-                       mask=("#5f665f", "#727a71"), lcd=("#c0c499", "#b3b88c", "#a6aa80"))
+                       mask=("#5f665f", "#727a71"), lcd=("#adbea9", "#a2b29e", "#96a492"))
 MODELS["1404g"] = dict(
     MODELS["1430"], name="Calc-U-1404G", name_y=100, plate="#c0c8c6", tint="#a7b3b4", panel="#343537", panel_x=(256, 1570),
     shift_tint=True, print="#a86c34", panel_print="#e6a828", panel_ink=WHITE, stat=("#e6ad34", "#54441c"),
     stat_box=(2336, 309, 2496, 337), stat_cap=13, bezel=("#3d3d3f", "#343436", "#2c2b2d"), rule="#c9cecd",
-    slogan=(2076, 164, WHITE), mask=("#6c7064", "#7f8377"), lcd=("#cfd0a4", "#c4c598", "#b7b88b"), keys="light", big="black",
+    slogan=(2076, 164, WHITE), mask=("#6c7064", "#7f8377"), lcd=("#b8cab3", "#aebfaa", "#a2b29f"), keys="light", big="black",
     clear="deepred")
 
 # ---------------------------------------------------------------- the glass and its window

@@ -116,7 +116,7 @@ def glass(m):
             marks[n] = Mark((x0, a, x1, b), kind, text, weight=700 if kind == "inverted" else 400)
     more = dict(matrix=(144, 32), cell_pitch=(6, 8)) if m.get("matrix") else dict(cell_pitch=(CELL_X, CELL_Y))
     return kit.Glass(GLASS[m["body"]], (X0, Y0), (PX, PY), (0.92 * PX, 0.92 * PY), 24, 4, marks=marks,
-                     colours=("#a8bb93", "#9db38c", "#90a681"), radius=8, **more)
+                     colours=("#a1b59f", "#9aad98", "#8fa08d"), radius=8, **more)
 
 
 # ---------------------------------------------------------------- labels with arrows and roots in them

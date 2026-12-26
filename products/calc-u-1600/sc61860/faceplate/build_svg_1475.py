@@ -72,7 +72,7 @@ BAR = "#8a4a30"             # the brown bars behind RSV, MATRIX and STAT
 BLUE = "#3a72dc"            # x->M, RM, M+
 PRINT = "#1e1e1e"
 WHITE = "#f1f1ef"
-LCD = ("#bfc79c", "#b3bc90", "#a6af85")
+LCD = ("#afc1ab", "#a6b6a2", "#9aa997")
 LCD_GRAD_OFFSETS = (0, 0.55, 1)
 CAPS = {
     #           face       face-top   skirt      label

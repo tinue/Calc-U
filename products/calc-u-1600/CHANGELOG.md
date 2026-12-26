@@ -5,6 +5,7 @@
 - **CE-157 for the PC-1500, PC-1500A, PC-1500D and PC-1501:** Sharp's kana module, 4 KB RAM and katakana on the display and the CE-150 (`PRINT CHR$ 177`). Its ROM was dumped by PockEmul.
 - **Display, PC-1500 models:** the indicators have the shapes and places of the real display: カナ (was JPN), SMALL, PRO, I, II and III, a fainter battery dot; the dots have the real size and the free margins around them.
 - **Display, PC-1600:** the indicators have the shapes and places of the real display, I, II and III each its own; square dots, the real free margins around them and a lighter, greener glass.
+- **Display, PC-1261, PC-1350 to PC-1475:** the glass is grey-green as in daylight, no longer yellow; measured on the PC-1261, PC-1401 and PC-1403H.
 
 ## [1.2.1] - 2026-12-26
 - **Assembly sources, SC61860 models:** `SC61860.inc` is built in (cuasm 1.5.0), one include for every one of them; the start program of Calc-U-SDK 1.4.0 uses it. **Breaking for sources:** some ROM names in the includes of the PC-1401, PC-1421, PC-1261, PC-1360 and PC-1475 changed (`INP_KEY` is `WAIT_KEY_DISP`; the others are in [its changelog](https://github.com/tinue/Calc-U-Asm/blob/main/CHANGELOG.md)).
