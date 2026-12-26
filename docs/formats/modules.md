@@ -89,12 +89,12 @@ four independent dimensions; none can be inferred from another:
 
 | Key | Required | Value |
 |---|---|---|
-| `format` | no | `memory-module`. Every writer writes it; a reader refuses another value and reads a file without it (the CE-502B's definition, fetched unchanged from PC-1500-ROM, has none) |
+| `format` | no | `memory-module`. Every writer writes it; a reader refuses another value and reads a file without it (the definitions of the CE-502B and the CE-157, fetched unchanged from PC-1500-ROM, have none) |
 | `format-version` | yes | `1` |
 | `module-name` | yes | The name tag (`CE-155`, `CE-1600M`), shown in the module picker; what `slot-N: { name: … }` resolves against. Unique within a folder of modules |
 | `description` | no | One line (`"8 KB static RAM"`), the picker's tooltip. A saved instance keeps its template's |
 | `insert-notice` | no | One line, shown when a battery-backed template is plugged in by the user ([media.md, Templates and instances](media.md#templates-and-instances)): the superRAM r4 names the setup program it needs. A saved instance keeps the line and shows nothing |
-| `compatible-hosts` | yes | A non-empty list from `PC-1500`, `PC-1500A`, `PC-1600-Slot-1`, `PC-1600-Slot-2`. The loader's only compatibility check |
+| `compatible-hosts` | yes | A non-empty list from `PC-1500`, `PC-1500A`, `PC-1600-Slot-1`, `PC-1600-Slot-2`. The loader's only compatibility check. A Japanese model counts as its export model: the PC-1500D as the PC-1500, the PC-1501 as the PC-1500A |
 | `definition-terminology` | yes | One of the same four. The vocabulary every `chip-select` and `signal` name in the file is resolved against. Must be in `compatible-hosts` |
 | `regions` | yes | A list of one or more regions (§1.3) |
 | `battery` | no | `true` for battery-backed hardware. A battery-backed template offers Name & Save, which makes it a medium. A file without it (a ROM module, which keeps its bytes anyway) is plugged as the module it defines and never written |
@@ -294,7 +294,7 @@ The model expresses these modules:
 |---|---|---|---|---|
 | CE-151 | S1 OR S2 | Regular | Unbanked | PC-1500, PC-1500A, PC-1600 Slot 1 |
 | CE-155 | (Y0 AND A11–A13 = 111) OR S1 OR S2 OR S3 | Regular | Unbanked | PC-1500, PC-1500A, PC-1600 Slot 1 |
-| CE-157 | RAM as CE-151/155; ROM probably a Y2 sub-range, PV-selected | Regular; ROM | ROM unconfirmed | PC-1500, PC-1500A |
+| CE-157 | RAM: S1 OR S2, as CE-151; ROM: Y2 AND A12–A13 = 00 AND NOT PV | Regular; ROM (two regions) | Unbanked | PC-1500, PC-1500A |
 | CE-159 | as CE-155 | Regular, write-protect switch | Unbanked | PC-1500, PC-1500A |
 | CE-160 | as CE-159 | ROM | Unbanked | PC-1500, PC-1500A |
 | CE-161 | Y0, 16 KB | Regular, write-protect switch, battery | Unbanked | all four |
@@ -308,8 +308,8 @@ The model expresses these modules:
 | CE-1620M | as CE-1600M | ROM | Unbanked | PC-1600 Slot 1, Slot 2 |
 | CE-502B | Y0 | ROM: a program module (header at &0000, BASIC from &00C5) | Unbanked | PC-1500, PC-1500A |
 
-CE-157's ROM half and CE-160's exact layout are not known; the model
-can express them once they are. No known module needs a line-based
+CE-160's exact layout is not known; the model can express it once it
+is. No known module needs a line-based
 latch.
 
 ---

@@ -1,10 +1,10 @@
-# Startup preset for the PC-1500 and PC-1500A -- set under Settings > Models
+# Startup preset for the PC-1500 family -- set under Settings > Models
 # on a fresh install, applied whenever one of them is selected: CE-150
 # plotter + an unnamed CE-163F in the expansion slot.
 
 format-version: 2
 preset-name: CE-150 + CE-163F
-description: PC-1500 or PC-1500A with the CE-150 plotter and a CE-163F
+description: PC-1500 family with the CE-150 plotter and a CE-163F
 family: PC-1500
 
 printer: CE-150

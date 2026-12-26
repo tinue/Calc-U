@@ -70,9 +70,11 @@ The faceplate art of the SC61860 models
 contain no font files.
 
 The same applies to ROM content bundled inside memory-module definitions
-fetched into `roms/` with the dumps — currently `CE-502B.module.yaml`
+fetched into `roms/` with the dumps — `CE-502B.module.yaml`
 (from tinue/PC-1500-ROM, `modules/`), Sharp's CE-502B Statistics module,
-from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules).
+from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules),
+and `CE-157.module.yaml` (same place), Sharp's CE-157 kana module,
+dumped by PockEmul (https://pockemul.com) and used with permission.
 
 `examples/pc1600/dwx/S3/dwx.bin` is the PC-1600 DiskWorks v3 program by
 KiKiSoft (1993-2026) -- see
@@ -95,6 +97,9 @@ ROM and the CE-502B module, and wrote the annotated
 (for TASM). Its routine names are used throughout the PC-1500 docs, among
 them [09-keyword-modules.md](help/09-keyword-modules.md).
 `roms/README.md` lists which dumps come from him.
+
+**[PockEmul](https://pockemul.com)** dumped the ROM of the CE-157 kana module and
+allowed its use here. The ROM's code is Sharp's.
 
 **Paul Chambre**'s analysis of how a PC-1500 ROM module adds BASIC keywords
 was the starting point for [09-keyword-modules.md](help/09-keyword-modules.md)

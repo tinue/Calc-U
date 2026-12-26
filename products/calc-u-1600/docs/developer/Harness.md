@@ -29,7 +29,7 @@ The run finds, in the source tree:
 | Files | Where |
 |---|---|
 | ROMs | `roms/` (else the folder `CALCU1600_ROMS_DIR` names), through the product's ROM lookup (`lookUpRoms`, `app/Families`) |
-| Module definitions (`*.module.yaml`) and RAM cards (`*.ramcard.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` |
+| Module definitions (`*.module.yaml`) and RAM cards (`*.ramcard.yaml`) | `frontends/qt6/resources/cards/`, and the ROM set's `CE-502B.module.yaml` and `CE-157.module.yaml` |
 | Host drive ROM | `firmware/pc1600-hostdrive/` |
 | Bundled presets | `examples/` (`examples/bundle.yaml`; `examples:<path>`) |
 
@@ -45,7 +45,7 @@ Those of the PC-1500, PC-1500A and PC-1600, but where a row says otherwise.
 | Command | Calc-U-1600's values |
 |---|---|
 | `model <m>` | a model of `models.json`, as `PC-1600` |
-| `variant <v>` | PC-1500: `A01`, `A03`, `A04` (default `A04`); PC-1500A: `A04`; PC-1600: `New`, `Old` (default `New`); PC-1360: `5`, `2` (default `5`); PC-1350 and PC-1350J: `1`, `0` (default `1`) |
+| `variant <v>` | PC-1500: `A01`, `A03`, `A04` (default `A04`); PC-1500A, PC-1500D, PC-1501: `A04`; PC-1600: `New`, `Old` (default `New`); PC-1360: `5`, `2` (default `5`); PC-1350 and PC-1350J: `1`, `0` (default `1`) |
 | `attach <place> <peripheral>[:<variant>]` | places `slot-1` (`slot-2` on the PC-1600), `printer` (`CE-150`, `CE-1600P`), `interface` (`CE-158`), `host-drive` (PC-1600: `host-drive`), `bus-rom` (`bus-rom`, several in plug order); a module by its name (`CE-1600M`, …); `CE-1600P:new`, `CE-1600P:old` |
 | `key <key ID> …`, `key-down`, `key-up` | the key IDs, any case; `break` for `on` |
 | `type <text>` | the text and ENTER; replies when ENTER is up |
@@ -55,7 +55,7 @@ Those of the PC-1500, PC-1500A and PC-1600, but where a row says otherwise.
 | `audio <file.wav>` | the piezo's sound into a WAV |
 | `expect`, `not-expect` | text in one line of `display-text`, or `/regex/` |
 | `screenshot <name>` | Copy Screen's picture, into `--output-folder`; refused on the SC61860 models (`There is no picture of the display.`) |
-| debug targets | PC-1500, PC-1500A: `LH5801`; PC-1600: `SC7852`, `LH5803` |
+| debug targets | PC-1500, PC-1500A, PC-1500D, PC-1501: `LH5801`; PC-1600: `SC7852`, `LH5803` |
 | `watch … log`, `watch-log` | a line per hit without cycle (`-`), the SC7852's with the bank of its instruction (`3a`, `0x00`, `0x02/0x05`), the LH5803's without (`-`), the value, and only the first watched access of an instruction (`docs/formats/watch-log.md` §3) |
 | `coverage`, `profile report` | each target's code space; the SC7852's cells by the page's bank of port 31H, page B's bank 3 as `3a` and `3b`, page C's banks 2 and 3 with Slot 2's vertical bank (port 28H): `SC7852 memory 3b 0x4000 …`, `SC7852 0x8000 bank=0x02 vbank=0x05 …`; the LH5803's without bank; no target offers `access-marks`, so `coverage on marks` is refused (`docs/formats/coverage.md` §3) |
 | `peek`, `poke` spaces | `LH5801`, `LH5803`: `me0`, `me1`, `me1-written`, `bank=` PU × 2 + PV; `SC7852`: `memory`, `io`, `io-written`; `peek … file=<file>` writes the bytes to a file. A `poke` on `me1` is the CPU's store to ME1, on `io` the SC7852's `OUT`, with their effects (`poke SC7852 io 0x58 0x3E` switches IC2's display off); `me1-written` and `io-written` keep it and take no poke. A `peek` on `io` reads the bank ports `&28`, `&31`, `&3C` only; on `me1` a register whose read has an effect is `unreadable` |

@@ -134,6 +134,7 @@ TEST(picker_lists_what_fits_the_slot_in_order) {
     CHECK(!has(labels(f, "slot-2", G::Module), "CE-151"));   // slot 1 only
     const std::vector<std::string> slot1Modules = labels(f, "slot-1", G::Module);
     CHECK(has(slot1Modules, "CE-151") && has(slot1Modules, "CE-155"));
+    CHECK(!has(slot1Modules, "CE-157"));   // PC-1500 and PC-1500A only
     CHECK(!has(labels(f, "slot-1", G::BundledTemplate), "superRAM r4"));
     // Each label once (a module of the catalogue is its bundled template).
     for (const std::string& l : bundled) CHECK(std::count(bundled.begin(), bundled.end(), l) == 1);

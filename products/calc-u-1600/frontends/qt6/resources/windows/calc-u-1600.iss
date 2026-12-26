@@ -14,6 +14,8 @@
 ; generated: models (tools/gen_models.py)
 Root: HKA; Subkey: "Software\Classes\.pc1500"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1500a"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1500d"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pc1501"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1600"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1403h"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pc1403"; ValueType: string; ValueData: "{#AppProgId}"; Flags: uninsdeletevalue

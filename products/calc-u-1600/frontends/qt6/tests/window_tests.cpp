@@ -519,7 +519,7 @@ TEST(settings_change_and_reset) {
     CHECK(!reset->isVisible());
     CHECK(d->focusWidget() == volume);
     auto* model = d->findChild<QComboBox*>("setting-startup-model");
-    CHECK(model && model->findData(QStringLiteral("PC-1500")) >= 0 && model->findText(QStringLiteral("PC-1500 / 1500A")) >= 0);
+    CHECK(model && model->findData(QStringLiteral("PC-1500")) >= 0 && model->findText(QStringLiteral("PC-1500 / 1500A / 1500D / 1501")) >= 0);
     model->activated(model->findData(QStringLiteral("PC-1600")));
     f.run(50);
     CHECK(AppSettings::startupModelPreference() == QStringLiteral("PC-1600"));

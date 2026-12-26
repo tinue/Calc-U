@@ -75,6 +75,9 @@ const std::vector<Row> kAc12 = {
 // into PC-1500-ROM (roms/README.md).
 constexpr const char* kCe502bFile = "CE-502B.module.yaml";
 constexpr const char* kCe502bMd5 = "7c7af4b7adab69b5e75297bc1c3d7279";
+// The CE-157's, from the same place.
+constexpr const char* kCe157File = "CE-157.module.yaml";
+constexpr const char* kCe157Md5 = "fa41cd4ed65f9cfae66e816abdf6cd55";
 
 using calcu::testing::readText;
 
@@ -154,10 +157,10 @@ struct Session {
 
 // ---- The full set and SharpRomReader ----
 
-TEST(full_set_is_the_21_files_and_ce502b) {
+TEST(full_set_is_the_21_files_and_the_modules) {
     const auto& files = sharp::fullRomSet().files;
     CHECK(sharp::fullRomSet().catalogueErrors.empty());
-    CHECK_EQ(files.size(), kAc12.size() + 1);
+    CHECK_EQ(files.size(), kAc12.size() + 2);
     for (const Row& r : kAc12) {
         const auto it = std::find_if(files.begin(), files.end(), [&](const auto& f) { return f.entry.fileName == r.file; });
         CHECK(it != files.end());
@@ -174,6 +177,13 @@ TEST(full_set_is_the_21_files_and_ce502b) {
         CHECK_EQ(ce502b->entry.decodedAmount, std::uint64_t{16384});
         CHECK_EQ(ce502b->entry.md5, std::string(kCe502bMd5));
     }
+    const auto ce157 = std::find_if(files.begin(), files.end(), [](const auto& f) { return f.entry.fileName == kCe157File; });
+    CHECK(ce157 != files.end());
+    if (ce157 != files.end()) {
+        CHECK(ce157->entry.encoding == calcu::machine::RomEncoding::Text);
+        CHECK_EQ(ce157->entry.decodedAmount, std::uint64_t{4096});   // the ROM; the RAM carries no bytes
+        CHECK_EQ(ce157->entry.md5, std::string(kCe157Md5));
+    }
     // The host drive's own ROM is not in the full set: it is not looked up.
     CHECK(!sharp::isFullSetFile("PC1600-P1-B7-HOSTDRIVE.bin"));
 
@@ -181,6 +191,7 @@ TEST(full_set_is_the_21_files_and_ce502b) {
     // The fetched files are the ones of the table (fetch_roms.sh checked them).
     for (const Row& r : kAc12) CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(r.file)), std::string(r.md5));
     CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(kCe502bFile)), std::string(kCe502bMd5));
+    CHECK_EQ(calcu::formats::md5Hex(*testRomSet()->bytes(kCe157File)), std::string(kCe157Md5));
 }
 
 TEST(fetch_script_has_the_same_names_and_md5) {
@@ -199,6 +210,7 @@ TEST(fetch_script_has_the_same_names_and_md5) {
     std::vector<std::pair<std::string, std::string>> want;
     for (const Row& r : kAc12) want.emplace_back(r.file, r.md5);
     want.emplace_back(kCe502bFile, kCe502bMd5);
+    want.emplace_back(kCe157File, kCe157Md5);
     // All the SC61860 models', as their catalogue names them.
     const calcu::roms::FullSet sc61860 = calcu::roms::fullSet(c1403::harnessCatalogue());
     for (const auto& f : sc61860.files) want.emplace_back(f.entry.fileName, f.entry.md5);

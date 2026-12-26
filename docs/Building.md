@@ -80,9 +80,9 @@ and checks every file against its md5:
 - Calc-U-59: the TI-59/TI-58 and TI-58C calculator ROMs and the Solid
   State ROM modules (24 files).
 - Calc-U-1600: the dumps of the PC-1500, PC-1500A and PC-1600 and their
-  peripherals, the CE-502B's module definition (`CE-502B.module.yaml`,
-  which holds the module's ROM), and the dumps of the SC61860
-  models, one set per model group.
+  peripherals, the module definitions of the CE-502B and the CE-157
+  (`CE-502B.module.yaml`, `CE-157.module.yaml`, which hold the modules'
+  ROMs), and the dumps of the SC61860 models, one set per model group.
 
 The builds bundle the set with the apps (the Qt6 app's resources, the
 Web `dist/`). Skipping this step doesn't fail the build, but the built

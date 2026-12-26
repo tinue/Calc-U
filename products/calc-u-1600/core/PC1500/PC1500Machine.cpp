@@ -14,8 +14,11 @@ using namespace calcu::machine;
 
 namespace {
 
+// A Japanese version has its export model's hardware.
+bool isExport(const MachineDescriptor& d) { return d.regionalOf.value.empty(); }
+
 PC1500Variant modelOf(const MachineDescriptor& d) {
-    return d.model.value == sharp::kPC1500A ? PC1500Variant::PC1500A : PC1500Variant::PC1500;
+    return (isExport(d) ? d.model : d.regionalOf).value == sharp::kPC1500A ? PC1500Variant::PC1500A : PC1500Variant::PC1500;
 }
 
 const MachineDescriptor& descriptorOf(PC1500Variant model) {
@@ -90,7 +93,7 @@ struct PC1500Machine::Kinds {
 };
 
 PC1500Machine::PC1500Machine(const MachineDescriptor& d, const VariantId& v)
-    : SharpMachine(d, v), m_memory(modelOf(d)), m_cpu(m_memory), m_kinds(std::make_unique<Kinds>(*this)),
+    : SharpMachine(d, v), m_memory(modelOf(d), isExport(d)), m_cpu(m_memory), m_kinds(std::make_unique<Kinds>(*this)),
       m_debugging(sharp::makeSharpDebugging(*this)) {
     setCE158SerialLink(&m_ce158Port);
 }

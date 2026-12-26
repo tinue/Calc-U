@@ -328,6 +328,7 @@ bytes: |
 | `superRAMr4.module.yaml` | superRAM r4, 1 MB | The CE-1601M mechanism with a 5-bit (`D0`–`D4`) `OUT (28H)` latch and 32 × 32 KB vertical banks; blank; PC-1600 Slot 2 only. |
 | `ce1638.module.yaml` | CE-1638, 128 KB | A single-kind banked region — trigger-based, address-domain, 8 banks sampling `A0`-`A2`. |
 | `CE-502B.module.yaml` (comes with the ROMs) | CE-502B, 16 KB ROM | `content: rom` with one `addressed-hex` block covering the whole region: a Sharp program module (ROM header at &0000, BASIC program from &00C5) on Y0. |
+| `CE-157.module.yaml` (comes with the ROMs) | CE-157, 4 KB RAM and 4 KB ROM | Two regions of different kinds in one module: `content: regular` on `S1`/`S2`, `content: rom` on `Y2` with two `address-bits` and `signal-negated: PV`. |
 | `ce163f.module.yaml` | CE-163F, 256 KB | `content: by-bank:` (§4) splitting one 16-bank region into Regular (0-7) and Flash (8-15) content, and a `flash` `protocol:` block including `command-address-mask` for its real low-11-bit command decode quirk. |
 
 ---

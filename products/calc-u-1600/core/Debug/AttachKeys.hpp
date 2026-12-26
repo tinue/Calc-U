@@ -33,7 +33,7 @@ inline const Table kQualifierKeys{
     {"pv", Kind::Number, 1, {}, "pv="},
 };
 
-inline const std::vector<const char*> kModels{"PC-1500", "PC-1500A", "PC-1600"};
+inline const std::vector<const char*> kModels{"PC-1500", "PC-1500A", "PC-1500D", "PC-1501", "PC-1600"};
 
 inline const Table kBlockKeys = joined({{"model", Kind::Choice, 0, kModels}}, commonBlockKeys());
 inline const Table kProgramKeys = joined(commonProgramKeys(kCpus), kQualifierKeys);

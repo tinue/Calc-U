@@ -1,6 +1,8 @@
 #include "app/Families.hpp"
 
 #include <algorithm>
+#include <map>
+#include <string_view>
 #include <utility>
 
 #include "AttachKeys1403.hpp"
@@ -113,7 +115,12 @@ const calcu::shell::FaceplateLayout& faceplateLayout(const ModelId& model) {
 
 const char* faceplateArt(const ModelId& model) {
     if (const char* art = c1403::faceplateArt(model)) return art;
-    return model.value == sharp::kPC1500 ? "pc1500.webp" : model.value == sharp::kPC1600 ? "pc1600.webp" : "pc1500A.webp";
+    static const std::map<std::string_view, const char*> art{{sharp::kPC1500, "pc1500.webp"},
+                                                             {sharp::kPC1500D, "pc1500d.webp"},
+                                                             {sharp::kPC1501, "pc1501.webp"},
+                                                             {sharp::kPC1600, "pc1600.webp"}};
+    const auto it = art.find(model.value);
+    return it == art.end() ? "pc1500A.webp" : it->second;
 }
 
 const calcu::shell::DotMatrixLayout& lcdLayout(const ModelId& model) {

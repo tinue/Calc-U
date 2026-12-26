@@ -48,7 +48,7 @@
 // registers a stock PC-1500 actually needs are modeled — DDA/OPA (drives
 // the keyboard's column strobe; keyboard *rows* are read directly off the
 // CPU's IN0-IN7 pins via ITA, bypassing this chip entirely) and DDB/OPB
-// (PB3's "must read high" ROM dispatch gotcha, PB7's ON-key readback, PB2
+// (PB3, the marker of the export models, PB7's ON-key readback, PB2
 // the cassette input), and
 // the uPD1990AC real-time clock bit-banged via OPC/PC0-PC5 (see
 // Upd1990ac.hpp) — WAIT/BEEP's timing depends on its TP output, latched
@@ -62,7 +62,9 @@
 // and the ROM decode ME0 only, as a real PC-1500A shows (PEEK# reads 255).
 class PC1500Memory : public LH5801Bus {
 public:
-    explicit PC1500Memory(PC1500Variant variant = PC1500Variant::PC1500A);
+    // `exportModel` false: a Japanese model (PC-1500D, PC-1501), whose port B
+    // bit 3 is wired low.
+    explicit PC1500Memory(PC1500Variant variant = PC1500Variant::PC1500A, bool exportModel = true);
 
     PC1500Variant variant() const { return m_variant; }
 
@@ -251,6 +253,7 @@ private:
     static constexpr size_t   kRomSize = 0x4000; // 16384B
 
     PC1500Variant m_variant;
+    const bool m_exportModel;
     // Precomputed at construction (variant is fixed for the object's
     // lifetime -- see resolve()) so the hot read/write path doesn't
     // re-branch on m_variant every access.

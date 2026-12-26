@@ -8,7 +8,7 @@ every product. This page says what they mean on the models of Calc-U-1600.
 
 | Model | Processor | Memory | Display |
 |---|---|---|---|
-| PC-1500, PC-1500A | LH5801 | built in, and a module | 156 × 7 dots |
+| PC-1500, PC-1500A, PC-1500D, PC-1501 | LH5801 | built in, and a module | 156 × 7 dots |
 | PC-1600 | SC7852 (Z80) and LH5803 | built in, and two modules | 156 × 32 dots |
 
 A model whose ROM files are missing or damaged can't be chosen; the others
@@ -45,7 +45,7 @@ port** takes the CE-140F floppy drive and a folder as a drive. A model that
 | Model | Variants | In the Machine menu |
 |---|---|---|
 | PC-1500 | ROM A01, A03 or A04 (the default) | **ROM Revision** |
-| PC-1500A | one ROM, no choice | — |
+| PC-1500A, PC-1500D, PC-1501 | one ROM (A04), no choice | — |
 | PC-1600 | ROM New (the default) or Old | **ROM Version** |
 | SC61860 models | [by their number](#the-sc61860-models); most have one ROM and no choice | **ROM Version** |
 

@@ -12,8 +12,8 @@ The file name ends with the model:
 <!-- generated: models (tools/gen_models.py) -->
 
 `.pc1261`, `.pc1350`, `.pc1350j`, `.pc1360`, `.pc1401`, `.pc1402`, `.pc1403`,
-`.pc1403h`, `.pc1421`, `.pc1460`, `.pc1475`, `.pc1500`, `.pc1500a` and
-`.pc1600`.
+`.pc1403h`, `.pc1421`, `.pc1460`, `.pc1475`, `.pc1500`, `.pc1500a`, `.pc1500d`,
+`.pc1501` and `.pc1600`.
 
 <!-- end generated -->
 
@@ -57,7 +57,7 @@ slot-1: { name: CE-1600M }    # a bundled or saved module, by name
 - **By name or by file:** `slot-1: { name: … }` names a module,
   `slot-1: { file: … }` a `.module.yaml` file. Paths are relative to the
   preset; `~/` is your home folder.
-- **PC-1500 and PC-1500A:** there is only `slot-1:`.
+- **PC-1500, PC-1500A, PC-1500D and PC-1501:** there is only `slot-1:`.
 - **CE-158:** `interface: CE-158` (not together with the CE-1600P).
 - **A folder as a drive (PC-1600):** `host-drive: { folder: … }`
   ([The host drive](09-host-drive.md)).

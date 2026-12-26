@@ -43,7 +43,7 @@ bool hasComponent(const MachineDescriptor& d, const char* id, Depth depth) {
 
 TEST(models_variants_rates) {
     const Catalogue& c = sharp::sharpCatalogue();
-    CHECK_EQ(c.models().size(), std::size_t{3});
+    CHECK_EQ(c.models().size(), std::size_t{5});
     const MachineDescriptor& p15 = model("PC-1500");
     CHECK(variantIds(p15.variants) == (std::vector<std::string>{"A01", "A03", "A04"}));
     CHECK(p15.defaultVariant && p15.defaultVariant->value == "A04");
@@ -52,6 +52,15 @@ TEST(models_variants_rates) {
     CHECK(variantIds(p15a.variants) == (std::vector<std::string>{"A04"}));
     CHECK(p15a.defaultVariant && p15a.defaultVariant->value == "A04");
     CHECK_EQ(p15a.tickRate, TickRate{1'300'000});
+    // The Japanese versions, in the PC-1500's group, never its default.
+    for (const auto& [id, of] : {std::pair{"PC-1500D", "PC-1500"}, {"PC-1501", "PC-1500A"}}) {
+        const MachineDescriptor& d = model(id);
+        CHECK_EQ(d.regionalOf.value, std::string(of));
+        CHECK(d.group == p15.group);
+        CHECK(variantIds(d.variants) == (std::vector<std::string>{"A04"}));
+        CHECK(d.defaultVariant && d.defaultVariant->value == "A04");
+    }
+    CHECK_EQ(c.groups().front().byDefault.value, std::string("PC-1500A"));
     const MachineDescriptor& p16 = model("PC-1600");
     CHECK(variantIds(p16.variants) == (std::vector<std::string>{"New", "Old"}));
     CHECK(p16.defaultVariant && p16.defaultVariant->value == "New");
@@ -60,7 +69,7 @@ TEST(models_variants_rates) {
 }
 
 TEST(dot_matrix_indicators_sound) {
-    for (const char* id : {"PC-1500", "PC-1500A", "PC-1600"}) {
+    for (const char* id : {"PC-1500", "PC-1500A", "PC-1500D", "PC-1501", "PC-1600"}) {
         const MachineDescriptor& d = model(id);
         const bool p16 = std::string(id) == "PC-1600";
         const auto* g = std::get_if<DotMatrixGeometry>(&d.display.geometry);
@@ -74,7 +83,7 @@ TEST(dot_matrix_indicators_sound) {
 }
 
 TEST(connectors_pinouts_places_debug_targets) {
-    for (const char* id : {"PC-1500", "PC-1500A"}) {
+    for (const char* id : {"PC-1500", "PC-1500A", "PC-1500D", "PC-1501"}) {
         const MachineDescriptor& d = model(id);
         const PinOutDescriptor* slot = pinOutOf(d, "slot-1");
         CHECK(slot && slot->takes == Takes::One && slot->level == PinOutLevel::ContactLevel);
@@ -115,7 +124,7 @@ TEST(connectors_pinouts_places_debug_targets) {
 }
 
 TEST(module_slots_and_components) {
-    for (const char* id : {"PC-1500", "PC-1500A", "PC-1600"}) {
+    for (const char* id : {"PC-1500", "PC-1500A", "PC-1500D", "PC-1501", "PC-1600"}) {
         const MachineDescriptor& d = model(id);
         // Each module slot takes battery-backed modules, a kind of medium
         // held by a module slot: the module is a
@@ -183,8 +192,8 @@ TEST(peripheral_descriptors) {
     for (const char* m : {"CE-151", "CE-155", "CE-161", "CE-1638", "CE-163F", "CE-1600M", "CE-1601M", "256K custom", "superRAM r4"})
         CHECK(p(m) != nullptr);
     const bool ce502b = testRomSet() != nullptr;   // from the ROM set
-    if (ce502b) CHECK(p("CE-502B") != nullptr);
-    CHECK_EQ(c.peripherals().size(), std::size_t(ce502b ? 15 : 14));   // 4, the bus ROM + the ten modules
+    if (ce502b) CHECK(p("CE-502B") != nullptr && p("CE-157") != nullptr);
+    CHECK_EQ(c.peripherals().size(), std::size_t(ce502b ? 16 : 14));   // 4, the bus ROM + the eleven modules
 
     const PeripheralDescriptor* ce150 = p("CE-150");
     CHECK(ce150 && ce150->roms.at(0).fileName == "CE-150.ROM");
@@ -221,11 +230,12 @@ TEST(peripheral_descriptors) {
 }
 
 TEST(module_fit_table) {
-    SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/ (the CE-502B is fetched)");
+    SKIP_UNLESS(testRomSet() != nullptr, "no ROM set in roms/ (the CE-502B and the CE-157 are fetched)");
     const Catalogue c = catalogueWithModules();
     struct Row { const char* module; bool p15, s1, s2; };
     const Row rows[] = {{"CE-151", true, true, false},   {"CE-155", true, true, false},  {"CE-161", true, true, true},
                         {"CE-1638", true, true, true},   {"CE-163F", true, true, true},  {"CE-502B", true, false, false},
+                        {"CE-157", true, false, false},
                         {"CE-1600M", false, true, true}, {"CE-1601M", false, false, true}, {"256K custom", false, false, true}, {"superRAM r4", false, false, true}};
     auto fits = [&](const char* model, const char* place, const char* module) {
         const auto info = c.place(ModelId{model}, PlaceName{place});
@@ -264,6 +274,8 @@ TEST(machines_conform) {
     plugs.push_back({"PC-1500", {moduleRequest("CE-163F", "slot-1")}});
     plugs.push_back({"PC-1500", {moduleRequest("CE-1638", "slot-1")}});
     if (c.peripheral(PeripheralId{"CE-502B"})) plugs.push_back({"PC-1500A", {moduleRequest("CE-502B", "slot-1")}});
+    if (c.peripheral(PeripheralId{"CE-157"}))
+        plugs.push_back({"PC-1500", {request(c, "CE-150", "printer"), request(c, "CE-158", "interface"), moduleRequest("CE-157", "slot-1")}});
     plugs.push_back({"PC-1600", {request(c, "CE-1600P", "printer", VariantId{"Old"}), request(c, "host-drive", "host-drive"),
                                  moduleRequest("CE-1600M", "slot-1"), moduleRequest("CE-1601M", "slot-2")}});
     plugs.push_back({"PC-1600", {request(c, "CE-150", "printer"), request(c, "CE-158", "interface"),
@@ -293,7 +305,7 @@ TEST(one_media_place_capability_per_media_place) {
     const Catalogue c = catalogueWithModules();
     struct Plug { const char* model; std::vector<PeripheralRequest> peripherals; std::size_t places; };
     std::vector<Plug> plugs;
-    for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) plugs.push_back({model, {}, 0});
+    for (const char* model : {"PC-1500", "PC-1500A", "PC-1500D", "PC-1501", "PC-1600"}) plugs.push_back({model, {}, 0});
     plugs.push_back({"PC-1500", {request(c, "CE-150", "printer"), moduleRequest("CE-161", "slot-1")}, 1});
     plugs.push_back({"PC-1500A", {request(c, "CE-150", "printer"), request(c, "CE-158", "interface")}, 1});
     plugs.push_back({"PC-1600", {request(c, "CE-1600P", "printer", VariantId{"Old"}), moduleRequest("CE-1600M", "slot-1"),

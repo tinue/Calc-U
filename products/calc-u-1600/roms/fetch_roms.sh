@@ -32,6 +32,9 @@
 #   CE-502B.module.yaml
 #     -- from tinue/PC-1500-ROM (modules/CE-502B.card.yaml): the CE-502B
 #        module definition with its ROM bytes
+#   CE-157.module.yaml
+#     -- from tinue/PC-1500-ROM (modules/CE-157.card.yaml): the CE-157 kana
+#        module's definition with its ROM bytes
 #   PC1500_ROM_BASE=<url> overrides that repo's base URL (its root, e.g. a
 #   file:// URL to a local checkout).
 #   The files of the SC61860 models, all from tinue/PC-1403-ROM: the list
@@ -58,6 +61,7 @@ fetch_if_needed "$ROMS_DIR/CE-150.ROM" eb9aa5156c6849890b137799efc50a4b "$PC1500
 fetch_if_needed "$ROMS_DIR/CE-158.ROM" aa952878fb29da4844791d95185649ca \
   "$PC1500_BASE/ce158/CE-158-LOW.BIN" "$PC1500_BASE/ce158/CE-158-HIGH.BIN"
 fetch_if_needed "$ROMS_DIR/CE-502B.module.yaml" 7c7af4b7adab69b5e75297bc1c3d7279 "$PC1500_REPO/modules/CE-502B.card.yaml"
+fetch_if_needed "$ROMS_DIR/CE-157.module.yaml" fa41cd4ed65f9cfae66e816abdf6cd55 "$PC1500_REPO/modules/CE-157.card.yaml"
 
 # ---- PC-1600 (tinue/PC-1600-ROM) -- upstream files are uppercase .BIN in
 # dumps/new/ (current ROM), dumps/old/ (older ROM) and dumps/ce1600p/{new,old}/

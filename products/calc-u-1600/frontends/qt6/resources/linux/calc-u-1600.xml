@@ -8,6 +8,8 @@
     <!-- generated: models (tools/gen_models.py) -->
     <glob pattern="*.pc1500"/>
     <glob pattern="*.pc1500a"/>
+    <glob pattern="*.pc1500d"/>
+    <glob pattern="*.pc1501"/>
     <glob pattern="*.pc1600"/>
     <glob pattern="*.pc1403h"/>
     <glob pattern="*.pc1403"/>

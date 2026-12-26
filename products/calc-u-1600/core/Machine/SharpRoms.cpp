@@ -28,12 +28,14 @@ const RomEntry& hostDriveEntry() {
 
 const calcu::roms::FullSet& fullRomSet() {
     static const calcu::roms::FullSet set = [] {
-        // The CE-502B: a module definition with its ROM bytes, from
-        // PC-1500-ROM (modules/CE-502B.card.yaml; roms/fetch_roms.sh).
-        const calcu::roms::FullSetEntry ce502b{
-            RomEntry{"CE-502B.module.yaml", RomEncoding::Text, 16384, ContentUnit::Bytes, "7c7af4b7adab69b5e75297bc1c3d7279"},
-            {calcu::roms::NeededBy{PeripheralId{"CE-502B"}, std::nullopt}}};
-        calcu::roms::FullSet s = calcu::roms::fullSet(sharpCatalogue(), std::span(&ce502b, 1));
+        // The CE-502B and the CE-157: module definitions with their ROM
+        // bytes, from PC-1500-ROM (modules/*.card.yaml; roms/fetch_roms.sh).
+        const calcu::roms::FullSetEntry modules[] = {
+            {RomEntry{"CE-502B.module.yaml", RomEncoding::Text, 16384, ContentUnit::Bytes, "7c7af4b7adab69b5e75297bc1c3d7279"},
+             {calcu::roms::NeededBy{PeripheralId{"CE-502B"}, std::nullopt}}},
+            {RomEntry{"CE-157.module.yaml", RomEncoding::Text, 4096, ContentUnit::Bytes, "fa41cd4ed65f9cfae66e816abdf6cd55"},
+             {calcu::roms::NeededBy{PeripheralId{"CE-157"}, std::nullopt}}}};
+        calcu::roms::FullSet s = calcu::roms::fullSet(sharpCatalogue(), std::span(modules));
         const std::string hostDrive = hostDriveEntry().fileName;
         std::erase_if(s.files, [&](const calcu::roms::FullSetEntry& f) { return f.entry.fileName == hostDrive; });
         return s;

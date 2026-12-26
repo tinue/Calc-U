@@ -103,6 +103,16 @@ MachineDescriptor pc1500Descriptor(bool pc1500a) {
     return d;
 }
 
+// A Japanese version: its export model's hardware and ROM A04, but for the
+// faceplate and the kana key (PC1500Memory's port B bit 3). No PC-1500D has
+// been dumped; A04 is assumed, as it is later than the PC-1500A.
+MachineDescriptor japanese(const char* model, MachineDescriptor d) {
+    d.regionalOf = d.model;
+    d.model = ModelId{model};
+    std::erase_if(d.variants, [&](const VariantDescriptor& v) { return v.id != *d.defaultVariant; });
+    return d;
+}
+
 MachineDescriptor pc1600Descriptor() {
     MachineDescriptor d;
     d.model = ModelId{kPC1600};
@@ -234,7 +244,9 @@ int addModuleDefinitions(Catalogue& catalogue, const std::string& dir, std::vect
 }
 
 const Catalogue& sharpCatalogue() {
-    static const Catalogue c({pc1500Descriptor(false), pc1500Descriptor(true), pc1600Descriptor()}, peripherals());
+    static const Catalogue c({pc1500Descriptor(false), pc1500Descriptor(true), japanese(kPC1500D, pc1500Descriptor(false)),
+                              japanese(kPC1501, pc1500Descriptor(true)), pc1600Descriptor()},
+                             peripherals());
     return c;
 }
 

@@ -66,7 +66,7 @@ has the same groups as submenus, and a click on a group only opens it.
 After the model picker come the memory slots, as many as the model has
 ([The slot pickers](04-media.md#the-slot-pickers)), and the peripherals:
 
-- **PC-1500 and PC-1500A:** the buttons **CE-150** and **CE-158**.
+- **PC-1500, PC-1500A, PC-1500D and PC-1501:** the buttons **CE-150** and **CE-158**.
 - **PC-1600:** a printer picker (No printer, CE-150, CE-1600P) and the
   button **CE-158**.
 - **SC61860 models with a disk drive port:** the button **CE-140F**.
@@ -106,7 +106,7 @@ The **Machine** menu holds the ROM choices of the running model and of the
 plugged-in peripherals:
 
 - **PC-1500:** **ROM Revision** A01, A03 or A04 (the default). The
-  PC-1500A always runs its one ROM.
+  PC-1500A, PC-1500D and PC-1501 always run their one ROM.
 
   ![The PC-1500 ROM Revision menu](images/02-rom-menu-pc1500.png)
 
@@ -174,6 +174,13 @@ until you press it again.
 lights カナ on the display, and the letter keys then type the characters
 printed to their right, with SHIFT the red ones. SHIFT and カナ switch to small
 letters (`SML`).
+
+**The PC-1500D and the PC-1501** have the key カナ (**End**) in place of SML.
+Plug in the [CE-157 kana module](04-media.md#the-slot-pickers) first. カナ then shows
+`JPN` on the display, and the keys type the katakana printed to their right,
+with SHIFT the red ones. Press カナ again to go back to letters. Without the CE-157
+the key does nothing. These models have no key that locks small letters: press
+SHIFT before each one.
 
 ### The POWER switch and the slide switch
 

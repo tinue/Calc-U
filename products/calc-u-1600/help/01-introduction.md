@@ -2,7 +2,8 @@
 
 Calc-U-1600 emulates Sharp pocket computers of two families:
 
-- the **PC-1500**, the **PC-1500A** and the **PC-1600**, with their memory
+- the **PC-1500** and the **PC-1500A**, their Japanese versions **PC-1500D** and
+  **PC-1501**, and the **PC-1600**, with their memory
   modules, the CE-150 and CE-1600P plotters with their cassette
   interfaces, the CE-1600F floppy drive and the CE-158 interface;
 - the **SC61860 models**, named after the processor they are built around, with
@@ -48,7 +49,7 @@ What plugs into which computer, first the PC-1500 and PC-1600 family:
 ```mermaid
 flowchart LR
     App["Calc-U-1600"] --> Model{"Model"}
-    Model --> P15["PC-1500 / PC-1500A"]
+    Model --> P15["PC-1500 / 1500A / 1500D / 1501"]
     Model --> P16["PC-1600"]
     P15 --> S["Memory slot<br/>(CE-151, CE-155, CE-161, CE-1638, …)"]
     P15 --> C150["CE-150 plotter"]

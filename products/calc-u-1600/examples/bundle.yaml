@@ -10,6 +10,7 @@ format: example-bundle
 format-version: 1
 startup:
   - preset: { file: pc1500/startup/default-pc1500.pc1500 }
+  - preset: { file: pc1500/startup/ce150-ce157.pc1500 }
   - preset: { file: pc1600/startup/default-pc1600.pc1600 }
   - preset: { file: pc1403/startup/default-pc1403.pc1403 }
   - preset: { file: pc1360/startup/default-pc1360.pc1360 }

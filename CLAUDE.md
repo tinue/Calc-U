@@ -2,7 +2,7 @@
 
 One repository for the Calc-U products: Calc-U-59 (TI-58/58C/59) and
 Calc-U-1600, the Sharp pocket computers in two families: the
-PC-1500/1500A/1600 (`core/`, `app/`) and the SC61860 models
+PC-1500/1500A/1500D/1501/1600 (`core/`, `app/`) and the SC61860 models
 (`sc61860/`; `products/calc-u-1600/models.json` lists them all,
 `docs/Adding-a-Model.md` says how one is added).
 The two families' code never includes the other's (CTest

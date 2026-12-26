@@ -27,7 +27,7 @@
 
 namespace cu1600 {
 
-// The profile of a model ("PC-1500", "PC-1500A", "PC-1600"), or nullptr.
+// The profile of a model ("PC-1500", "PC-1501", "PC-1600", ...), or nullptr.
 const calcu::typing::TypingProfile* typingProfile(const calcu::machine::ModelId&);
 
 // The keyboard map of a model: the named keys with their Shift forms on

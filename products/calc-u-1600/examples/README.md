@@ -7,7 +7,7 @@ Calc-U-1600, in one folder per family of models with the same ROM:
 
 | Folder | Models | Startup preset |
 |---|---|---|
-| [pc1500/](#pc1500--pc-1500-and-pc-1500a) | PC-1500, PC-1500A | PC-1500 or PC-1500A with the CE-150 plotter and a CE-163F |
+| [pc1500/](#pc1500--pc-1500-pc-1500a-pc-1500d-and-pc-1501) | PC-1500, PC-1500A, PC-1500D, PC-1501 | PC-1500 family with the CE-150 plotter and the CE-157 kana module; PC-1500 family with the CE-150 plotter and a CE-163F |
 | [pc1600/](#pc1600--pc-1600) | PC-1600 | PC-1600 with the CE-1600P, a floppy and two modules |
 | [pc1403/](#pc1403--pc-1403-and-pc-1403h) | PC-1403, PC-1403H | PC-1403 or PC-1403H with its memory cleared, ready for input |
 | [pc1401/](#pc1401--pc-1401-and-pc-1402) | PC-1401, PC-1402 | — |
@@ -40,7 +40,7 @@ keys (the test suite checks it).
 `startup/` in a family's folder holds its startup preset, applied whenever one
 of its models is selected.
 
-## pc1500/ — PC-1500 and PC-1500A
+## pc1500/ — PC-1500, PC-1500A, PC-1500D and PC-1501
 
 ### plotter/
 
@@ -48,8 +48,8 @@ of its models is selected.
 
 | File | Machine | What it does |
 |---|---|---|
-| `ce150_demo.pc1500` | both + CE-150 | CE-150 four-colour box spiral with a caption |
-| `lissajou-1500.pc1500` | both + CE-150 | Lissajous figure on the CE-150 |
+| `ce150_demo.pc1500` | all + CE-150 | CE-150 four-colour box spiral with a caption |
+| `lissajou-1500.pc1500` | all + CE-150 | Lissajous figure on the CE-150 |
 
 <!-- end generated -->
 
@@ -59,7 +59,7 @@ of its models is selected.
 
 | File | Machine | What it does |
 |---|---|---|
-| `ce158_demo.pc1500` | both + CE-158 | CE-158 parallel and serial port demo |
+| `ce158_demo.pc1500` | all + CE-158 | CE-158 parallel and serial port demo |
 
 <!-- end generated -->
 
@@ -96,7 +96,7 @@ file `X.ce158.bin` (also for `sde put`), `cuasm --raw X.asm` the plain `.bin`.
 | File | Machine | What it does |
 |---|---|---|
 | `flashtest_ce163f.pc1500a` | PC-1500A + CE-163F | Writes to the CE-163F flash at run time |
-| `memory-cards/pc1500-maxed-out.pc1500` | both + PC-1500 Maxed-Out (fictional) | A fictional 22 KB card, and how much BASIC sees |
+| `memory-cards/pc1500-maxed-out.pc1500` | all + PC-1500 Maxed-Out (fictional) | A fictional 22 KB card, and how much BASIC sees |
 
 <!-- end generated -->
 

@@ -20,7 +20,7 @@ or two slots ([which ones](09-models.md#the-sc61860-models)); theirs take
 - The **battery-backed modules**: the bundled templates that fit this
   slot, your own templates, then your saved instances (here: "My
   programs").
-- The **modules that are no media**: the CE-151, the CE-155 and the ROM
+- The **modules that are no media**: the CE-151, the CE-155, the CE-157 and the ROM
   modules, each where it fits the slot.
 
 ![The PC-1600 Slot 1 picker](images/05-slot-picker.png)
@@ -35,6 +35,7 @@ leaves the other slot and the disk alone.
 |---|---|---|---|
 | CE-151 | PC-1500/1500A, PC-1600 Slot 1 | 4 KB RAM | no |
 | CE-155 | PC-1500/1500A, PC-1600 Slot 1 | 8 KB RAM | no |
+| CE-157 | PC-1500/1500A, PC-1500D, PC-1501 | Kana module: 4 KB RAM and a ROM with katakana for the display and the CE-150 | no |
 | CE-161 | PC-1500/1500A, PC-1600 Slot 1 or 2 | 16 KB RAM with a write-protect switch | yes |
 | CE-1638 | PC-1500/1500A, PC-1600 | 128 KB banked RAM (hobbyist module) | yes |
 | CE-163F | PC-1500/1500A, PC-1600 | 128 KB RAM and 128 KB flash (hobbyist module) | yes |
@@ -44,10 +45,18 @@ leaves the other slot and the disk alone.
 | 256K custom | PC-1600 Slot 2 | 256 KB banked RAM of no particular make, initialised: 32 KB expansion memory and the RAM disk S2: (220,160 bytes free) | yes |
 | superRAM r4 | PC-1600 Slot 2 | 1 MB banked RAM by spellbound, blank: it is initialised with SRAMINIT.BIN, which comes with the module, not with Calc-U-1600 (its insert notice says so when you plug it in) | yes |
 
-A module without a battery (the CE-151, the CE-155) loses its contents at
+A module without a battery (the CE-151, the CE-155, the CE-157) loses its contents at
 a Cold boot; a battery-backed one keeps them
 ([What differs by model](09-models.md)). Modules of your own design are
 [module definitions](09-module-definitions.md).
+
+With the **CE-157**, `CHR$` codes from &80 on are katakana: `PRINT CHR$ 177`
+shows ア, and `LPRINT CHR$ 177` plots it on the CE-150. To type kana, use the
+PC-1500D or the PC-1501: they have the key カナ
+([Keys](02-getting-started.md#the-keyboard)). To start with the module, choose
+**CE-150 + CE-157** under **Settings ▸ Models ▸ Startup preset**.
+The module's ROM was dumped by [PockEmul](https://pockemul.com) and is used
+with permission.
 
 ## RAM cards
 

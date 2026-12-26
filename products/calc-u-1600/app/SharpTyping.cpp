@@ -138,13 +138,10 @@ std::optional<std::string> characterKey(char c) {
 } // namespace
 
 const TypingProfile* typingProfile(const ModelId& m) {
-    static const TypingProfile p1500 = sharpProfile(sharp::kPC1500);
-    static const TypingProfile p1500a = sharpProfile(sharp::kPC1500A);
+    static const TypingProfile p1500 = sharpProfile(sharp::kPC1500);   // every PC-1500's
     static const TypingProfile p1600 = sharpProfile(sharp::kPC1600);
-    if (m.value == sharp::kPC1500) return &p1500;
-    if (m.value == sharp::kPC1500A) return &p1500a;
     if (m.value == sharp::kPC1600) return &p1600;
-    return nullptr;
+    return sharp::sharpCatalogue().model(m) ? &p1500 : nullptr;
 }
 
 std::optional<Mapped> SharpKeyboardMap::map(const HostKeyEvent& e) const {
@@ -201,8 +198,7 @@ std::optional<Mapped> SharpKeyboardMap::map(const HostKeyEvent& e) const {
 const SharpKeyboardMap* keyboardMapOf(const ModelId& m) {
     static const SharpKeyboardMap pc1500(false), pc1600(true);
     if (m.value == sharp::kPC1600) return &pc1600;
-    if (m.value == sharp::kPC1500 || m.value == sharp::kPC1500A) return &pc1500;
-    return nullptr;
+    return sharp::sharpCatalogue().model(m) ? &pc1500 : nullptr;
 }
 
 const calcu::typing::TypingProduct& typingProduct() {

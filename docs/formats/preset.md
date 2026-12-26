@@ -10,7 +10,7 @@ addressing a resource, errors, the markers [all], [59], [1600], [1403],
 
 ## 1. The file
 
-- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1600`,
+- **Suffix:** `.ti59`, `.ti58`, `.ti58c`, `.pc1500`, `.pc1500a`, `.pc1500d`, `.pc1501`, `.pc1600`,
   or that of an SC61860 model, as `.pc1403h` (`extension` in
   `products/calc-u-1600/models.json`). The suffix doesn't choose the
   model; `model:` or `family:` does (§3.5).
@@ -58,7 +58,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | Key | Where | Value |
 |---|---|---|
 | `format-version` | [all] | `2`. Required |
-| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; an SC61860 model, with its ROM version where it has several (`PC-1360[:5\|2]`, default the first of `romVersions` in `products/calc-u-1600/models.json`) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
+| `model` | [all] | Required unless `family` is given (§3.5). `TI-59`, `TI-58`, `TI-58C` [59]; `PC-1500[:A01\|A03\|A04]` (default `A04`), `PC-1500A`, `PC-1500D`, `PC-1501` (ROM A04 only), `PC-1600[:new\|old]` (default `new`) [1600]; an SC61860 model, with its ROM version where it has several (`PC-1360[:5\|2]`, default the first of `romVersions` in `products/calc-u-1600/models.json`) [1403]. Any case. The part after `:` is the **variant**; a startup preset that names none is built in the variant of the setting `[rom] <model>` [1600], [1403] |
 | `family` | [all] | The preset is for every model with the same firmware, named by any one of them (§3.5). Any case, without a variant |
 | `preset-name` | [all] | The name tag, at most 18 characters. Optional; default: the file stem |
 | `description` | [all] | One line for lists, menus and tooltips |
@@ -214,7 +214,7 @@ like, so one preset can serve them all:
 | Family | Members |
 |---|---|
 | [59] | `TI-58` and `TI-59`; `TI-58C` |
-| [1600] | `PC-1500` and `PC-1500A`; `PC-1600` |
+| [1600] | `PC-1500`, `PC-1500A`, `PC-1500D` and `PC-1501`; `PC-1600` |
 | [1403] | the models with the same `group` in `products/calc-u-1600/models.json`, as `PC-1403` and `PC-1403H` |
 
 | Header | A load builds | As a startup preset |
@@ -231,7 +231,7 @@ like, so one preset can serve them all:
 
 ```yaml
 format-version: 2
-family: PC-1500        # the PC-1500 and the PC-1500A
+family: PC-1500        # the PC-1500, PC-1500A, PC-1500D and PC-1501
 printer: CE-150
 ```
 
