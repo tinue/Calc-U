@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.2.1] - work in progress
+
 ## [1.2.0] - 2026-12-25
 - **PC-1360:** ROM version 2 beside version 5: Machine ▸ ROM Version, Settings ▸ Models, `model: PC-1360:2` in a preset, `variant 2` in the harness.
 - **PC-1350 and PC-1350J (the Japanese model, with katakana):** new models with their faceplates, ROM version 1 or 0 (`model: PC-1350:0`), an 8 or 16 KB RAM card, CE-126P, cassette, INSPECTOR, BASIC listings, machine code and the debugger.
