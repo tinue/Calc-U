@@ -62,6 +62,7 @@ programs:
     category: demos
     authors: [Winfried Baum]
     language: [de]
+    source: PC-1600 Systemhandbuch, Winfried Baum, ISBN 3-924327-31-9
     requires:
       machines: [PC-1600]
     tested: [emulator]
@@ -81,11 +82,13 @@ programs:
       `calcu1600-ce158.serial`, in the folder for serial ports that its settings name; a terminal program such as
       `screen` opens it with 300 baud.
     category: demos
+    authors: [Martin Erzberger]
     language: [en]
     variants:
       - id: pc1500
         name: PC-1500
         tagline: Waits for a line of text
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/interfaces/ce158_demo.pc1500
         requires:
           machines: [PC-1500, PC-1500A, PC-1500D, PC-1501]
           interface: [CE-158]
@@ -124,6 +127,7 @@ programs:
       - id: pc1600
         name: PC-1600
         tagline: Waits for one character and prints its code, in MODE 1
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/interfaces/ce158_demo.pc1600
         requires:
           machines: [PC-1600]
           interface: [CE-158]
@@ -165,13 +169,15 @@ programs:
     abstract: |
       Plots the globe with its continents, seen from any angle, with a grid if you like, transparent or solid, in one
       colour or several.
+    details: |
+      Changed from the original on sharp-pc-1600.de: its title screen is left out.
     outputs:
       - file: pc1600/plotter/img/globus.png
         caption: "Radius 90 mm, tilted by 20 degrees, with a grid, solid and in colour"
     instructions: pc1600/plotter/globus.md
     category: graphics
     language: [de]
-    source: https://www.sharp-pc-1600.de
+    source: https://www.sharp-pc-1600.de/Grafik/globus_p.zip
     requires:
       machines: [PC-1600]
       printer: [CE-1600P]
@@ -199,6 +205,7 @@ programs:
         outputs:
           - file: pc1500/plotter/img/lissajou-1500.png
             caption: The finished figure
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/plotter/lissajou-1500.bas
         requires:
           machines: [PC-1500, PC-1500A, PC-1500D, PC-1501]
           printer: [CE-150]
@@ -215,6 +222,7 @@ programs:
         outputs:
           - file: pc1600/plotter/img/lissajou-1600.png
             caption: The finished figure
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/plotter/lissajou-1600.bas
         requires:
           machines: [PC-1600]
           printer: [CE-1600P]
@@ -231,6 +239,7 @@ programs:
         outputs:
           - file: pc1500/plotter/img/lissajou-1500.png
             caption: The finished figure
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/plotter/lissajou-ce150-1600.bas
         requires:
           machines: [PC-1600]
           printer: [CE-150]
@@ -257,7 +266,9 @@ programs:
       - file: pc1500/plotter/img/ce150_demo.png
         caption: The right halves of the boxes and the text
     category: graphics
+    authors: [Martin Erzberger]
     language: [en]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/plotter/ce150_demo.pc1500
     requires:
       machines: [PC-1500, PC-1500A, PC-1500D, PC-1501]
       printer: [CE-150]
@@ -302,7 +313,9 @@ programs:
       - file: pc1600/plotter/img/rectangles-1600.png
         caption: One square for each pen
     category: graphics
+    authors: [Martin Erzberger]
     language: [en]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/plotter/rectangles-1600.bas
     requires:
       machines: [PC-1600]
       printer: [CE-1600P]
@@ -321,6 +334,7 @@ programs:
       Prints lines in growing text sizes, up to size 9, and then draws a square as wide as the plotter can reach. The
       commands are typed in directly, without a program.
     category: graphics
+    authors: [Martin Erzberger]
     language: [en]
     variants:
       - id: ce1600p
@@ -328,6 +342,7 @@ programs:
         outputs:
           - file: pc1600/plotter/img/ce1600p-text-and-frame.png
             caption: The text sizes and the frame
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/plotter/ce1600p-text-and-frame.pc1600
         requires:
           machines: [PC-1600]
           printer: [CE-1600P]
@@ -382,6 +397,7 @@ programs:
         outputs:
           - file: pc1600/plotter/img/ce150-text-and-frame.png
             caption: The text sizes and the frame
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/plotter/ce150-text-and-frame.pc1600
         requires:
           machines: [PC-1600]
           printer: [CE-150]
@@ -452,6 +468,7 @@ programs:
         outputs:
           - file: pc1403/printer/img/calendar.png
             caption: The first months of 2027
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1403/printer/calendar.bas
         requires:
           machines: [PC-1403, PC-1403H, PC-1460]
           printer: [CE-126P]
@@ -471,6 +488,7 @@ programs:
         outputs:
           - file: pc1401/printer/img/calendar-1401.png
             caption: The first months of 2027
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1401/printer/calendar-1401.bas
         requires:
           machines: [PC-1401, PC-1402, PC-1421]
           printer: [CE-126P]
@@ -490,6 +508,7 @@ programs:
         outputs:
           - file: pc1360/printer/img/calendar-1360.png
             caption: The first months of 2027
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1360/printer/calendar-1360.bas
         requires:
           machines: [PC-1360, PC-1475, PC-1350, PC-1350J, PC-1261]
           printer: [CE-126P]
@@ -525,6 +544,7 @@ programs:
     variants:
       - id: pc1403
         name: PC-1403
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1403/printer/ce126p-charset.pc1403
         requires:
           machines: [PC-1403, PC-1403H]
           printer: [CE-126P]
@@ -576,6 +596,7 @@ programs:
             mode: run
       - id: pc1401
         name: PC-1401
+        homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1401/printer/ce126p-charset.pc1401
         requires:
           machines: [PC-1401, PC-1402]
           printer: [CE-126P]
@@ -629,12 +650,14 @@ programs:
     details: |
       The first digit of the code stands above the column, the second one in front of the row. The control codes 00 to
       0F show their names instead.
+
+      Changed from the original on sharp-pc-1600.de: its title screen is left out.
     outputs:
       - file: pc1600/plotter/img/ascii.png
         caption: "Size 2, blue frame, black text"
     category: printing
     language: [de]
-    source: https://www.sharp-pc-1600.de
+    source: https://www.sharp-pc-1600.de/Demos/ascii.zip
     requires:
       machines: [PC-1600]
       printer: [CE-1600P]
@@ -658,7 +681,9 @@ programs:
       - file: pc1600/basic/img/old-vs-new-rom.png
         caption: Printed with the new ROM
     category: printing
+    authors: [Martin Erzberger]
     language: [en]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/basic/old-vs-new-rom.bas
     requires:
       machines: [PC-1600]
       printer: [CE-1600P]
@@ -674,13 +699,15 @@ programs:
     abstract: |
       Asks for a name, the birthday and a month, and draws the physical, emotional and intellectual curve for every day
       of that month. It then offers the next month.
+    details: |
+      Changed from the original on sharp-pc-1600.de: its title screen is left out, and the missing umlauts are back.
     outputs:
       - file: pc1600/plotter/img/biorhythmus_1600.png
         caption: Albert Einstein in November 1915
     instructions: pc1600/plotter/biorhythmus_1600.md
     category: office
     language: [de]
-    source: https://www.sharp-pc-1600.de
+    source: https://www.sharp-pc-1600.de/Anwender/BIORYTH.zip
     requires:
       machines: [PC-1600]
       printer: [CE-1600P]
@@ -708,6 +735,7 @@ programs:
     category: office
     authors: [KiKiSoft]
     language: [de]
+    download: https://www.sharp-pc-1600.de/Maschinen/CALCULAT.BIN
     rights: Comes with Calc-U-1600 with the author's permission; not under its GPL
     requires:
       machines: [PC-1600]
@@ -810,7 +838,9 @@ programs:
       Made for the emulator, whose `COM1:` has no control lines: flow control and the checks of CTS, CD and DSR are
       off, and a transfer that stalls ends after 30 seconds. It is adapted from a program for the real machine.
     category: tools
+    authors: [Martin Erzberger]
     language: [en]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/interfaces/setcom1600.bas
     requires:
       machines: [PC-1600]
     files:
@@ -835,6 +865,8 @@ programs:
 
       `memtest.asm` is the commented source for all editions.
     category: memory
+    authors: [Martin Erzberger]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/machine-code/memtest.asm
     variants:
       - id: pc1500
         name: PC-1500
@@ -930,7 +962,9 @@ programs:
       `X$="2.8"` means two passes and eight banks. The program lies in the machine-language area of the PC-1500A, which
       the PC-1500 does not have. The test overwrites everything in the memory, BASIC programs and reserve keys included.
     category: memory
+    authors: [Martin Erzberger]
     language: [en]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/machine-code/memtest_bank.asm
     requires:
       machines: [PC-1500A]
       slot-1: [CE-1638]
@@ -955,6 +989,8 @@ programs:
       The commands are typed in directly, in bank 9. A program would switch itself out of the memory, because BASIC
       begins in bank 0 of the module.
     category: memory
+    authors: [Martin Erzberger]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/memory/flashtest_ce163f.pc1500a
     requires:
       machines: [PC-1500A]
       slot-1: [CE-163F]
@@ -1176,6 +1212,8 @@ programs:
       - file: pc1600/memory/img/maximum-memory.png
         caption: Free memory and RAM disk space
     category: memory
+    authors: [Martin Erzberger]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1600/memory/maxed-out-mem.pc1600
     requires:
       machines: [PC-1600]
       slot-1: [CE-1600M]
@@ -1220,6 +1258,8 @@ programs:
       - file: pc1475/ram-disk/img/ram-disk.png
         caption: The free bytes of the RAM disk
     category: memory
+    authors: [Martin Erzberger]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1475/ram-disk/ram-disk.pc1475
     requires:
       machines: [PC-1475]
       slot-1-ram: 32
@@ -1246,6 +1286,8 @@ programs:
       The card is an example of a module definition of your own, `pc1500-maxed-out.module.yaml`; Sharp never made it.
       The help of Calc-U-1600 explains it in the chapter on module definitions.
     category: memory
+    authors: [Martin Erzberger]
+    homepage: https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/examples/pc1500/memory/memory-cards/pc1500-maxed-out.pc1500
     requires:
       machines: [PC-1500, PC-1500A]
       slot-1: [PC-1500 Maxed-Out (fictional)]
