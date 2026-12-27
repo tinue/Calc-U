@@ -1,5 +1,6 @@
 # PC-1600 Prepare the media for DiskWorks.pc1600: the same few BASIC programs
-# and a DW.CFG on a CE-1601M RAM card (S2:) and on a CE-1600F floppy (X:).
+# on a CE-1601M RAM card (S2:) and on a CE-1600F floppy (X:), and on S2: also
+# a DWX.CFG, which DiskWorks reads from there only.
 # Both are saved as templates next to this preset -- "CE-1601M - Progs.module.yaml"
 # and "Progs.floppy.yaml" -- so DiskWorks.pc1600 always starts from them.
 
@@ -56,15 +57,11 @@ keys:
   - type: SAVE"S2:COMM.BAS"
   - type: SAVE"X:COMM.BAS"
 
-# Set up the DW.CFG file on S2: and on X:
+# Set up the DWX.CFG file on S2: the key C leaves DiskWorks and loads COMM.BAS.
 keys:
   - type: MAXFILES=1
-  - type: OPEN"S2:DW.CFG" FOR OUTPUT AS #1
-  - type: PRINT#1,"C \31\LOAD"+CHR$(&22)+"S2:COMM.BAS"+CHR$(&22)
-  - type: PRINT#1,"^"
-  - type: CLOSE #1
-  - type: OPEN"X:DW.CFG" FOR OUTPUT AS #1
-  - type: PRINT#1,"C \31\LOAD"+CHR$(&22)+"X:COMM.BAS"+CHR$(&22)
+  - type: OPEN"S2:DWX.CFG" FOR OUTPUT AS #1
+  - type: PRINT#1,"^C \31\LOAD"+CHR$(&22)+"S2:COMM.BAS"+CHR$(&22)+"~"
   - type: PRINT#1,"^"
   - type: CLOSE #1
 
