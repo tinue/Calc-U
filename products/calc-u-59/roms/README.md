@@ -1,7 +1,9 @@
 # ROM assets — provenance
 
 ROMs are not in this repository (see `.gitignore`). They are
-Texas Instruments' copyrighted firmware. Run [`fetch_roms.sh`](fetch_roms.sh)
+firmware written by Texas Instruments; for their copyright status see
+[`THIRD-PARTY-NOTICES.md`](../THIRD-PARTY-NOTICES.md#rom-images).
+Run [`fetch_roms.sh`](fetch_roms.sh)
 to (re)download the full set of 24 files into this directory before building.
 It checks each file against the md5 listed in the script. All 24 lie directly
 in this directory (no subfolders); every frontend, the tests and
