@@ -103,3 +103,23 @@ TEST(no_key_at_down_nothing_on_move) {
     CHECK_EQ(describe(t.move(1, 5, 25)), std::string(""));    // onto key 1: still nothing
     CHECK_EQ(describe(t.up(1)), std::string(""));
 }
+
+TEST(secondary_on_a_key_only) {
+    PointerTracker t(st::hitMap());
+    CHECK_EQ(describe(t.secondary(5, 25)), std::string("screen-key-shifted {\"key\":\"1\"}"));
+    CHECK_EQ(describe(t.secondary(10, 5)), std::string(""));    // the display
+    CHECK_EQ(describe(t.secondary(15, 40)), std::string(""));   // no key
+    CHECK_EQ(describe(t.releaseAll()), std::string(""));        // nothing held
+}
+
+TEST(wheel_over_the_display_in_whole_steps) {
+    PointerTracker t(st::hitMap());
+    CHECK_EQ(describe(t.wheel(10, 5, 1)), std::string("wheel {\"steps\":1}"));
+    CHECK_EQ(describe(t.wheel(10, 5, -2)), std::string("wheel {\"steps\":-2}"));
+    CHECK_EQ(describe(t.wheel(5, 25, 1)), std::string(""));   // over a key
+    // A trackpad's fractions add up; turning round starts afresh.
+    CHECK_EQ(describe(t.wheel(10, 5, 0.5)), std::string(""));
+    CHECK_EQ(describe(t.wheel(10, 5, 0.75)), std::string("wheel {\"steps\":1}"));
+    CHECK_EQ(describe(t.wheel(10, 5, -0.75)), std::string(""));
+    CHECK_EQ(describe(t.wheel(10, 5, -0.25)), std::string("wheel {\"steps\":-1}"));
+}

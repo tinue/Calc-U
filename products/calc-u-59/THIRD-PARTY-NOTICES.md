@@ -47,7 +47,10 @@ the SIL Open Font License 1.1: the app embeds it and ships the licence as
 
 ## ROM images
 
-The ROM images under `roms/` are third-party copyrighted firmware belonging
-to Texas Instruments. They are **not** covered by this project's GPLv3
+The ROM images under `roms/` are firmware written by Texas Instruments. The
+TI-58 and TI-59 ROMs were published in 1977, apparently without a copyright
+notice, and are probably in the public domain in the United States. The status
+of the TI-58C and module ROMs is less certain, and the status of all of them
+may differ in other countries. This project claims no rights in them. They are **not** covered by this project's GPLv3
 license — see the `LICENSE` file (at the repository root, and beside this file in the packages) for Calc-U-59's own code, and treat
 `roms/` as a separate, unlicensed-by-us inclusion.

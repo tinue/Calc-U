@@ -399,6 +399,15 @@ void TypingEngine::queueLiveSequence(const std::vector<Press>& presses) {
     }
 }
 
+void TypingEngine::queueLiveTap(const Press& press) {
+    Item it;
+    it.press = press;
+    it.origin = Origin::Live;
+    it.liveSingle = true;
+    it.behind = keyBusy(now());
+    queue_.push_back(std::move(it));
+}
+
 void TypingEngine::hostKeyDown(const HostKeyEvent& e) {
     if (e.autoRepeat || !current() || !map_) return;   // the host's repeat is ignored
     const std::optional<Mapped> m = map_->map(e);
@@ -426,12 +435,7 @@ void TypingEngine::hostText(std::u32string_view text) {
         const std::optional<Mapped> m = map_->map(e);
         if (!m || m->presses.empty()) continue;
         if (m->held && m->presses.size() == 1) {
-            Item it;
-            it.press = m->presses.front();
-            it.origin = Origin::Live;
-            it.liveSingle = true;
-            it.behind = keyBusy(now());
-            queue_.push_back(std::move(it));
+            queueLiveTap(m->presses.front());
         } else {
             queueLiveSequence(m->presses);
         }
@@ -447,6 +451,27 @@ void TypingEngine::screenKeyDown(const KeyId& key, std::uint32_t pointer) {
 void TypingEngine::screenKeyUp(const KeyId&, std::uint32_t pointer) {
     if (!current()) return;
     liveUp(screenHolder(pointer));
+}
+
+void TypingEngine::screenKeyShifted(const KeyId& key) {
+    if (!current() || !profile_->shiftedKey) return;
+    const std::vector<Press> presses = profile_->shiftedKey(key);
+    if (presses.empty()) return;
+    dropWaiting(kStoppedByKey, Waiting::Typed);
+    queueLiveSequence(presses);
+    run(now());
+}
+
+void TypingEngine::wheel(std::int64_t steps) {
+    if (steps == 0 || !current() || !map_) return;
+    HostKeyEvent e;
+    e.named = steps > 0 ? NamedKey::Up : NamedKey::Down;
+    const std::optional<Mapped> m = map_->map(e);
+    if (!m || !m->held || m->presses.size() != 1) return;
+    for (std::int64_t left = steps > 0 ? steps : -steps; left > 0 && queue_.empty(); --left) {
+        queueLiveTap(m->presses.front());
+        run(now());
+    }
 }
 
 // Keys keep their minimum hold, so no press is too short for the ROM. Typed

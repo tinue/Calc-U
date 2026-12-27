@@ -119,13 +119,19 @@ calcu::typing::TypingProfile typingProfile(const Model1403& m) {
     // BRK is outside the matrix (TEST 08) and the ROM tests it while a program
     // runs, outside its key wait: it waits for key readiness only briefly. So
     // does a slide switch, the PC-1261's [ROM:pc1261/bas-1261.rom@B2C8].
-    p.doesNotWait = [positions = m.keys->positions](const KeyId& k) {
+    const auto outsideMatrix = [positions = m.keys->positions](const KeyId& k) {
         if (k.value == Sc61860Keyboard::kBrk) return true;
         for (const Sc61860Keyboard::Position& s : positions)
             if (k.value == s.name) return true;
         return false;
     };
+    p.doesNotWait = outsideMatrix;
     p.doesNotWaitAfter = calcu::typing::ticksOf(0.2, rate);
+    p.shiftedKey = [outsideMatrix](const KeyId& k) -> std::vector<calcu::typing::Press> {
+        using calcu::typing::Press;
+        if (k.value == "shift" || k.value == "lock" || outsideMatrix(k)) return {};
+        return {Press{KeyId{"shift"}}, Press{k}};
+    };
     p.charKeys = [own](char32_t c, const calcu::typing::TypingSupport*)
         -> std::optional<std::vector<calcu::typing::Press>> {
         using calcu::typing::Press;

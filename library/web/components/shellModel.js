@@ -17,7 +17,7 @@
 //   calcuShellLoading() → {busy(runs, full, now), shown(now), due()}
 //   calcuShellNotices() → {push, refusal, current, close, answer, waiting}; current() is
 //     {seq, text, question, command}, seq numbering the notices queued
-//   calcuShellKeyAt(map, scale, x, y); calcuShellPointer(map, scale) → {down, move, up, releaseAll}
+//   calcuShellKeyAt(map, scale, x, y); calcuShellPointer(map, scale) → {down, move, up, secondary, wheel, releaseAll}
 //   calcuShellHostRows(nav, hints, loc) → [[label, value]]: Page, Browser, OS, Hardware
 //   calcuShellDisplayFacts(win) → {reported, scale, window}: About's Display facts
 //   calcuShellList, calcuShellText, calcuShellAvailability: reading the topics' Values
@@ -209,11 +209,14 @@ function calcuShellOnDisplay(map, scale, px, py) {
   return !!d && px >= d.x * scale && px <= (d.x + d.w) * scale && py >= d.y * scale && py <= (d.y + d.h) * scale;
 }
 
-// The pointers: {down, move, up, releaseAll}, each giving [{name, args}].
+// The pointers: {down, move, up, secondary, wheel, releaseAll}, each giving [{name, args}].
 // A key is fixed at down; down on the display holds full speed until the
-// last pointer on it goes up or leaves.
+// last pointer on it goes up or leaves. secondary: the right button on a key,
+// its second function. wheel: notches of a mouse wheel, up positive, over the
+// display; fractions add up to whole steps.
 function calcuShellPointer(map, scale) {
   const held = new Map();
+  let wheelRest = 0;   // notches not yet a step
   const s = () => (typeof scale === "function" ? scale() : scale || 1);
   const onDisplayCount = () => [...held.values()].filter((h) => h.display).length;
   const endDisplay = (h, out) => {
@@ -251,12 +254,36 @@ function calcuShellPointer(map, scale) {
       return out;
     },
     up,
+    secondary(px, py) {
+      const k = calcuShellOnDisplay(map, s(), px, py) ? null : calcuShellKeyAt(map, s(), px, py);
+      return k === null ? [] : [{ name: "screen-key-shifted", args: { key: k } }];
+    },
+    wheel(px, py, notches) {
+      if (!calcuShellOnDisplay(map, s(), px, py)) { wheelRest = 0; return []; }
+      if (notches * wheelRest < 0) wheelRest = 0;   // turned round: the rest of the other way is void
+      wheelRest += notches;
+      const steps = Math.trunc(wheelRest);
+      if (steps === 0) return [];
+      wheelRest -= steps;
+      return [{ name: "wheel", args: { steps } }];
+    },
     releaseAll() {
       const out = [];
       for (const id of [...held.keys()].sort((a, b) => a - b)) out.push(...up(id));
       return out;
     },
   };
+}
+
+// A browser's wheel event in notches of a mouse wheel, up positive. A notch is
+// about 100 pixels, 3 lines or a page; but a browser on a Mac reports a slow
+// notch as few pixels, so the first event after a pause (`sinceLast`, ms) is
+// a whole notch, unless it is as small as a finger resting on a trackpad.
+function calcuShellWheelNotches(e, sinceLast) {
+  const perNotch = e.deltaMode === 2 ? 1 : e.deltaMode === 1 ? 3 : 100;
+  const n = -e.deltaY / perNotch;
+  const first = sinceLast > 150 && Math.abs(n) >= 0.04;
+  return first ? Math.sign(n) * Math.max(1, Math.abs(n)) : n;
 }
 
 // About's Display facts (shell::DisplayFacts) of the window `win`: the
@@ -320,6 +347,6 @@ function calcuShellHostRows(nav, hints, loc) {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     calcuShellBarFit, calcuShellPaperRowCompact, calcuShellView, calcuShellFitTextSize, calcuShellTextFitLeast, calcuShellPanelRow, calcuShellLamp, calcuShellLoading, calcuShellNotices, calcuShellKeyAt,
-    calcuShellPointer, calcuShellHostRows, calcuShellDisplayFacts, calcuShellAvailability, CALCU_SHELL_LOADING_MS, CALCU_SHELL_LAMP_HOLD_MS,
+    calcuShellPointer, calcuShellWheelNotches, calcuShellHostRows, calcuShellDisplayFacts, calcuShellAvailability, CALCU_SHELL_LOADING_MS, CALCU_SHELL_LAMP_HOLD_MS,
   };
 }

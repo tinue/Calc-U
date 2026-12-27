@@ -84,6 +84,11 @@ calcu::typing::TypingProfile makeProfile(const ModelId& m) {
     // sampled (holdUntilSampled, its bound above a Pause).
     p.doesNotWait = [](const KeyId& k) { return k.value == "R/S" || k.value == "GTO" || k.value == "RST"; };
     p.doesNotWaitAfter = calcu::typing::ticksOf(kTIDoesNotWaitAfterSeconds, rate);
+    p.shiftedKey = [](const KeyId& k) -> std::vector<Press> {
+        for (const Second& s : secondFunctions())
+            if (k.value == s.key) return {Press{k2nd}, Press{k}};
+        return {};
+    };
     p.name = tiKeyName;
     p.names = tiKeyNames;
     return p;   // no characters, no ENTER: no `type`

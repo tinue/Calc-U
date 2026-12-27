@@ -270,6 +270,10 @@ TEST(app1403_keyboard_map) {
         if (!km || !profile) continue;
         CHECK_EQ(profile->minHold, calcu::typing::ticksOf(0.060, m.cyclesPerSecond));
         const std::set<std::string> core = c1403::test::coreKeys(*m.keys);
+        // A right-click: SHIFT and the key; none for the keys outside the matrix.
+        CHECK_EQ(profile->shiftedKey({"q"}).size(), std::size_t(2));
+        CHECK(profile->shiftedKey({"shift"}).empty() && profile->shiftedKey({"brk"}).empty());
+        for (const auto& s : m.keys->positions) CHECK(profile->shiftedKey({s.name}).empty());
         for (NamedKey k : {NamedKey::Return, NamedKey::Up, NamedKey::Down, NamedKey::Left, NamedKey::Right,
                            NamedKey::Backspace, NamedKey::Delete, NamedKey::Insert, NamedKey::Home, NamedKey::Tab,
                            NamedKey::End, NamedKey::PageUp, NamedKey::PageDown, NamedKey::Escape})

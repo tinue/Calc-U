@@ -10,7 +10,8 @@ class QWidget;
 
 // The pointer on a product's faceplate: an event filter on the faceplate
 // widget that hands mouse and touch to PointerTracker and sends what follows
-// (screen-key-down/up, speed). Key events are not touched, so the window's
+// (screen-key-down/up, speed; the right button's screen-key-shifted, the
+// wheel's steps over the display). Key events are not touched, so the window's
 // shortcuts reach their actions first. The product draws pressed keys from
 // live input.
 

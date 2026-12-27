@@ -58,3 +58,33 @@ test('keys during a load are dropped', async ({ page }) => {
   await page.waitForTimeout(1000);
   expect(await screen(page)).not.toMatch(/777/);
 });
+
+// The mouse: a right-click is SHIFT and the key, the wheel over the display
+// ↑ and ↓ (in PRO mode the program's lines).
+test('a right-click types the second legend, the wheel steps the lines', async ({ page }) => {
+  await gotoReady(page, 'app/');   // the full app: around the demo the wheel scrolls the page
+  await pickModel(page, 'PC-1500A');
+  await h.waitForScreen(page, />/);
+  const centre = async (selector) => {
+    const b = await page.locator(selector).first().boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  await page.mouse.click(...await centre('[data-key="f1"]'), { button: 'right' });
+  await expect.poll(() => screen(page)).toMatch(/!/);
+  await page.keyboard.press('Delete');   // CL
+  await page.keyboard.press('Tab');      // PRO
+  await page.keyboard.type('10A=1', { delay: 150 });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await page.keyboard.type('20B=2', { delay: 150 });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await page.keyboard.type('LIST', { delay: 150 });
+  await page.keyboard.press('Enter');
+  await expect.poll(() => screen(page)).toMatch(/10.*A=1/);
+  await page.mouse.move(...await centre('[data-calcu="lcd"]'));
+  await page.mouse.wheel(0, 100);
+  await expect.poll(() => screen(page)).toMatch(/20.*B=2/);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(() => screen(page)).toMatch(/10.*A=1/);
+});

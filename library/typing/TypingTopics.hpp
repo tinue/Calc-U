@@ -15,6 +15,8 @@ inline const sessions::CommandName kHostKeyUp{"host-key-up"};           // {phys
 inline const sessions::CommandName kHostText{"host-text"};              // {text}; dropped while busy
 inline const sessions::CommandName kScreenKeyDown{"screen-key-down"};   // {key, pointer}; dropped while busy
 inline const sessions::CommandName kScreenKeyUp{"screen-key-up"};       // {key, pointer}
+inline const sessions::CommandName kScreenKeyShifted{"screen-key-shifted"};   // {key}; dropped while busy
+inline const sessions::CommandName kWheel{"wheel"};                     // {steps}, up positive; dropped while busy
 inline const sessions::CommandName kFocusLost{"focus-lost"};
 inline const sessions::CommandName kPaste{"paste"};                     // {text}; dropped while busy
 inline const sessions::CommandName kKey{"key"};                         // {names: [..]}; deferred

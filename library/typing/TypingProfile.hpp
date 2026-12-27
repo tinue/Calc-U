@@ -75,6 +75,10 @@ struct TypingProfile {
     // of them all; nullopt: refused. Unset: name by name.
     std::function<std::optional<std::vector<Press>>(const std::vector<std::string>&)> names;
 
+    // A key's second function (a right-click on it): the prefix key and the
+    // key; empty: it has none. Unset: no key has one.
+    std::function<std::vector<Press>(const machine::KeyId&)> shiftedKey;
+
     // The gap after a press of `key`: typed.gap and the extra one.
     machine::Ticks gapAfter(const machine::KeyId& key) const {
         return typed.gap + (extraGapAfter ? extraGapAfter(key) : 0);

@@ -1,6 +1,7 @@
 # Changelog
 
 ## [3.2.0] - work in progress
+- **Mouse:** a right-click on a key presses 2nd and the key. <!-- appstore: skip -->
 - **Presets:** `family: TI-59` in place of `model:` makes one preset for the TI-58 and the TI-59.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`. <!-- appstore: skip -->
 - **Harness on Windows:** `calcu` takes file names with other than ASCII characters as arguments, and `paper png` writes to them. <!-- appstore: skip -->

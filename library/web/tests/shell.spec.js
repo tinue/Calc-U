@@ -251,6 +251,20 @@ test('holding the display', async ({ page }) => {
   await expect.poll(async () => (await topic(page, 'busy')).speed).toBe('regular');
 });
 
+test('the right button and the wheel', async ({ page }) => {
+  await start(page);
+  await page.mouse.click(...await pointerAt(page, 25, 25), { button: 'right' });
+  await expect.poll(async () => (await sent(page, 'screen-key-shifted')).map((s) => s.args.key)).toEqual(['2']);
+  await page.mouse.move(...await pointerAt(page, 10, 5));
+  await page.mouse.wheel(0, 100);
+  await expect.poll(async () => (await sent(page, 'wheel')).map((s) => s.args.steps)).toEqual([-1]);
+  await page.mouse.move(...await pointerAt(page, 25, 25));
+  await page.mouse.wheel(0, 100);   // over a key it is the page's
+  await page.waitForTimeout(200);
+  expect((await sent(page, 'wheel')).length).toBe(1);
+  expect((await sent(page, 'screen-key-down')).length).toBe(0);
+});
+
 // The hit map's origin inside the
 // faceplate element, and a press the product takes first passes by.
 test('faceplate origin and a press the product takes', async ({ page }) => {
