@@ -304,8 +304,7 @@ cmake --build build\app-1600
 Without `-DCALCU_TESTS=OFF` Calc-U-1600 needs zlib for its tests.
 
 Run this from a shell with the MSVC toolchain on `PATH` (a Visual Studio
-"Developer Command Prompt", or `vcvarsall.bat`/`ilammy/msvc-dev-cmd`'s
-equivalent); Calc-U-1600 needs `tools\sharpdx\fetch.sh`
+"Developer Command Prompt", or after `vcvarsall.bat`); Calc-U-1600 needs `tools\sharpdx\fetch.sh`
 first (a POSIX sh script: run it with Git's bash). This produces
 `Calc-U-1600.exe` plus a `resources\` and a `licenses\` folder that must
 stay next to it; `cmake --install build\app-1600` makes a runnable
@@ -323,7 +322,7 @@ are unsigned.
 
 CI also builds native ARM64 installers (`windows-arm64`) on a
 `windows-11-arm` runner, the same way with Qt's `win64_msvc2022_arm64`
-kit and `ilammy/msvc-dev-cmd`'s `arm64` toolchain (Calc-U-1600:
+kit and the `arm64` toolchain (`.github/actions/msvc-env`) (Calc-U-1600:
 the `windows-aarch64` sharpdx release). `ISCC.exe /DAPP_ARCH=arm64` makes the
 `.iss` produce `Calc-U-<n>-Setup-arm64.exe`. To build it yourself on a
 Windows ARM64 machine, run the steps above from an ARM64 developer prompt

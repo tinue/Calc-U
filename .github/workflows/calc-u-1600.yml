@@ -59,7 +59,7 @@ jobs:
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # No Qt: core/, app/ and the tests build without it. zlib1g-dev is
       # CalcU1600CoreTests' own find_package(ZLIB REQUIRED).
@@ -88,7 +88,7 @@ jobs:
         run: ../../tools/sharpdx/fetch.sh
 
       - name: Restore ccache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/.ccache
           key: ccache-core-tests-calc-u-1600-${{ github.run_id }}-${{ github.run_attempt }}
@@ -113,7 +113,7 @@ jobs:
       # far serve the rerun.
       - name: Save ccache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.ccache
           key: ccache-core-tests-calc-u-1600-${{ github.run_id }}-${{ github.run_attempt }}
@@ -153,7 +153,7 @@ jobs:
         shell: bash
         working-directory: products/calc-u-1600
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # The checkout belongs to another user than the container's root; without
       # this git refuses it and dist/MANIFEST.json's commit is "unknown".
@@ -168,7 +168,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends cmake ninja-build zip unzip xz-utils
 
-      - uses: mymindstorm/setup-emsdk@v16
+      - uses: emscripten-core/setup-emsdk@v16
         with:
           # The SDK from the Actions cache once fetched.
           actions-cache-folder: emsdk-cache
@@ -227,7 +227,7 @@ jobs:
           (cd frontends/web/dist && zip -qr "../../../Calc-U-1600-web-${version}.zip" .)
 
       - name: Upload the web client
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Calc-U-1600-web
           path: products/calc-u-1600/Calc-U-1600-web-*.zip
@@ -242,13 +242,13 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build the help asset
         run: python3 tools/help build calc-u-1600 --out build/help --quiet-warnings
 
       - name: Upload the help asset
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Calc-U-1600-help
           path: build/help/Calc-U-1600-help.zip

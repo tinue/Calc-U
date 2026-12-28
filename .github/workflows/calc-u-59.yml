@@ -48,7 +48,7 @@ jobs:
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: |
           # A mirror's moment of 503 is retried, not a failed run.
@@ -60,7 +60,7 @@ jobs:
         with:
           product: calc-u-59
       - name: Restore ccache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/.ccache
           key: ccache-core-tests-calc-u-59-${{ github.run_id }}-${{ github.run_attempt }}
@@ -79,7 +79,7 @@ jobs:
       # far serve the rerun.
       - name: Save ccache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.ccache
           key: ccache-core-tests-calc-u-59-${{ github.run_id }}-${{ github.run_attempt }}
@@ -110,7 +110,7 @@ jobs:
         shell: bash
         working-directory: products/calc-u-59
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       # The checkout belongs to another user than the container's root; without
       # this git refuses it and dist/MANIFEST.json's commit is "unknown".
       - name: Trust the checkout
@@ -123,7 +123,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends cmake ninja-build zip unzip xz-utils
       - name: Install emsdk
-        uses: mymindstorm/setup-emsdk@v16
+        uses: emscripten-core/setup-emsdk@v16
         with:
           # The SDK from the Actions cache once fetched.
           actions-cache-folder: emsdk-cache
@@ -153,7 +153,7 @@ jobs:
           VERSION=$(node -p 'require("./frontends/web/dist/MANIFEST.json").version')
           (cd frontends/web/dist && zip -qr "$GITHUB_WORKSPACE/Calc-U-59-web-$VERSION.zip" .)
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Calc-U-59-web
           path: Calc-U-59-web-*.zip
@@ -181,13 +181,13 @@ jobs:
       run:
         working-directory: .
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build the help asset
         run: python3 tools/help build calc-u-59 --out build/help --quiet-warnings
 
       - name: Upload the help asset
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: Calc-U-59-help
           path: build/help/Calc-U-59-help.zip

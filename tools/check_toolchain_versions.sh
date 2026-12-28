@@ -76,7 +76,7 @@ same Playwright "${found[@]}"
 found=()
 for file in "${WORKFLOWS[@]}"; do
   # The `version:` of the step that uses setup-emsdk.
-  v=$(awk '/uses: mymindstorm\/setup-emsdk@/ { inside = 1; next }
+  v=$(awk '/uses: emscripten-core\/setup-emsdk@/ { inside = 1; next }
            inside && /^ *- / { exit }
            inside && /^ *version:/ { sub(/.*version: */, ""); sub(/ *#.*/, ""); print; exit }' "$file")
   found+=("${v:-missing}  $file setup-emsdk")
