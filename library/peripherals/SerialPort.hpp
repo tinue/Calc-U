@@ -22,7 +22,9 @@ struct LineSettings {
 };
 
 // The lines the other side drives. A pseudo-terminal carries none, so a host
-// link reports CTS and DSR on and DCD while a program has the file open.
+// link reports CTS and DSR on and DCD while a program has the file open. The
+// machine sees DCD on until it has taken every byte: a program writes a whole
+// file at once and closes, long before a machine at 300 baud has read it.
 struct PeerLines {
     bool cts = true, dsr = true, dcd = true, ri = false;
     bool operator==(const PeerLines&) const = default;
@@ -65,7 +67,12 @@ public:
     }
     bool machineReceives(std::uint8_t& out);
     void machineSetsLine(const LineSettings& l) { line_ = l; }
-    PeerLines peerLines() const { return peer_; }
+    // As the machine sees them: the carrier stays while bytes are on their way.
+    PeerLines peerLines() const {
+        PeerLines p = peer_;
+        p.dcd = p.dcd || incoming();
+        return p;
+    }
     void markUsed() { used_ = true; }
 
     std::size_t sentWaiting() const { return sent_.size(); }

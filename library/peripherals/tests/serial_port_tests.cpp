@@ -49,6 +49,23 @@ TEST(line_settings_as_set) {
     CHECK(q.used());
 }
 
+// A program that wrote its file and closed: the carrier stays until the machine
+// has taken every byte.
+TEST(carrier_stays_while_bytes_are_on_their_way) {
+    SerialPortQueues q;
+    q.setPeerLines(PeerLines{true, true, false, false});
+    const std::uint8_t in[] = {1, 2};
+    CHECK_EQ(q.putReceived(in), std::size_t{2});
+    std::uint8_t b = 0;
+    CHECK(q.peerLines().dcd);
+    CHECK(q.machineReceives(b) && q.peerLines().dcd);
+    CHECK(q.machineReceives(b) && !q.peerLines().dcd);
+    q.setPeerSending(true);   // the rest a host link holds
+    CHECK(q.peerLines().dcd);
+    q.setPeerSending(false);
+    CHECK(!q.peerLines().dcd);
+}
+
 TEST(receive_limit_leaves_rest_with_caller) {
     SerialPortQueues q;
     std::vector<std::uint8_t> big(SerialPortQueues::kReceiveLimit + 100, 0x55);
