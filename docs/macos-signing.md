@@ -34,6 +34,12 @@ Each `mac-aarch64` job builds the `.app`, then:
 4. Packages it into a `.dmg` (with an `/Applications` symlink for
    drag-install), then signs, notarizes and staples the `.dmg` too.
 
+Every call that needs one of Apple's servers (signing with a timestamp,
+notarizing, stapling) gets five tries of at most 5 minutes each
+(`apple_call.sh` next to the action): Apple answers within a minute or hangs.
+A submission Apple has already is waited for, not uploaded again; the
+verdict `Invalid` or `Rejected` is final, and its log is in the job's output.
+
 A `.dmg` is signed with the Developer ID Application certificate directly;
 no *Developer ID Installer* certificate or `.pkg` is needed.
 

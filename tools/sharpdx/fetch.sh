@@ -10,6 +10,10 @@
 # artifact, fetched again when vendor/sharpdx/ASSETS names another archive.
 #
 # Usage: tools/sharpdx/fetch.sh   (from anywhere)
+#        tools/sharpdx/fetch.sh --download
+#          only downloads the archives of every platform in ASSETS, into
+#          build/fetched/sharpdx/ (CI's fetch job). A fetch takes its archive
+#          from there if it is there, with its sha256.
 # Env vars:
 #   SHARPDX_TAG       another release's tag to fetch, unchecked (default: the
 #                     archives in vendor/sharpdx/ASSETS, of the build the
@@ -44,6 +48,27 @@ cd "$(dirname "$0")/../.."
 REPO_ROOT=$(pwd)
 DST="$REPO_ROOT/vendor/sharpdx"
 TAG=${SHARPDX_TAG:-$(cat "$DST/TAG")}
+REPO=tinue/Sharp-Data-Exchange
+FETCHED="$REPO_ROOT/build/fetched/sharpdx"
+. "$REPO_ROOT/tools/download_common.sh"
+
+# in_fetched ARCHIVE SHA256: the archive is in build/fetched/sharpdx/, whole.
+in_fetched() {
+  [ -f "$FETCHED/$1" ] && [ "$(download_sha256_of "$FETCHED/$1")" = "$2" ]
+}
+
+if [ "${1:-}" = --download ]; then
+  mkdir -p "$FETCHED"
+  while read -r sha archive id; do
+    if in_fetched "$archive" "$sha"; then
+      echo "fetch.sh: already there: $archive"
+    else
+      echo "fetch.sh: downloading $archive (asset $id)"
+      download_asset "$REPO" "$id" "$FETCHED/$archive" "$sha"
+    fi
+  done < "$DST/ASSETS"
+  exit 0
+fi
 
 detect_platform() {
   os=$(uname -s)
@@ -87,7 +112,6 @@ case "$PLATFORM" in
 esac
 
 ARCHIVE="sharpdx-${PLATFORM}.${EXT}"
-REPO=tinue/Sharp-Data-Exchange
 case "$PLATFORM" in
   windows-*) LIB="$DST/sharpdx.lib" ;;
   linux-*)   LIB="$DST/libsharpdx-linux.a" ;;
@@ -112,15 +136,17 @@ if [ -f "$LIB" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ]; then
   exit 0
 fi
 
-. "$REPO_ROOT/tools/download_common.sh"
-
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
-echo "fetch.sh: downloading $ARCHIVE ($TAG${ID:+, asset $ID})"
-if [ -n "$ID" ]; then
+if [ -n "$SHA" ] && in_fetched "$ARCHIVE" "$SHA"; then
+  echo "fetch.sh: $ARCHIVE ($TAG) from build/fetched/sharpdx"
+  cp "$FETCHED/$ARCHIVE" "$WORK/$ARCHIVE"
+elif [ -n "$ID" ]; then
+  echo "fetch.sh: downloading $ARCHIVE ($TAG, asset $ID)"
   download_asset "$REPO" "$ID" "$WORK/$ARCHIVE" "$SHA"
 else
+  echo "fetch.sh: downloading $ARCHIVE ($TAG)"
   download "https://github.com/$REPO/releases/download/$TAG/$ARCHIVE" "$WORK/$ARCHIVE"
 fi
 

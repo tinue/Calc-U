@@ -9,10 +9,11 @@
 # `cmake --install` of build/release, the macOS DMG signed and notarized
 # (docs/macos-signing.md: the secrets and their rotation).
 #
-# ROMs are not in this repository: every job runs roms/fetch_roms.sh
-# (roms/README.md) before configuring; without them the build succeeds
+# ROMs are not in this repository: the `fetch` job runs
+# roms/fetch_roms.sh (roms/README.md), and every job that builds takes them
+# from it (.github/actions/fetched) before configuring; without them the build succeeds
 # (CMake globs an empty roms/) but the app has no firmware and starts no
-# machine. On Linux and Windows the builds fetch libsharpdx too
+# machine. The Linux and Windows builds take libsharpdx from it too
 # (tools/sharpdx/fetch.sh); macOS links the committed one.
 #
 # Every build configures the repository's root CMake project:
@@ -30,6 +31,14 @@ defaults:
     working-directory: products/calc-u-1600
 
 jobs:
+  fetch:
+    # The ROMs and libsharpdx, once for all jobs and before anything is
+    # built: a download that fails ends the run early.
+    uses: ./.github/workflows/fetch.yml
+    with:
+      product: calc-u-1600
+      sharpdx: true
+
   # The repository's root CMake project with Calc-U-1600 only and
   # without Qt: the harness `calcu` (with the product's entry) and the test
   # programs on top of the calcu1600_core / calcu1600_shared libraries of
@@ -39,6 +48,7 @@ jobs:
   # (`desktop`) configure the root too (build/release, CALCU_TESTS off) and
   # build only the GUI app and the harness.
   core-tests:
+    needs: fetch
     runs-on: ubuntu-24.04
     # ccache, kept in the Actions cache: a rerun or a run soon after compiles
     # only what changed. Every run saves its own entry (run id and attempt in
@@ -63,21 +73,15 @@ jobs:
       # CalcU1600CoreTests loads roms/PC-1500_A04.ROM relative to the product
       # directory (which is also the CTest working directory), so this
       # isn't optional here.
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
-
-      # Vendors vendor/sharpdx/libsharpdx-linux.a from a
-      # SharpDataExchange GitHub release: every program loader classifies
-      # files through it, and CMake refuses to configure without it.
-      - name: Cache sharpdx
-        uses: actions/cache@v4
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
         with:
-          path: |
-            vendor/sharpdx/libsharpdx-linux.a
-            vendor/sharpdx/.fetched-linux-x86_64
-          key: sharpdx-linux-x86_64-${{ hashFiles('vendor/sharpdx/ASSETS') }}
-      - name: Fetch sharpdx
+          product: calc-u-1600
+
+      # Vendors vendor/sharpdx/libsharpdx-linux.a from the archive the
+      # fetch job got: every program loader classifies
+      # files through it, and CMake refuses to configure without it.
+      - name: Vendor sharpdx
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}   # GitHub's limit without one is per address, shared by its runners
@@ -134,6 +138,7 @@ jobs:
   # needed here. Same Emscripten as it was built with: Rust's
   # wasm32-unknown-emscripten std uses native wasm exceptions.
   web:
+    needs: fetch
     runs-on: ubuntu-24.04
     # Microsoft's Playwright image: Chromium, WebKit and their system
     # libraries are in it (/ms-playwright), so no `playwright install
@@ -176,9 +181,10 @@ jobs:
         with:
           node-version: 24
 
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: calc-u-1600
 
       - name: Build and run the WebAssembly smoke test
         shell: bash
@@ -248,6 +254,7 @@ jobs:
           path: build/help/Calc-U-1600-help.zip
 
   desktop:
+    needs: fetch
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
     # calc-u-59.yml. The buzzer needs Qt Multimedia,
     # the faceplates (WebP) Qt Image Formats.

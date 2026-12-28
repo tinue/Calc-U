@@ -67,9 +67,10 @@ runs:
         APP: ${{ inputs.app }}
       run: |
         set -euo pipefail
+        . "$GITHUB_ACTION_PATH/apple_call.sh"
         # --deep signs every embedded framework/dylib macdeployqt placed
         # under Contents/Frameworks too, not just the outer bundle.
-        codesign --deep --force --timestamp --options runtime \
+        retried codesign --deep --force --timestamp --options runtime \
           --sign "$APP_IDENTITY" --keychain "$SIGN_KEYCHAIN" "$APP"
         codesign --verify --deep --strict --verbose=2 "$APP"
 
@@ -81,15 +82,10 @@ runs:
         ISSUER_ID: ${{ inputs.api-issuer-id }}
       run: |
         set -euo pipefail
+        . "$GITHUB_ACTION_PATH/apple_call.sh"
         ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
         "$GITHUB_ACTION_PATH/notarize.sh" "$RUNNER_TEMP/notarize.zip"
-        # The ticket comes from Apple's CloudKit server; a dropped connection
-        # there (stapler error 68) is transient, so retry before giving up.
-        for i in 1 2 3; do
-          xcrun stapler staple "$APP" && break
-          [ "$i" = 3 ] && exit 1
-          echo "stapler failed, retrying in 30 s…"; sleep 30
-        done
+        retried xcrun stapler staple "$APP"
         xcrun stapler validate "$APP"
         spctl -a -vvv "$APP"
 
@@ -116,15 +112,10 @@ runs:
         ISSUER_ID: ${{ inputs.api-issuer-id }}
       run: |
         set -euo pipefail
-        codesign --force --timestamp --sign "$APP_IDENTITY" --keychain "$SIGN_KEYCHAIN" "$DMG"
+        . "$GITHUB_ACTION_PATH/apple_call.sh"
+        retried codesign --force --timestamp --sign "$APP_IDENTITY" --keychain "$SIGN_KEYCHAIN" "$DMG"
         "$GITHUB_ACTION_PATH/notarize.sh" "$DMG"
-        # The ticket comes from Apple's CloudKit server; a dropped connection
-        # there (stapler error 68) is transient, so retry before giving up.
-        for i in 1 2 3; do
-          xcrun stapler staple "$DMG" && break
-          [ "$i" = 3 ] && exit 1
-          echo "stapler failed, retrying in 30 s…"; sleep 30
-        done
+        retried xcrun stapler staple "$DMG"
         xcrun stapler validate "$DMG"
         spctl -a -vvv -t open --context context:primary-signature "$DMG"
 

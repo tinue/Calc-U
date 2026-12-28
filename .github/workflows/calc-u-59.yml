@@ -8,8 +8,9 @@
 # of `cmake --install` of build/release, the macOS DMG signed and notarized
 # (docs/macos-signing.md: the secrets and their rotation).
 #
-# ROMs are not in this repository: every job fetches them with
-# roms/fetch_roms.sh from tinue/TI-59-ROM and checks their md5; the Qt build
+# ROMs are not in this repository: the `fetch` job gets them
+# with roms/fetch_roms.sh from tinue/TI-59-ROM, and every job that builds takes
+# them from it (.github/actions/fetched) and checks their md5; the Qt build
 # compiles them in as resources.
 #
 # Every build configures the repository's root CMake project:
@@ -26,7 +27,15 @@ defaults:
     working-directory: products/calc-u-59
 
 jobs:
+  fetch:
+    # The ROMs, once for all jobs and before anything is
+    # built: a download that fails ends the run early.
+    uses: ./.github/workflows/fetch.yml
+    with:
+      product: calc-u-59
+
   core-tests:
+    needs: fetch
     # core/ + app/ + tests from the repository's root CMake project with
     # Calc-U-59 only, without Qt.
     runs-on: ubuntu-24.04
@@ -46,9 +55,10 @@ jobs:
           echo 'Acquire::Retries "5";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build python3 ccache
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: calc-u-59
       - name: Restore ccache
         uses: actions/cache/restore@v4
         with:
@@ -81,6 +91,7 @@ jobs:
     uses: ./.github/workflows/library.yml
 
   web:
+    needs: fetch
     # frontends/web/build.sh into frontends/web/dist/ (the engine is the
     # root project's calcu59_web target, built in build/web), the
     # Playwright tests against it, and the same dist/ zipped (Calc-U-59 has no
@@ -124,9 +135,10 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: calc-u-59
       - name: Build
         run: frontends/web/build.sh
       - name: Install Playwright
@@ -148,6 +160,7 @@ jobs:
           if-no-files-found: error
 
   desktop:
+    needs: fetch
     # The Qt6 app packaged for Linux, macOS and Windows; shared with
     # calc-u-1600.yml.
     uses: ./.github/workflows/qt-desktop.yml
