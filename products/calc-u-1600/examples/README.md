@@ -180,7 +180,7 @@ The user guide of CalCula is in the header of `Calculat.pc1600`.
 
 | File | Machine | What it does |
 |---|---|---|
-| `DiskWorks.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M - Progs + host drive | DiskWorks 27.5 (KiKiSoft), from a mounted folder |
+| `DiskWorks.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M - Progs + host drive | DiskWorks v3 (KiKiSoft), from a mounted folder |
 | `make_diskworks_media.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M | Makes the RAM card and floppy DiskWorks starts from |
 
 <!-- end generated -->
