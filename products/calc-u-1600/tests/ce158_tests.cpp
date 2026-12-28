@@ -114,6 +114,23 @@ TEST(test_port_a_modem_lines_and_strap) {
     CHECK(rd(card, 0xD00F) == (0x80 | 0x2A));
 }
 
+// The peer goes after its last character: CD stays on until that is read (the
+// ROM throws a character away while CD is off).
+TEST(test_unread_character_keeps_the_carrier) {
+    Ce158Card card;
+    freshCard(card);
+    FakeSerialLink link;
+    card.setSerialLink(&link);
+    link.rx.push_back('Z');
+    card.tick(1'000'000);
+    link.lines.dcd = false;
+    card.tick(1'000'000);
+    CHECK((rd(card, 0xD00E) & 0x3C) == 0x00);
+    CHECK(rd(card, 0xD202) == 'Z');
+    card.tick(1'000'000);
+    CHECK((rd(card, 0xD00E) & 0x3C) == 0x08);
+}
+
 TEST(test_centronics_strobe_captures_inverted_byte) {
     Ce158Card card;
     freshCard(card);

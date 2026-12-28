@@ -51,7 +51,8 @@ from the serial command register are forwarded via
 CD and DR read 1 (the chip inverts two of the three inputs). The peer's RI
 goes to the sub-CPU, which reports it as CI (`ON PHONE`, `WAKE$(1)`). A raw
 PTY carries no modem lines, so the host link reports CTS and DSR permanently
-asserted (DCD approximates "a program holds the serial port file open").
+asserted (DCD approximates "a program holds the serial port file open"; it stays on
+until the machine has taken the last byte).
 The chip's own /CTS is tied to GND (Service Manual §9-5), so the peer's CS
 never holds the transmitter; it only reaches the ROM, which gates in
 software when a `SNDSTAT` value asks it to. The receiver only takes bytes while the

@@ -343,7 +343,9 @@ private:
         m_link->getStatus(in);
         m_cts = in.cts;
         m_dsr = in.dsr;
-        m_dcd = in.dcd;
+        // A character not read yet keeps the carrier: the ROM (RXCOM, 81E6)
+        // throws it away when CD is off.
+        m_dcd = in.dcd || (m_uartStatus & kStatusDA);
         const int dtr = (m_pio[kRegDDA] & 0x01) && !(m_pio[kRegPA] & 0x01);
         const int rts = (m_pio[kRegDDA] & 0x02) && !(m_pio[kRegPA] & 0x02);
         if (dtr != m_lastDtr || rts != m_lastRts) {

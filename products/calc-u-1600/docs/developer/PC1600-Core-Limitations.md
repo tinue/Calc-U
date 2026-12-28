@@ -138,7 +138,7 @@ The register model follows Toshiba's TC8576AF data sheet
 - **Raw PTY carries no RS-232C modem lines** — the host link
   (`calcu::peripherals::HostLinks::pump`) sets the port's peer lines: CTS
   and DSR permanently asserted, DCD while a program holds the serial port
-  file open. Until the first pump the RS-232C port reports DCD off; the CE-158's port
+  file open or bytes of it are still to be received. Until the first pump the RS-232C port reports DCD off; the CE-158's port
   starts with all inputs on, as in the golden runs. Non-POSIX build: there is no host link;
   the bytes the machine sends are dropped.
 - **Still open** (see `docs/developer/PC1600-Serial-Port.md` and `TODO.md`): an

@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 
 #include "TestSettings.hpp"
 #include "TestHarness.hpp"
@@ -14,6 +15,9 @@
 
 #if (defined(__APPLE__) || defined(__unix__)) && !defined(__EMSCRIPTEN__)
 #define SERIAL_TESTS_HAVE_PTY 1
+#include <fcntl.h>
+#include <termios.h>
+#include <unistd.h>
 #else
 #define SERIAL_TESTS_HAVE_PTY 0
 #endif
@@ -77,6 +81,51 @@ TEST(ce158_file_while_plugged_in_all_models) {
         CHECK(f.toggle("CE-158"));
         CHECK(linkExists(file));
     }
+}
+
+// A program that writes a whole BASIC program and closes at once, as sde does:
+// CLOAD, still at its first characters, gets all of it.
+TEST(ce158_cload_after_the_sender_closed) {
+    SKIP_UNLESS(fullRomSetPresent(), "no ROMs in roms/");
+    // 10 REM ABC...Z / 20 PRINT "LOADED", behind a CE-158 header.
+    std::string program;
+    const auto line = [&program](char number, const std::string& body) {
+        program += std::string{'\0', number, static_cast<char>(body.size() + 1)} + body + '\r';
+    };
+    line(10, "\xF1\xAB" "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+    line(20, "\xF0\x97\"LOADED\"");
+    std::string file("\x01\x40" "COM", 5);
+    file.append(18, '\0');   // no name, no load address
+    file += {'\0', static_cast<char>(program.size() - 1), '\0', '\0'};
+    file += program;
+
+    Fixture f;
+    CHECK(f.start("PC-1500A"));
+    CHECK(f.toggle("CE-158"));
+    f.runFor(2);
+    f.tap("cl");   // the memory changed: NEW0? :CHECK
+    f.runFor(0.5);
+    for (const char* l : {"NEW0", "SETDEV CI", "CLOAD"}) {
+        f.typeLine(l);
+        CHECK(f.runUntilTyped(10));
+        f.runFor(1);
+    }
+    const int fd = ::open((f.links / "calcu1600-ce158.serial").c_str(), O_RDWR | O_NOCTTY);
+    CHECK(fd >= 0);
+    if (fd < 0) return;
+    termios raw;   // as a serial program: 0A stays 0A
+    CHECK(::tcgetattr(fd, &raw) == 0);
+    ::cfmakeraw(&raw);
+    CHECK(::tcsetattr(fd, TCSANOW, &raw) == 0);
+    CHECK(::write(fd, file.data(), file.size()) == static_cast<ssize_t>(file.size()));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));   // the link's reader takes the bytes
+    ::close(fd);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));   // and sees that the program is gone
+    f.runFor(6);   // about 80 characters at 300 baud
+    f.typeLine("LIST 20");
+    CHECK(f.runUntilTyped(10));
+    f.runFor(1);
+    CHECK(f.screen().find("LOADED") != std::string::npos);
 }
 
 #endif
