@@ -4,6 +4,7 @@
 - **sde 1.6.0**
 - **Mouse:** a right-click on a key types SHIFT and the key; the wheel over the display presses ↑ and ↓ (desktop and Web app).
 - **Examples:** DiskWorks 27.5, with two panels, a viewer and the directories of S3:; its configuration file is now `DWX.CFG` on S2:.
+- **CE-158 panel (desktop):** names the serial port file as soon as the CE-158 is plugged in; it said that there was no host port.
 
 ## [1.2.2] - 2026-12-26
 - **PC-1500D and PC-1501 (the Japanese PC-1500 and PC-1500A):** new models with their faceplates and the key カナ, which types katakana with a CE-157. A second startup preset, *CE-150 + CE-157*, is under Settings ▸ Models.

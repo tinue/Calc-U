@@ -44,7 +44,7 @@ Ce158PrinterWidget::Ce158PrinterWidget(MachineController* controller, QWidget* p
 
     connect(m_saveButton, &QPushButton::clicked, this, &Ce158PrinterWidget::saveToFile);
     connect(m_clearButton, &QPushButton::clicked, this, &Ce158PrinterWidget::clearOutput);
-    connect(m_controller, &MachineController::serialLinksMoved, this, &Ce158PrinterWidget::refreshSerialLabel);
+    connect(m_controller, &MachineController::serialLinksChanged, this, &Ce158PrinterWidget::refreshSerialLabel);
 
     applyChrome();
     updateButtons();

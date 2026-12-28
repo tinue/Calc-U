@@ -26,8 +26,8 @@ public:
 
 protected:
     void chromeChanged(const calcu::shell::ChromeColours&) override;
-    // Docking the panel (a CE-158 was attached, its PTY opened on the way)
-    // refreshes the serial-port line; so does a relink (serialLinksMoved).
+    // Showing the panel refreshes the serial-port line; so does every change
+    // of the links (serialLinksChanged): the file is made after the panel shows.
     void showEvent(QShowEvent* event) override;
 
 private:
