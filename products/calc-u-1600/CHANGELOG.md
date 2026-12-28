@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.3.0] - work in progress
+- **Examples:** DiskWorks 27.5, with two panels, a viewer and the directories of S3:; its configuration file is now `DWX.CFG` on S2:.
+
 ## [1.2.3] - 2026-12-28
 - **Mouse:** a right-click on a key types SHIFT and the key; the wheel over the display presses ↑ and ↓ (desktop and Web app).
 - **CE-158 panel (desktop):** names the serial port file as soon as the CE-158 is plugged in; it said that there was no host port.
