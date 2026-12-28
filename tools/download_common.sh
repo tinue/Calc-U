@@ -3,6 +3,9 @@
 # the Linux packaging in .github/workflows/qt-desktop.yml). A CI job cannot
 # be restarted step by step, so every download retries the errors a server
 # or CDN gives for a moment (HTTP 5xx, GitHub's 618, a reset connection).
+# Without --retry-delay curl waits 1, 2, 4, ... s: its 7 retries outlast an
+# outage of about two minutes. A transfer that stalls for 30 s is one more
+# failed try.
 #
 # download URL DEST [SHA256]: DEST is written only once the whole file is
 # there (and matches SHA256, when given); a failure leaves DEST untouched
@@ -29,8 +32,8 @@ download() {
   _dl_sha=${3:-}
   _dl_tmp="$_dl_dest.part$$"
   if [ $# -gt 3 ]; then shift 3; else shift $#; fi   # what is left: more curl options
-  if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 \
-      --connect-timeout 30 "$@" -o "$_dl_tmp" "$_dl_url"; then
+  if ! curl -fsSL --retry 7 --retry-all-errors \
+      --connect-timeout 30 --speed-limit 100 --speed-time 30 "$@" -o "$_dl_tmp" "$_dl_url"; then
     rm -f "$_dl_tmp"
     echo "download: failed: $_dl_url" >&2
     return 1

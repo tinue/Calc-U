@@ -1,0 +1,38 @@
+# The files the run's `fetch` job (.github/workflows/fetch.yml) got: the ROMs
+# into the product's roms/, the libsharpdx archives into
+# build/fetched/sharpdx/, where tools/sharpdx/fetch.sh finds them. The
+# artifact is kept for a day; without it (failed jobs re-run later) the
+# scripts download the files themselves.
+name: Take the fetched files
+description: The product's ROMs and the libsharpdx archives from the run's fetch job
+
+inputs:
+  product:
+    description: the product's folder in products/, e.g. calc-u-59
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download the fetched files
+      id: artifact
+      continue-on-error: true
+      uses: actions/download-artifact@v8
+      with:
+        name: fetched-${{ inputs.product }}
+        path: build/fetched
+
+    - name: Put the ROMs in place
+      shell: bash
+      env:
+        PRODUCT: ${{ inputs.product }}
+        ARTIFACT: ${{ steps.artifact.outcome }}
+      run: |
+        set -euo pipefail
+        if [ "$ARTIFACT" = success ]; then
+          cp build/fetched/roms/* "products/$PRODUCT/roms/"
+        else
+          echo "::warning::no artifact fetched-$PRODUCT: downloading its files here"
+        fi
+        # Checks every file's md5; downloads only what is missing.
+        "products/$PRODUCT/roms/fetch_roms.sh"

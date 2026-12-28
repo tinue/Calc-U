@@ -46,8 +46,6 @@ set -eu
 cd "$(dirname "$0")"
 . ../../../tools/fetch_roms_common.sh
 
-mkdir -p "$ROMS_DIR"
-
 # ---- PC-1500 and its peripherals (tinue/PC-1500-ROM) -- one directory per
 # unit under dumps/: a01/, a03/, a04/ (system ROM revisions), ce150/, ce158/
 # (the CE-158's two 8 KB banks as separate files, joined here); module

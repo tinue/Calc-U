@@ -100,14 +100,16 @@ is the product's fetch list (each file's name, md5 and source, and the
 environment variable that overrides a source repository's base URL) and
 sources `tools/fetch_roms_common.sh`, which downloads, joins the parts of
 a file kept upstream per bank, checks the md5 and skips a file that is
-already there.
+already there. `ROMS_DIR=<absolute path>` puts the files into another folder:
+CI's `fetch` job (`.github/workflows/fetch.yml`) downloads them once there, and
+the other jobs take them from it.
 
 ## download_common.sh: every download, with retries
 
 `download URL DEST [SHA256]` is the one download of the scripts that fetch
 what the repository does not hold (the ROMs, libsharpdx, the AppImage tools
 in `qt-desktop.yml`): curl retries what a server or CDN refuses for a
-moment, and DEST appears only whole and, given SHA256, checked. A CI step
+moment, with growing pauses of about two minutes in all, and DEST appears only whole and, given SHA256, checked. A CI step
 cannot be restarted on its own, so a download never gets a single try.
 `download_asset OWNER/REPO ID DEST [SHA256]` is the same for an asset of a
 GitHub release, by its ID; it sends `GITHUB_TOKEN` if set.
@@ -137,6 +139,7 @@ hold, skipping what is already there: the product's ROMs
 
 ```sh
 tools/sharpdx/fetch.sh               # off macOS: the release's library and header into vendor/sharpdx/
+tools/sharpdx/fetch.sh --download    # only every platform's archive into build/fetched/sharpdx/, where fetch.sh looks first (CI)
 tools/sharpdx/refresh.sh             # macOS: build the committed libraries from the commit in vendor/sharpdx/COMMIT
 tools/sharpdx/refresh.sh --local <Sharp-Data-Exchange> [--wasm]  # the checkout as it is, into build/sharpdx-local/
 tools/sharpdx/pin.sh <tag> <commit> [<from>]  # refresh.sh for another release, its archives checked

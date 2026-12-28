@@ -10,9 +10,11 @@
 # names only the files it downloads; fetch_summary closes with one line.
 #
 # Sourced with the product's roms/ directory as the working directory; the
-# files go into ROMS_DIR (that directory).
+# files go into ROMS_DIR: that directory, or another (an absolute path) that
+# the caller sets, as CI's fetch job does.
 
-ROMS_DIR=.
+ROMS_DIR=${ROMS_DIR:-.}
+mkdir -p "$ROMS_DIR"
 FETCH_CHECKED=0
 FETCH_FETCHED=0
 # The repository's download with retries, by the same relative path the

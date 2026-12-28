@@ -1,0 +1,50 @@
+# What the repository does not hold, fetched once per run, before anything is
+# built: the product's ROMs and, with `sharpdx`, the libsharpdx archives of
+# every platform. Every product workflow (calc-u-59.yml, calc-u-1600.yml)
+# calls it as its `fetch` job; the jobs that build take the files with
+# .github/actions/fetched. A server that is down fails the run here, in its
+# first minutes.
+#
+# The files travel as an artifact, not through the cache: a cache entry
+# depends on the path and the compression tool, so a container or a Windows
+# runner can miss it. The cache only spares a repeated run the fetch.
+
+name: Fetch
+
+on:
+  workflow_call:
+    inputs:
+      product:
+        description: the product's folder in products/, e.g. calc-u-59
+        type: string
+        required: true
+      sharpdx:
+        description: fetch the libsharpdx archives too
+        type: boolean
+        default: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cache the fetched files
+        uses: actions/cache@v5
+        with:
+          path: build/fetched
+          key: fetched-${{ inputs.product }}-${{ hashFiles(format('products/{0}/roms/fetch_roms.sh', inputs.product), 'vendor/sharpdx/ASSETS') }}
+      # Both scripts check what is there and download only what is missing.
+      - name: Fetch ROMs
+        run: ROMS_DIR="$PWD/build/fetched/roms" products/${{ inputs.product }}/roms/fetch_roms.sh
+      - name: Fetch sharpdx
+        if: inputs.sharpdx
+        env:
+          GITHUB_TOKEN: ${{ github.token }}   # GitHub's limit without one is per address, shared by its runners
+        run: tools/sharpdx/fetch.sh --download
+      - name: Hand the files to the other jobs
+        uses: actions/upload-artifact@v6
+        with:
+          name: fetched-${{ inputs.product }}
+          path: build/fetched
+          if-no-files-found: error
+          retention-days: 1

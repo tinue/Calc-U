@@ -14,8 +14,9 @@
 # signing, build/release/install/<app>/ for Inno Setup. The run steps work
 # in the product directory.
 #
-# By convention a product has roms/fetch_roms.sh (the ROMs are not in the
-# repository; the apps bundle them) and the installer
+# The calling workflow has a `fetch` job (fetch.yml) this one needs: the ROMs
+# (not in the repository; the apps bundle them) come from it. By convention
+# a product has roms/fetch_roms.sh and the installer
 # frontends/qt6/resources/windows/<product>.iss, which includes
 # generated/Version.iss of build/release.
 
@@ -113,9 +114,10 @@ jobs:
           sudo apt-get install -y build-essential cmake ninja-build patchelf \
             qt6-base-dev qt6-base-dev-tools qt6-wayland libgl1-mesa-dev qt6-gtk-platformtheme qt6ct \
             ${{ inputs.apt-packages }}
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: ${{ inputs.product }}
       - name: Prepare
         if: inputs.prepare != ''
         shell: bash
@@ -123,15 +125,7 @@ jobs:
           CALCU_PLATFORM: linux-${{ matrix.arch }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ${{ inputs.prepare }}
-      - name: Configure (repository root)
-        run: >-
-          cmake -S ../.. -B ${{ env.RELEASE_BUILD }} -G Ninja -DCMAKE_BUILD_TYPE=Release
-          -DCALCU_TESTS=OFF -DCALCU_PACKAGE=AppImage ${{ inputs.cmake-options }}
-      - name: Build
-        run: cmake --build ${{ env.RELEASE_BUILD }} --target ${{ inputs.target }} calcu
-      - name: Run calcu (the harness CLI with the product)
-        if: hashFiles(format('products/{0}/tests/calcu_runs.cmake', inputs.product)) != ''
-        run: cmake -DCALCU=${{ env.RELEASE_BUILD }}/library/harness/cli/calcu -P tests/calcu_runs.cmake
+      # Before the build, so that a failed download fails the job early.
       - name: Cache the AppImage tools
         id: appimage-tools
         uses: actions/cache@v4
@@ -155,6 +149,15 @@ jobs:
           download "https://github.com/AppImage/type2-runtime/releases/download/$APPIMAGE_RUNTIME_TAG/runtime-$ARCH" \
             "$d/runtime" ${{ matrix.runtime-sha256 }}
           chmod +x "$d/linuxdeploy.AppImage" "$d/linuxdeploy-plugin-qt.AppImage"
+      - name: Configure (repository root)
+        run: >-
+          cmake -S ../.. -B ${{ env.RELEASE_BUILD }} -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCALCU_TESTS=OFF -DCALCU_PACKAGE=AppImage ${{ inputs.cmake-options }}
+      - name: Build
+        run: cmake --build ${{ env.RELEASE_BUILD }} --target ${{ inputs.target }} calcu
+      - name: Run calcu (the harness CLI with the product)
+        if: hashFiles(format('products/{0}/tests/calcu_runs.cmake', inputs.product)) != ''
+        run: cmake -DCALCU=${{ env.RELEASE_BUILD }}/library/harness/cli/calcu -P tests/calcu_runs.cmake
       - name: Build AppImage
         env:
           APP: ${{ inputs.app }}
@@ -236,9 +239,10 @@ jobs:
         env:
           HOMEBREW_CURL_RETRIES: '5'
         run: brew install qtbase ${{ inputs.qt-modules }} cmake ninja
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: ${{ inputs.product }}
       - name: Prepare
         if: inputs.prepare != ''
         shell: bash
@@ -273,9 +277,9 @@ jobs:
           ls PlugIns/imageformats/libqwebp.dylib
           for lib in webp webpdemux webpmux sharpyuv; do ls Frameworks/lib$lib.*.dylib; done
       - name: Sign, notarize and package the DMG
-        # Backstop above notarize.sh's own limits (two notarizations, each at
-        # most two tries of 35 minutes): a hang fails the job, not after hours.
-        timeout-minutes: 150
+        # Backstop above the action's own limits (apple_call.sh: two
+        # notarizations, each at most five tries of 5 minutes).
+        timeout-minutes: 60
         uses: ./.github/actions/mac-sign-dmg
         with:
           app: build/release/install/${{ inputs.app }}.app
@@ -358,10 +362,10 @@ jobs:
             export PATH="$d:$PATH"
           fi
           ninja --version
-      # Git's bash on the runners: the scripts are POSIX sh.
-      - name: Fetch ROMs
-        shell: bash
-        run: roms/fetch_roms.sh
+      - name: Take the fetched ROMs
+        uses: ./.github/actions/fetched
+        with:
+          product: ${{ inputs.product }}
       - name: Prepare
         if: inputs.prepare != ''
         shell: bash
@@ -371,6 +375,17 @@ jobs:
           CALCU_PLATFORM: ${{ matrix.platform }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ${{ inputs.prepare }}
+      # The images carry Inno Setup; choco (retried) only where one does not.
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (Get-Command ISCC.exe -ErrorAction SilentlyContinue) { exit 0 }
+          foreach ($try in 1..3) {
+            choco install innosetup -y
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds 20
+          }
+          exit 1
       - name: Configure (repository root)
         run: >-
           cmake -S ../.. -B ${{ env.RELEASE_BUILD }} -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -391,17 +406,6 @@ jobs:
         if: contains(inputs.qt-modules, 'qtimageformats')
         shell: bash
         run: ls "${{ env.RELEASE_BUILD }}/install/${{ inputs.app }}/imageformats/qwebp.dll"
-      # The images carry Inno Setup; choco (retried) only where one does not.
-      - name: Install Inno Setup
-        shell: pwsh
-        run: |
-          if (Get-Command ISCC.exe -ErrorAction SilentlyContinue) { exit 0 }
-          foreach ($try in 1..3) {
-            choco install innosetup -y
-            if ($LASTEXITCODE -eq 0) { exit 0 }
-            Start-Sleep -Seconds 20
-          }
-          exit 1
       - name: Build installer
         # The library's installer (library/qt6/windows/CalcUApp.iss) through
         # the product's .iss; it writes <app>-<installer>.exe into the

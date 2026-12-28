@@ -50,7 +50,7 @@ Stricter checks: they break existing files that rely on the lax reading, so they
 
 ## CI
 
-- **ccache steps** are copied into four workflows; the stapler retry loop is written twice in `.github/actions/mac-sign-dmg` (testable only on GitHub).
+- **ccache steps** are copied into four workflows.
 
 ## Tools, tests and Web
 
