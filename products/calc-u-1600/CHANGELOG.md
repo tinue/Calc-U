@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.2.3] - work in progress
+## [1.2.3] - 2026-12-28
 - **Mouse:** a right-click on a key types SHIFT and the key; the wheel over the display presses ↑ and ↓ (desktop and Web app).
 - **CE-158 panel (desktop):** names the serial port file as soon as the CE-158 is plugged in; it said that there was no host port.
 - **CE-158 serial port:** `CLOAD` receives a program from `sde put -d pc1500emul`; it waited forever once sde had sent everything.
