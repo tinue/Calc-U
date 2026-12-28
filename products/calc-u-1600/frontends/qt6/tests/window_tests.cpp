@@ -15,6 +15,7 @@
 #include "qt6/FaceplateView.hpp"
 #include "qt6/FileOpening.hpp"
 #include "app/SharpShellProduct.hpp"
+#include "app/SharpTopics.hpp"
 #include "opening/StartFile.hpp"
 #include "control/ControlState.hpp"
 #include "qt6/PanelArea.hpp"
@@ -671,6 +672,33 @@ TEST(layout_faceplate_bar_panel_row) {
     CHECK(f.waitFor([&] { return ce158->isVisible(); }, 3000));
     if (paper) CHECK(paper->x() < ce158->x());
 }
+
+#ifndef _WIN32   // no pseudo-terminals there
+// The CE-158 panel's line names the serial port file: the panel shows before
+// the file is made, so the line must follow it.
+TEST(ce158_panel_names_its_serial_port_file) {
+    SKIP_UNLESS_WINDOW();
+    const Value ce158 = Value::object({{"place", "interface"}, {"peripheral", "CE-158"}});
+    for (const char* model : {"PC-1500", "PC-1500A", "PC-1600"}) {
+        Fixture f(model);
+        auto* panel = f.find<QWidget>("ce158printer");
+        CHECK(panel != nullptr);
+        if (!panel) return;
+        auto named = [&] {
+            for (QLabel* l : panel->findChildren<QLabel*>())
+                if (l->text().contains(QLatin1String(cu1600::kCe158LinkFile))) return true;
+            return false;
+        };
+        f.command("attach", ce158);
+        CHECK(f.waitFor([&] { return panel->isVisible() && named(); }, 3000));
+        // Unplugged and plugged in again: a new file, named again.
+        f.command("detach", Value::object({{"place", "interface"}}));
+        CHECK(f.waitFor([&] { return !panel->isVisible(); }, 3000));
+        f.command("attach", ce158);
+        CHECK(f.waitFor([&] { return panel->isVisible() && named(); }, 3000));
+    }
+}
+#endif
 
 // The view rule: a window whose room below the faceplate is too small for
 // the panels' row shows the calculator alone, the bar right below the

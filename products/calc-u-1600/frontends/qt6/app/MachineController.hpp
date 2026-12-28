@@ -84,7 +84,7 @@ signals:
     void appBusyChanged(bool busy);       // the busy topic, after the host call
     void runStateChanged();               // the library's `run-state`
     void traceStateChanged();             // the library's `trace`
-    void serialLinksMoved();              // c1600.serial-links
+    void serialLinksChanged();            // c1600.serial-links
 
 private:
     void onMessage(const calcu::sessions::Message& message);
@@ -95,7 +95,6 @@ private:
     // Declared after the session so it goes first on destruction.
     std::unique_ptr<calcu::qt6::DapHost> m_dapHost;
     bool m_busy = false;
-    std::uint64_t m_serialMoves = 0;
     std::uint64_t m_calls = 0;
     double m_longestGapMs = 0;
     calcu::pacing::WallTime m_lastCall{0};

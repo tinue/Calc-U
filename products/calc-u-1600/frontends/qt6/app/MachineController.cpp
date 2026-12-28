@@ -93,11 +93,7 @@ void MachineController::onMessage(const sessions::Message& m) {
         } else if (s->topic == calcu::debugger::kTraceTopic) {
             emit traceStateChanged();
         } else if (s->topic == cu1600::topics::kSerialLinks) {
-            const auto* p = state<cu1600::SerialLinksPayload>(s->topic);
-            if (p && p->moves != m_serialMoves) {
-                m_serialMoves = p->moves;
-                emit serialLinksMoved();
-            }
+            emit serialLinksChanged();
         }
     }
 }
