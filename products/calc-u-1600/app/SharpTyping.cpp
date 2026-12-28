@@ -118,7 +118,7 @@ TypingProfile sharpProfile(const char* model) {
     p.doesNotWaitAfter = frame(12);   // 0.2 s
     p.shiftedKey = [](const KeyId& k) -> std::vector<Press> {
         if (k.value == "shift" || k.value == "off" || k.value == sharp::kOnKeyId) return {};
-        return {Press{KeyId{"shift"}}, Press{k}};
+        return pressesOf(k.value, true);
     };
     return p;
 }

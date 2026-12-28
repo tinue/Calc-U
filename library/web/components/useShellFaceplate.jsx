@@ -57,11 +57,9 @@ function useShellFaceplate(shell, hitMap, ref, options) {
       if (e.button !== undefined && e.button !== 0 && !secondary) return;
       const [x, y] = at(e);
       const sc = currentScale();
-      if (secondary) {
-        if (!(firstRef.current && firstRef.current(x / sc, y / sc, true))) send(t.secondary(x, y));
-        return;
-      }
-      if (firstRef.current && firstRef.current(x / sc, y / sc)) { passing.add(e.pointerId); return; }
+      const taken = !!firstRef.current && firstRef.current(x / sc, y / sc, secondary);
+      if (secondary) { if (!taken) send(t.secondary(x, y)); return; }
+      if (taken) { passing.add(e.pointerId); return; }
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
       send(t.down(e.pointerId, x, y));
       e.preventDefault();
@@ -75,9 +73,7 @@ function useShellFaceplate(shell, hitMap, ref, options) {
     const wheel = (e) => {
       if (e.ctrlKey || e.shiftKey || e.altKey || e.metaKey) return;   // a pinch comes with Control
       const [x, y] = at(e);
-      const sc = currentScale();
-      if (!calcuShellOnDisplay(hitMap, sc, x, y)) return;
-      e.preventDefault();
+      if (calcuShellOnDisplay(hitMap, currentScale(), x, y)) e.preventDefault();   // elsewhere it scrolls the page
       send(t.wheel(x, y, calcuShellWheelNotches(e, e.timeStamp - lastWheel)));
       lastWheel = e.timeStamp;
     };

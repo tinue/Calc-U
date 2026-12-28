@@ -63,11 +63,6 @@ void Ce158PrinterWidget::onFrameTick() {
     }
 }
 
-void Ce158PrinterWidget::showEvent(QShowEvent* event) {
-    QWidget::showEvent(event);
-    refreshSerialLabel();
-}
-
 void Ce158PrinterWidget::refreshSerialLabel() {
     const QString path = m_controller->ce158SerialLinkStatus();
     m_serialLabel->setText(path.isEmpty() ? tr("RS-232C: no host port (the pseudo-terminal could not be opened)")

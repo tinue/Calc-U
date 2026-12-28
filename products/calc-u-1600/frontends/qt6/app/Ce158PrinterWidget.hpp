@@ -26,9 +26,6 @@ public:
 
 protected:
     void chromeChanged(const calcu::shell::ChromeColours&) override;
-    // Showing the panel refreshes the serial-port line; so does every change
-    // of the links (serialLinksChanged): the file is made after the panel shows.
-    void showEvent(QShowEvent* event) override;
 
 private:
     MachineController* m_controller; // not owned
