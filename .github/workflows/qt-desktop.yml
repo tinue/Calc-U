@@ -105,7 +105,7 @@ jobs:
       run:
         working-directory: products/${{ inputs.product }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install Qt6 + build tools
         run: |
           # A mirror's moment of 503 is retried, not a failed run.
@@ -128,7 +128,7 @@ jobs:
       # Before the build, so that a failed download fails the job early.
       - name: Cache the AppImage tools
         id: appimage-tools
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/calcu-appimage-tools
           key: appimage-tools-${{ matrix.arch }}-${{ env.LINUXDEPLOY_TAG }}-${{ env.LINUXDEPLOY_QT_TAG }}-${{ env.APPIMAGE_RUNTIME_TAG }}
@@ -216,7 +216,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/ci/linux/appimage-hook.sh" AppDir/apprun-hooks/calcu-launch.sh
           linuxdeploy.AppImage --appdir=AppDir --output=appimage
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.app }}-linux-${{ matrix.arch }}
           path: products/${{ inputs.product }}/${{ inputs.app }}-*.AppImage
@@ -234,7 +234,7 @@ jobs:
       run:
         working-directory: products/${{ inputs.product }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install Qt6 + build tools
         env:
           HOMEBREW_CURL_RETRIES: '5'
@@ -291,7 +291,7 @@ jobs:
           api-key-id: ${{ secrets.APPLE_API_KEY_ID }}
           api-issuer-id: ${{ secrets.APPLE_API_ISSUER_ID }}
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.app }}-mac-aarch64
           path: build/release/${{ inputs.app }}.dmg
@@ -327,7 +327,7 @@ jobs:
       run:
         working-directory: products/${{ inputs.product }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install Qt6 (MSVC)
         uses: jurplel/install-qt-action@v4
         with:
@@ -413,7 +413,7 @@ jobs:
         shell: pwsh
         run: ISCC.exe /DAPP_ARCH=${{ matrix.iss-arch }} frontends\qt6\resources\windows\${{ inputs.product }}.iss
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.app }}-windows-${{ matrix.arch }}
           path: products/${{ inputs.product }}/${{ inputs.app }}-${{ matrix.installer }}.exe

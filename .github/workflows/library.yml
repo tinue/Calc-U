@@ -25,7 +25,7 @@ jobs:
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: |
           # A mirror's moment of 503 is retried, not a failed run.
@@ -33,7 +33,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build ccache
       - name: Restore ccache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: /home/runner/.ccache
           key: ccache-library-${{ github.run_id }}-${{ github.run_attempt }}
@@ -50,7 +50,7 @@ jobs:
       # far serve the rerun.
       - name: Save ccache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: /home/runner/.ccache
           key: ccache-library-${{ github.run_id }}-${{ github.run_attempt }}
