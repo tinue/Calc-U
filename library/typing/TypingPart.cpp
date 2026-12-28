@@ -72,6 +72,17 @@ void TypingPart::attach(sessions::SessionSetup& s) {
             return f(a);
         };
     };
+    auto onKey = [this](auto f) {   // a key of the machine
+        return [this, f](const Value& a, SessionContext& c) -> CommandOutcome {
+            sync();
+            const machine::Machine* m = engine_.machine();
+            if (!m) return Refused{sessions::kNoMachine};
+            const machine::KeyId key{sessions::textArg(a, "key")};
+            if (!hasKey(*m, key)) return Refused{"Unknown key: " + key.value + "."};
+            if (!c.busy()) f(key, a);   // dropped while an operation runs
+            return Done{};
+        };
+    };
     s.command(kHostKeyDown, live([this](const Value& a) -> CommandOutcome {
                   engine_.hostKeyDown(hostKeyEventOf(a));
                   return Done{};
@@ -84,30 +95,15 @@ void TypingPart::attach(sessions::SessionSetup& s) {
                   engine_.hostText(decodeUtf8(sessions::textArg(a, "text")));
                   return Done{};
               }));
-    s.command(kScreenKeyDown, [this](const Value& a, SessionContext& c) -> CommandOutcome {
-        sync();
-        const machine::Machine* m = engine_.machine();
-        if (!m) return Refused{sessions::kNoMachine};
-        const machine::KeyId key{sessions::textArg(a, "key")};
-        if (!hasKey(*m, key)) return Refused{"Unknown key: " + key.value + "."};
-        if (c.busy()) return Done{};
-        engine_.screenKeyDown(key, static_cast<std::uint32_t>(sessions::truncatedIntegerArg(a, "pointer")));
-        return Done{};
-    });
+    s.command(kScreenKeyDown, onKey([this](const machine::KeyId& key, const Value& a) {
+                  engine_.screenKeyDown(key, static_cast<std::uint32_t>(sessions::truncatedIntegerArg(a, "pointer")));
+              }));
     s.command(kScreenKeyUp, always([this](const Value& a) -> CommandOutcome {
                   engine_.screenKeyUp(machine::KeyId{sessions::textArg(a, "key")},
                                       static_cast<std::uint32_t>(sessions::truncatedIntegerArg(a, "pointer")));
                   return Done{};
               }));
-    s.command(kScreenKeyShifted, [this](const Value& a, SessionContext& c) -> CommandOutcome {
-        sync();
-        const machine::Machine* m = engine_.machine();
-        if (!m) return Refused{sessions::kNoMachine};
-        const machine::KeyId key{sessions::textArg(a, "key")};
-        if (!hasKey(*m, key)) return Refused{"Unknown key: " + key.value + "."};
-        if (!c.busy()) engine_.screenKeyShifted(key);
-        return Done{};
-    });
+    s.command(kScreenKeyShifted, onKey([this](const machine::KeyId& key, const Value&) { engine_.screenKeyShifted(key); }));
     s.command(kWheel, live([this](const Value& a) -> CommandOutcome {
                   engine_.wheel(sessions::truncatedIntegerArg(a, "steps"));
                   return Done{};

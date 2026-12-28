@@ -12,6 +12,7 @@
 #include "TestSettings.hpp"
 #include "TestHarness.hpp"
 #include "SessionFixture.hpp"
+#include "sharpdx/SharpDx.hpp"
 
 #if (defined(__APPLE__) || defined(__unix__)) && !defined(__EMSCRIPTEN__)
 #define SERIAL_TESTS_HAVE_PTY 1
@@ -87,17 +88,9 @@ TEST(ce158_file_while_plugged_in_all_models) {
 // CLOAD, still at its first characters, gets all of it.
 TEST(ce158_cload_after_the_sender_closed) {
     SKIP_UNLESS(fullRomSetPresent(), "no ROMs in roms/");
-    // 10 REM ABC...Z / 20 PRINT "LOADED", behind a CE-158 header.
-    std::string program;
-    const auto line = [&program](char number, const std::string& body) {
-        program += std::string{'\0', number, static_cast<char>(body.size() + 1)} + body + '\r';
-    };
-    line(10, "\xF1\xAB" "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-    line(20, "\xF0\x97\"LOADED\"");
-    std::string file("\x01\x40" "COM", 5);
-    file.append(18, '\0');   // no name, no load address
-    file += {'\0', static_cast<char>(program.size() - 1), '\0', '\0'};
-    file += program;
+    const std::string listing = "10 REM ABCDEFGHIJKLMNOPQRSTUVWXYZ\n20 PRINT \"LOADED\"\n";
+    const sharpdx::Tokenized file = sharpdx::tokenize(SDE_DEVICE_PC1500, {listing.begin(), listing.end()}, "");
+    CHECK(file.ok);
 
     Fixture f;
     CHECK(f.start("PC-1500A"));
@@ -117,7 +110,7 @@ TEST(ce158_cload_after_the_sender_closed) {
     CHECK(::tcgetattr(fd, &raw) == 0);
     ::cfmakeraw(&raw);
     CHECK(::tcsetattr(fd, TCSANOW, &raw) == 0);
-    CHECK(::write(fd, file.data(), file.size()) == static_cast<ssize_t>(file.size()));
+    CHECK(::write(fd, file.bytes.data(), file.bytes.size()) == static_cast<ssize_t>(file.bytes.size()));
     std::this_thread::sleep_for(std::chrono::milliseconds(200));   // the link's reader takes the bytes
     ::close(fd);
     std::this_thread::sleep_for(std::chrono::milliseconds(200));   // and sees that the program is gone

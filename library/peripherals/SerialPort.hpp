@@ -73,6 +73,7 @@ public:
         p.dcd = p.dcd || incoming();
         return p;
     }
+    PeerLines peerLinesSet() const { return peer_; }   // as setPeerLines gave them
     void markUsed() { used_ = true; }
 
     std::size_t sentWaiting() const { return sent_.size(); }

@@ -58,6 +58,7 @@ TEST(carrier_stays_while_bytes_are_on_their_way) {
     CHECK_EQ(q.putReceived(in), std::size_t{2});
     std::uint8_t b = 0;
     CHECK(q.peerLines().dcd);
+    CHECK(!q.peerLinesSet().dcd);   // what a saved state holds
     CHECK(q.machineReceives(b) && q.peerLines().dcd);
     CHECK(q.machineReceives(b) && !q.peerLines().dcd);
     q.setPeerSending(true);   // the rest a host link holds

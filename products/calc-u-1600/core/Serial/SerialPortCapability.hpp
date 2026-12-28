@@ -51,7 +51,7 @@ public:
     template <class Io>
     void stateIo(Io& io) {
         calcu::peripherals::LineSettings l = m_queues.lineSettings();
-        calcu::peripherals::PeerLines p = m_queues.peerLines();
+        calcu::peripherals::PeerLines p = m_queues.peerLinesSet();
         bool used = m_queues.used();
         optionalIo(io, l.baud);
         optionalIo(io, l.bitsPerChar);
