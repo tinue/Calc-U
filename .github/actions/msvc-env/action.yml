@@ -1,0 +1,47 @@
+# Visual Studio's compiler for the later steps of a Windows job: cl, link, rc
+# and Visual Studio's own CMake and Ninja on the PATH, INCLUDE and LIB set.
+# vcvarsall.bat sets them for its own process only, so this runs it and hands
+# every variable it changed to the job through GITHUB_ENV.
+name: Set up the MSVC environment
+description: Runs vcvarsall.bat and keeps its environment for the job's later steps
+
+inputs:
+  arch:
+    description: vcvarsall.bat's architecture, x64 or arm64 (host and target the same)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Run vcvarsall.bat
+      shell: pwsh
+      env:
+        MSVC_ARCH: ${{ inputs.arch }}
+      run: |
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $tools = if ($env:MSVC_ARCH -eq 'arm64') { 'ARM64' } else { 'x86.x64' }
+        $vs = & $vswhere -latest -products * -property installationPath `
+          -requires "Microsoft.VisualStudio.Component.VC.Tools.$tools"
+        if (-not $vs) { throw "no Visual Studio with the $env:MSVC_ARCH compiler" }
+
+        # A script file, so that nothing has to be quoted through cmd /c.
+        $script = "$env:RUNNER_TEMP\msvc-env.cmd"
+        $marker = '--- environment ---'
+        Set-Content $script "@call `"$vs\VC\Auxiliary\Build\vcvarsall.bat`" $env:MSVC_ARCH", "@echo $marker", '@set'
+        $output = @(& cmd.exe /d /c $script)
+        $start = $output.IndexOf($marker)
+        if ($start -lt 0) { throw "vcvarsall.bat broke off: $output" }
+        $output[0..$start]
+
+        $changed = foreach ($line in $output[($start + 1)..($output.Count - 1)]) {
+          $name, $value = $line -split '=', 2
+          if ([Environment]::GetEnvironmentVariable($name) -cne $value) {
+            Set-Item "env:$name" $value
+            "$name=$value"
+          }
+        }
+        # vcvarsall.bat may fail and still end with 0: the compiler is the proof.
+        $cl = Get-Command cl.exe -ErrorAction SilentlyContinue
+        if (-not $cl -or -not $env:INCLUDE -or -not $env:LIB) { throw 'vcvarsall.bat set up no compiler' }
+        $changed | Add-Content $env:GITHUB_ENV
+        "$($cl.Source): $(@($changed).Count) variables set"

@@ -298,8 +298,8 @@ jobs:
           if-no-files-found: error
 
   # arm64 is a native build (host == target): Qt's win64_msvc2022_arm64 kit
-  # (aqt host windows_arm64), msvc-dev-cmd's arm64 toolchain, and the
-  # install's windeployqt deploys that kit's ARM64 DLLs.
+  # (aqt host windows_arm64), the arm64 toolchain of .github/actions/msvc-env,
+  # and the install's windeployqt deploys that kit's ARM64 DLLs.
   windows:
     name: windows-${{ matrix.arch }}
     strategy:
@@ -340,10 +340,10 @@ jobs:
           # The kit from the Actions cache once fetched: no Qt mirror needed.
           cache: true
       - name: Set up MSVC dev environment
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ./.github/actions/msvc-env
         with:
           arch: ${{ matrix.msvc-arch }}
-      # Visual Studio's own Ninja, on the PATH msvc-dev-cmd set: nothing to
+      # Visual Studio's own Ninja, on the PATH msvc-env set: nothing to
       # download. Only an image without it fetches the release, with retries.
       - name: Ninja
         shell: bash
