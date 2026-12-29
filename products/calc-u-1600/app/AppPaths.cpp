@@ -4,6 +4,7 @@
 #include <system_error>
 
 #include "files/Files.hpp"
+#include "settings/OpenFolders.hpp"
 
 namespace cu1600 {
 
@@ -25,6 +26,11 @@ std::string AppPaths::resolvePresetRef(const std::string& ref) const {
 
 std::string AppPaths::displayPath(const std::string& path) const {
     return calcu::settings::withTilde(path, homeDir());
+}
+
+std::string hostDriveStartFolder(const Settings& settings, const AppPaths& paths, OpenFolder folder) {
+    return calcu::settings::openStartFolder(settings.file(), openFolderKind(folder),
+                                            joinPath(paths.places().saveFolder(), "Host drive"));
 }
 
 bool isUnderDir(const std::string& path, const std::string& dir) {

@@ -144,8 +144,9 @@ struct PeripheralDescriptor {
     std::vector<ControlDescriptor> controls;    // its keys and switches; never machine keys
     std::vector<ComponentDescriptor> components;
     std::shared_ptr<const ProductData> productData;   // e.g. the parsed module definition
-    // It works with a folder on the computer (media/HostDriveFolder): where
-    // the model has no place host-drive, File ▸ Host Drive… plugs it in.
+    // It works with a folder on the computer (media/HostDriveFolder) and gets
+    // the chosen one when it is plugged in; where the model has no place
+    // host-drive, File ▸ Host Drive… plugs it into an empty one.
     bool takesHostFolder = false;
 
     const std::vector<RomEntry>& romsFor(const std::optional<VariantId>&) const;

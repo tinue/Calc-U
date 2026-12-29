@@ -30,10 +30,16 @@ Each `mac-aarch64` job builds the `.app`, then:
    [`.github/actions/mac-sign-dmg`](../.github/actions/mac-sign-dmg/action.yml),
    which does the rest. It signs the `.app` with the Developer ID
    Application certificate and the hardened runtime. Calc-U-1600's bundle
-   (not the libraries in it) gets the entitlement
-   `com.apple.security.cs.disable-library-validation`
-   (`frontends/qt6/resources/macos/Calc-U-1600.entitlements`): without it
-   macOS refuses to load the users' own [devices](formats/device.md).
+   (not the libraries in it) gets two entitlements
+   (`frontends/qt6/resources/macos/Calc-U-1600.entitlements`; no comments in
+   that file, macOS may refuse them):
+   - `com.apple.security.cs.disable-library-validation`: without it
+     macOS refuses to load the users' own [devices](formats/device.md).
+   - `com.apple.security.cs.allow-jit`: Qt's regular expressions, which every
+     native file dialog uses, are compiled to machine code. Without the
+     entitlement macOS refuses the memory for that and Qt goes on without;
+     but once a device without a Developer ID signature is loaded, macOS
+     gives the memory and ends the app when it is written to.
 3. Notarizes and staples the `.app`.
 4. Packages it into a `.dmg` (with an `/Applications` symlink for
    drag-install), then signs, notarizes and staples the `.dmg` too.

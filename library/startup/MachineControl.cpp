@@ -154,7 +154,9 @@ std::optional<BuildRefusal> MachineControl::build(sessions::SessionContext& s, M
     req.model = plan.model;
     req.variant = plan.variant;
     if (roms_) req.roms = roms_->imagesFor(*model, plan.variant);
-    for (const auto& p : plan.peripherals) req.peripherals.push_back(withRoms(p));
+    std::vector<PeripheralRequest> peripherals = plan.peripherals;
+    for (const Complete& f : completes_) f(peripherals, plan.model, nullptr);
+    for (auto& p : peripherals) req.peripherals.push_back(withRoms(std::move(p)));
     req.soundRate = product_.soundRate(plan.model);
     req.content = plan.content;
     machine::BuildResult built = machine::build(cat, product_.builder(), req);
@@ -218,6 +220,11 @@ sessions::Task<void> MachineControl::change(sessions::OperationContext& c, PlugC
     const machine::Plugged now = m->plugged();
     const machine::PlugEntry* at = entryAt(now, ch.place);
     const std::optional<machine::PeripheralId> there = at ? std::optional(at->peripheral) : std::nullopt;
+    if (ch.kind != PlugChange::Kind::Detach) {
+        std::vector<PeripheralRequest> one{std::move(ch.request)};
+        for (const Complete& f : completes_) f(one, m->model(), m);
+        ch.request = std::move(one.front());
+    }
     // The parts write what they have to save first.
     if (ch.kind != PlugChange::Kind::Detach || there) c.session().machineSession().aboutToChange();
     switch (ch.kind) {

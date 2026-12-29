@@ -10,6 +10,7 @@ sessions::ProductSession<SharpAppPart> makeSharpSession(Settings& settings, AppP
                                                         SharpSessionOptions options) {
     SharpAppPartOptions partOptions;
     partOptions.hostFolders = options.hostFolders;
+    partOptions.rememberedFolders = options.rememberedFolders;
     auto part = std::make_shared<SharpAppPart>(settings, paths, std::move(partOptions));
     SharpAppPart& p = *part;
     calcu::shell::HostSessionSetup host = std::move(options);

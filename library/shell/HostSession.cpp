@@ -25,6 +25,7 @@ std::unique_ptr<SettingsPart> settingsPartOf(HostSessionSetup& setup) {
             log->setLevel(applog::appLogLevelOfSetting(file->text("app-log", "level")));
         if (changed) changed(section, key);
     };
+    s.inUse = std::move(setup.settingsInUse);
     s.alsoShown = std::move(setup.settingsAlsoShown);
     return std::make_unique<SettingsPart>(std::move(s));
 }

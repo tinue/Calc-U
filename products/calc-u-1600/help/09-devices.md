@@ -103,7 +103,7 @@ library it has loaded.
 | `snoop` | for the cycles something else answers (PC-1500 models) |
 | `advance` | after each instruction, with the clocks that went by |
 | `power` | when the computer is switched on or off, and at a Cold boot |
-| `folder` | when you choose a folder with **File ▸ Host Drive…** |
+| `folder` | when you choose a folder with **File ▸ Host Drive…**, and when the device is plugged in and a folder is known |
 | `save`, `restore` | for the harness's `state-save` and `state-restore` |
 
 A device asks for `advance`, `snoop` and `folder` with `.wants`. Through

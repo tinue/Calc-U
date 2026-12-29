@@ -160,6 +160,10 @@ second, set with **Choose…**, **Fixed**; ↺ goes back to the folder last used
 | `[folders] host-drive-1500` | Host drive ▸ PC-1500 | **File ▸ Host Drive…** on the PC-1500, PC-1500A, PC-1500D and PC-1501 |
 | `[folders] host-drive-1403` | Host drive ▸ PC-1403 | **File ▸ Host Drive…** on the SC61860 models with a disk drive port |
 
+The host drive's folder is also the one a [device](09-devices.md) gets when you
+plug it in without choosing a folder. For the PC-1500 models it is `Host drive` in
+the Calc-U folder until you choose one.
+
 The host drive has three folders because these models can't read each other's
 program files: the headers differ.
 

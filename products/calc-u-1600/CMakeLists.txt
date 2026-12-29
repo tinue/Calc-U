@@ -297,12 +297,14 @@ if(CALCU_TESTS)
   set(probes ${CMAKE_CURRENT_BINARY_DIR}/test-devices)
   set(probe ${CMAKE_CURRENT_SOURCE_DIR}/tests/devices/probe)
   calcu1600_device(CalcU1600Probe NAME probe FOLDER ${probes}/good SOURCES ${probe}/probe.cpp)
+  calcu1600_device(CalcU1600ProbeFolder NAME folder-probe FOLDER ${probes}/folder SOURCES ${probe}/probe.cpp
+                   DEFINITIONS PROBE_FOLDER)
   calcu1600_device(CalcU1600ProbeAgain NAME same-name FOLDER ${probes}/bad SOURCES ${probe}/probe.cpp)
   calcu1600_device(CalcU1600ProbeLater NAME later-version FOLDER ${probes}/bad SOURCES ${probe}/probe.cpp
                    DEFINITIONS PROBE_VERSION=99)
   calcu1600_device(CalcU1600ProbeNoEntry NAME no-entry FOLDER ${probes}/bad SOURCES ${probe}/no_entry.cpp)
   calcu1600_test_program(CalcU1600DeviceTests ${CMAKE_CURRENT_SOURCE_DIR}/tests/devices/device_tests.cpp)
-  add_dependencies(CalcU1600DeviceTests ${CALCU1600_DEVICES} CalcU1600Probe CalcU1600ProbeAgain CalcU1600ProbeLater
+  add_dependencies(CalcU1600DeviceTests ${CALCU1600_DEVICES} CalcU1600Probe CalcU1600ProbeFolder CalcU1600ProbeAgain CalcU1600ProbeLater
                    CalcU1600ProbeNoEntry)
   target_compile_definitions(CalcU1600DeviceTests PRIVATE "PROBES_DIR=\"${probes}\"")
   calcu_add_test(CalcU1600DeviceTests frequent COMMAND CalcU1600DeviceTests)

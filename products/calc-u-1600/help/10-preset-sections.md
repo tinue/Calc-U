@@ -22,7 +22,7 @@ in [Presets](06-presets.md).
 | `interface:` | `CE-158` (PC-1500, PC-1500A, PC-1600) |
 | `slot-1:`, `slot-2:` | a module by `{ name: … }` (its module name) or `{ file: … }` (a `.module.yaml` file); `slot-2:` only on a model with two slots. On the SC61860 models a RAM card, by its name (`RAM card 32 KB`) or a `.ramcard.yaml` file |
 | `slot-1-rom:`, `slot-2-rom:` | `{ file: … }`: a ROM file whose bytes replace the ROM of the module in that slot ([below](#slot-n-rom)); PC-1500, PC-1500A, PC-1600 |
-| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), of `CSAVE` and `CLOAD` (PC-1500 models, not together with `slot-1:`), or `X:` or `Y:` (SC61860 models with a disk drive port; [The host drive](09-host-drive.md)) |
+| `host-drive:` | `{ folder: … }`: the folder of drive `S3:` (PC-1600), of `CSAVE` and `CLOAD` (PC-1500 models; together with `slot-1:` only when that is a [device](09-devices.md) that takes a folder), or `X:` or `Y:` (SC61860 models with a disk drive port; [The host drive](09-host-drive.md)) |
 | `bus-rom:` | ROM files on the 60-pin connector ([below](#bus-rom)); PC-1500, PC-1500A, PC-1600 |
 | `bus-device:` | a [device](09-devices.md) on the 60-pin connector, by `{ name: … }` or `{ file: … }`; PC-1500 models, PC-1600. `slot-1:` and `slot-2:` of these models take a device in the same way |
 | `debug:` | the debugger's set-up of a project preset ([below](#debug)) |

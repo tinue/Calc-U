@@ -1,6 +1,9 @@
 #pragma once
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "control/ControlRules.hpp"
@@ -24,10 +27,13 @@
 
 namespace calcu::media {
 
-// `mount-host-drive {dir}` (an operation for a plug): the host drive with
-// the folder `dir`, plugged in when it is not (with what the machine's
-// pin-out has follow an attach); when it is, a media swap (the machine goes
-// on). An empty `dir` unplugs it from the place kHostDrivePlace; a module
+// `mount-host-drive {dir}` (an operation for a plug): chooses the folder.
+// Everything plugged in that works with one gets it as a media swap (the
+// machine goes on). Where nothing does, and always where the model has the
+// place kHostDrivePlace, the host drive is plugged in with it, but never in
+// the place of another module: then the folder is only kept, with a notice.
+// The chosen folder also goes to what is plugged in later (HostDrivePart).
+// An empty `dir` unplugs the drive from the place kHostDrivePlace; a module
 // (drivePlace) only loses the folder, since it may hold a program.
 inline const sessions::CommandName kMountHostDriveCommand{"mount-host-drive"};
 
@@ -71,16 +77,37 @@ private:
     bool hostFolders_;
 };
 
-// The command; the folder goes along when the machine is built again in
-// another variant.
+// The product's folders for the host drive.
+struct HostDriveFolders {
+    // Models with the same key share the chosen folder; null: all do.
+    std::function<std::string(const machine::ModelId&)> kind;
+    // The folder for what is plugged in when none was chosen in this session
+    // (the settings'); null: none (the harness, whose runs depend on nobody's
+    // settings).
+    std::function<std::string(const machine::ModelId&)> remembered;
+};
+
+// The command, and the folder of a peripheral that works with one
+// (takesHostFolder) however it is plugged in: the request's own (a preset's
+// host-drive:), else that of the machine's host drive, else the one chosen in
+// this session, else the remembered one. The folder, or that there is none,
+// goes along when the machine is built again in another variant.
 class HostDrivePart final : public sessions::SessionPart {
 public:
-    HostDrivePart(startup::MachineControl& control, bool hostFolders) : control_(control), hostFolders_(hostFolders) {}
+    HostDrivePart(startup::MachineControl& control, bool hostFolders, HostDriveFolders folders)
+        : control_(control), hostFolders_(hostFolders), folders_(std::move(folders)) {}
     void attach(sessions::SessionSetup&) override;
 
 private:
+    void complete(std::vector<machine::PeripheralRequest>&, const machine::ModelId&, machine::Machine* running);
+    std::string folderFor(const machine::ModelId&, machine::Machine* running);
+    std::string kindOf(const machine::ModelId& m) const { return folders_.kind ? folders_.kind(m) : std::string(); }
+
     startup::MachineControl& control_;
     bool hostFolders_;
+    HostDriveFolders folders_;
+    std::map<std::string, std::string> chosen_;   // by kind
+    sessions::SessionContext* context_ = nullptr;
 };
 
 // The preset key `host-drive: { folder: <path> }` (a path relative to the

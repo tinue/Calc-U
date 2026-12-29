@@ -397,7 +397,9 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   the folder, made absolute; the drive is plugged in with it (as by
   `attach`), or, when it is plugged in already, swaps to it without a
   power cycle; `off` unplugs it, or, where the drive is a module in a slot,
-  only takes the folder away (`done` when none is). Refusals: `usage:
+  only takes the folder away (`done` when none is). A module in that slot is
+  never replaced: one that takes no folder stays, and the next device that
+  takes one gets it. Refusals: `usage:
   host-drive <folder> | off`; `The path <path> is no folder.`; `The <model>
   has no host drive.`; the plug check's sentence; the busy sentence.
 - `program-kind`, `load-basic` and `load-code` are offered by a product

@@ -21,6 +21,7 @@ namespace cu1600 {
 // (default: the system clock), the hosting; `owned` is the part's.
 struct SharpSessionOptions : calcu::shell::HostSessionSetup {
     bool hostFolders = true;   // the host hands over a folder (the host drive); a browser cannot
+    bool rememberedFolders = false;   // SharpAppPartOptions::rememberedFolders
 };
 
 calcu::sessions::ProductSession<SharpAppPart> makeSharpSession(Settings& settings, AppPaths& paths,

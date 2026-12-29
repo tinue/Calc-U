@@ -101,8 +101,8 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
   (the example `pc1600/dwx/DiskWorks.pc1600`). A preset whose folder does not
   exist is refused before the machine is touched.
 - **Without a window:** the harness's `host-drive <folder>|off`.
-- **With a [device](09-devices.md) that takes a folder** plugged in, Host
-  Drive… gives the folder to that device.
+- **A [device](09-devices.md) that takes a folder** works in the same folder
+  as `S3:`. Plugged in without `S3:`, it gets the folder you chose last.
 
 ## Compared with a real MEP rev3
 
@@ -124,8 +124,8 @@ On the PC-1500, PC-1500A, PC-1500D and PC-1501 the folder comes with a module, *
 goes into the module slot, adds 16 KB of RAM and turns `CSAVE` and `CLOAD`
 from the cassette to the folder.
 
-1. Choose **File ▸ Host Drive…** and a folder. The module takes the place of
-   the one in the slot, with a power cycle.
+1. Leave the module slot empty, then choose **File ▸ Host Drive…** and a
+   folder. The module goes into the slot, with a power cycle.
 2. Type a program in PRO mode, then `CSAVE "HELLO"`. The file `HELLO.BAS` appears
    in the folder.
 3. Type `NEW`, then `CLOAD "HELLO"`. The program is back.
@@ -152,9 +152,17 @@ from the cassette to the folder.
 - **Other commands** such as `LPRINT` and `MERGE` still go to the CE-150.
 - **Not available:** a command without a name, `CLOAD?`, the second recorder
   (`-1`), the forms `CSAVEa`, `CSAVEr`, `CLOADa` and `CLOADr`, and RESERVE mode.
+- **With a module in the slot,** **Host Drive…** never replaces it. A
+  [device](09-devices.md) that takes a folder gets the folder. Any other module
+  stays as it is, and the folder waits for the next module that takes one.
+- **From the module picker:** a module that takes a folder gets the one you chose
+  last, without asking. If you never chose one, it is `Host drive` in the
+  [Calc-U folder](08-settings.md#folders). A folder that is no longer there is not
+  mounted, and a notice says so.
 - **Another folder:** choose **Host Drive…** again; the computer goes on.
   **File ▸ Unmount "<folder>"** takes the folder away and leaves the module
-  and what is in its RAM. The module picker takes the module out.
+  and what is in its RAM; it stays without a folder until you choose one or plug
+  it in again. The module picker takes the module out.
 - **In a preset:** `host-drive: { folder: <folder> }`. Together with `slot-1:`
   only when that module is a [device](09-devices.md) that takes a folder.
 

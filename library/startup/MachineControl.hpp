@@ -67,6 +67,13 @@ public:
     // ProductMachines::carried, in the order added.
     using Carry = std::function<void(machine::PeripheralRequest&, const machine::PlugEntry&, machine::Machine&)>;
     void addCarry(Carry c) { carries_.push_back(std::move(c)); }
+    // What a part (the host drive) gives the requests of a build, or the one
+    // of an attach or replace, just before the machine gets them, whoever
+    // asked for them. `running`: the machine they are plugged into; null at a
+    // build. Not called by check().
+    using Complete = std::function<void(std::vector<machine::PeripheralRequest>&, const machine::ModelId&,
+                                        machine::Machine* running)>;
+    void addComplete(Complete c) { completes_.push_back(std::move(c)); }
 
     ProductMachines& product() { return product_; }
     const ProductMachines& product() const { return product_; }
@@ -114,6 +121,7 @@ private:
     std::optional<BuiltWith> lastBuild_;
     bool regularDue_ = false;
     std::vector<Carry> carries_;
+    std::vector<Complete> completes_;
 };
 
 } // namespace calcu::startup

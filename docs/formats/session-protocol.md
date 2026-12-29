@@ -756,8 +756,11 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   drive): `dir` plugs the host drive in with that folder (an operation, as
   `attach`), or, when it is plugged in, swaps its folder at once (the
   machine goes on); an empty `dir` unplugs it (done at once when none is).
-  Where the drive is a module in a slot (the PC-1500 models), it takes the
-  place of the module there, and an empty `dir` only takes the folder away.
+  Every device that works with a folder gets the same one.
+  Where the drive is a module in a slot (the PC-1500 models), it is plugged
+  in only when no such device is there and the slot is empty; with another
+  module in the slot the folder is kept for the next device, and a notice
+  says so. There an empty `dir` only takes the folder away.
   Refused: `The <model> has no host drive.`, `A host folder cannot be
   mounted here.` (a host that hands over no folder, the Web), the plug
   check's sentence, the busy sentence. The control state's product

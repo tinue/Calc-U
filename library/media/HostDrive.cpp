@@ -1,5 +1,6 @@
 #include "media/HostDrive.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <utility>
@@ -49,6 +50,14 @@ HostDriveFolder* driveFolder(Machine& m) {
         if (!any) any = f;
     }
     return any;
+}
+
+// The folder of everything plugged in that works with one.
+std::vector<HostDriveFolder*> folderTakers(Machine& m) {
+    std::vector<HostDriveFolder*> out;
+    for (const auto& e : m.capabilities(HostDriveFolder::kKind))
+        if (auto* f = machine::capabilityAs<HostDriveFolder>(m, e.id)) out.push_back(f);
+    return out;
 }
 
 std::string folderOf(const Machine& m) {
@@ -114,43 +123,97 @@ void HostDriveRules::productEntries(const Machine& m, const control::ControlStat
 
 // ── HostDrivePart ───────────────────────────────────────────────────────
 
+std::string HostDrivePart::folderFor(const machine::ModelId& model, Machine* running) {
+    if (running && plugged(*running))
+        if (std::string mounted = folderOf(*running); !mounted.empty()) return mounted;
+    const auto chosen = chosen_.find(kindOf(model));
+    const std::string folder = chosen != chosen_.end() ? chosen->second
+                               : folders_.remembered   ? folders_.remembered(model)
+                                                       : std::string();
+    std::error_code ec;
+    if (folder.empty() || std::filesystem::is_directory(files::toPath(folder), ec)) return folder;
+    if (context_) {
+        context_->notice("The folder " + folder + " is not there, so none is mounted. Choose one with Host Drive….");
+        context_->appLog().warn("Host drive: the folder " + folder + " is not there" +
+                                (ec ? ": " + ec.message() : std::string()) + "; none is mounted.");
+    }
+    return {};
+}
+
+void HostDrivePart::complete(std::vector<machine::PeripheralRequest>& requests, const machine::ModelId& model,
+                             Machine* running) {
+    if (!hostFolders_) return;
+    std::optional<std::string> folder;   // looked for once, when somebody needs it
+    for (const auto& r : requests)
+        if (const auto* own = dynamic_cast<const HostDriveRequest*>(r.content.get()); own && !own->folder.empty())
+            folder = own->folder;
+    for (auto& r : requests) {
+        const machine::PeripheralDescriptor* d = control_.product().catalogue().peripheral(r.peripheral);
+        if (!d || !d->takesHostFolder) continue;
+        if (r.content && r.content != d->productData) continue;   // it has its folder, or none on purpose
+        if (!folder) folder = folderFor(model, running);
+        if (folder->empty()) continue;
+        r.content = std::make_shared<HostDriveRequest>(*folder);
+        if (context_) context_->log("Host drive: " + *folder);
+    }
+}
+
 void HostDrivePart::attach(sessions::SessionSetup& setup) {
-    // A build in another variant keeps the folder.
+    context_ = &setup.context();
+    control_.addComplete([this](std::vector<machine::PeripheralRequest>& r, const machine::ModelId& model, Machine* running) {
+        complete(r, model, running);
+    });
+    // A build in another variant keeps the folder, and that there is none.
     control_.addCarry([](machine::PeripheralRequest& r, const machine::PlugEntry& e, Machine& m) {
         for (const auto& c : m.capabilities(HostDriveFolder::kKind)) {
             const auto* owner = std::get_if<machine::PeripheralOwner>(&c.owner);
             const auto* f = machine::capabilityAs<HostDriveFolder>(m, c.id);
-            if (owner && f && owner->place == e.place && !f->folder().empty())
-                r.content = std::make_shared<HostDriveRequest>(f->folder());
+            if (owner && f && owner->place == e.place) r.content = std::make_shared<HostDriveRequest>(f->folder());
         }
     });
     setup.command(kMountHostDriveCommand, [this](const Value& args, sessions::SessionContext& s) -> sessions::CommandOutcome {
         if (s.busy()) return sessions::Refused{sessions::kAnotherOperationRuns};
         Machine* m = s.machine();
         if (!m) return sessions::Refused{sessions::kNoMachine};
-        const std::optional<DrivePlace> drive = drivePlace(control_.product().catalogue(), m->descriptor());
+        const machine::Catalogue& catalogue = control_.product().catalogue();
+        const std::optional<DrivePlace> drive = drivePlace(catalogue, m->descriptor());
         if (!drive) return sessions::Refused{noDriveText(m->descriptor())};
         if (!hostFolders_) return sessions::Refused{kNoHostFolderHere};
         const std::string dir = sessions::textArg(args, "dir");
+        const std::vector<HostDriveFolder*> takers = folderTakers(*m);
+        const bool ownPlace = drive->place == placePath();
+
         startup::PlugChange ch;
         ch.place = drive->place;
-        auto* f = driveFolder(*m);
-        if (dir.empty() && plugged(*m)) {
+        bool change = false;
+        std::string notice;
+        if (dir.empty()) {
             ch.kind = startup::PlugChange::Kind::Detach;
-        } else if (f) {
-            f->setFolder(dir);   // another folder, or a module without one: a media swap
-            s.log(dir.empty() ? std::string("Host drive: no folder") : "Host drive: " + dir);
-            return sessions::Done{};
-        } else if (dir.empty()) {
-            return sessions::Done{};
-        } else {
-            bool taken = false;
-            for (const auto& e : m->plugged().byPlace) taken = taken || e.place == drive->place;
-            ch.kind = taken ? startup::PlugChange::Kind::Replace : startup::PlugChange::Kind::Attach;
-            ch.request = control_.requestFor(ch.place, drive->peripheral, std::nullopt);
-            ch.request.content = std::make_shared<HostDriveRequest>(dir);
+            change = plugged(*m);
+        } else if (ownPlace ? !plugged(*m) : takers.empty()) {
+            const machine::Plugged now = m->plugged();
+            const auto there = std::find_if(now.byPlace.begin(), now.byPlace.end(),
+                                            [&](const machine::PlugEntry& e) { return e.place == drive->place; });
+            if (there == now.byPlace.end()) {
+                ch.kind = startup::PlugChange::Kind::Attach;
+                ch.request = control_.requestFor(ch.place, drive->peripheral, std::nullopt);
+                ch.request.content = std::make_shared<HostDriveRequest>(dir);
+                change = true;
+            } else {
+                const machine::PeripheralDescriptor* d = catalogue.peripheral(there->peripheral);
+                notice = "The " + (d && !d->name.empty() ? d->name : there->peripheral.value) +
+                         " uses no folder; the next module that does will get \"" + folderName(dir) + "\".";
+            }
         }
-        if (auto refused = control_.check(*m, ch)) return sessions::Refused{refused->reason};
+        if (change)
+            if (auto refused = control_.check(*m, ch)) return sessions::Refused{refused->reason};
+
+        if (dir.empty()) chosen_.erase(kindOf(m->model()));
+        else chosen_[kindOf(m->model())] = dir;
+        for (HostDriveFolder* f : takers) f->setFolder(dir);   // a media swap
+        if (!takers.empty()) s.log(dir.empty() ? std::string("Host drive: no folder") : "Host drive: " + dir);
+        if (!notice.empty()) s.notice(notice);
+        if (!change) return sessions::Done{};
         return sessions::StartOperation{[this, ch](sessions::OperationContext& o) -> sessions::Task<sessions::OperationResult> {
             co_await control_.change(o, ch);
             co_return sessions::OperationResult{};

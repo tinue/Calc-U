@@ -23,6 +23,12 @@ MachineController::MachineController(QObject* parent) : QObject(parent) {
     options.settings = &AppPaths::folders().settings();
     options.appLog = &calcu::shell::hostAppLog();
     options.appLogLevel = calcu::shell::hostAppLogLevelOfRun();
+    options.rememberedFolders = true;
+    options.settingsInUse = [](std::string_view section, std::string_view key) -> std::optional<std::string> {
+        const auto kind = cu1600::OpenFolder::HostDrive1500;
+        if (section != "folders" || key != cu1600::openFolderKind(kind)) return std::nullopt;
+        return cu1600::hostDriveStartFolder(AppSettings::settings(), AppPaths::paths(), kind);
+    };
     options.settingsChanged = [this](std::string_view section, std::string_view) {
         if (section == "storage") app().refreshSerialLinkDirectory();
     };
