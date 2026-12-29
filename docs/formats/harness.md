@@ -125,6 +125,7 @@ agree byte for byte between runs. Attach replaces no path.
 | `--json` | Each reply as one JSON object (§3.2) |
 | `--settings <file>` | Use this settings file. Without it the defaults are used, and no settings file is read or written |
 | `--save-folder <dir>` | Use this save folder (made if missing). Without it an empty folder made for the run, removed at its end. Media lie in it as in the app's: with Calc-U-1600 in `Memory modules`, `RAM cards`, `Floppies` and `Cassettes` |
+| `--devices <dir>` | Load the compiled devices of this folder too ([device.md §1](device.md#1-the-file)). Calc-U-1600; refused for another product |
 | `--output-folder <dir>` | Traces and screenshots go here (made if missing). Without it, to the save folder |
 | `--clock <YYYY-MM-DDThh:mm:ss>` | The local date and time handed to a real-time clock at a build and at `sync-clock`; in between the clock runs in emulated time, so a program that sets it keeps its time. The year is 1970 or later |
 | `--app-log-level <level>` | The app log's level: `error`, `warn` (the default), `info` or `debug`. Each app log line at that level or above goes to standard error as `app-log <level>: <text>`; the replies stay on standard output. The app log is not the session's `log` (`state log`) |
@@ -303,7 +304,7 @@ A usage error is `refused: usage: <the command's usage>`.
 |---|---|
 | `model <name>` | `model {name}` |
 | `variant <name>` | `variant {name}` |
-| `attach <place> <peripheral>[:<variant>]` | `attach {place, peripheral, variant?}` |
+| `attach <place> <peripheral>[:<variant>]`, `attach <place> file:<path>` | `attach {place, peripheral, variant?}`, `attach {place, file}`: a [device](device.md) by its file, the path made absolute |
 | `detach <place>` | `detach {place}` |
 | `reset` | `reset` |
 | `cold-boot` | `cold-boot` |
@@ -395,7 +396,8 @@ Each replies `done` or `refused: <reason>` when its operation has ended.
   command `mount-host-drive`, `media/HostDrive`): the rest of the line is
   the folder, made absolute; the drive is plugged in with it (as by
   `attach`), or, when it is plugged in already, swaps to it without a
-  power cycle; `off` unplugs it (`done` when none is). Refusals: `usage:
+  power cycle; `off` unplugs it, or, where the drive is a module in a slot,
+  only takes the folder away (`done` when none is). Refusals: `usage:
   host-drive <folder> | off`; `The path <path> is no folder.`; `The <model>
   has no host drive.`; the plug check's sentence; the busy sentence.
 - `program-kind`, `load-basic` and `load-code` are offered by a product
@@ -635,7 +637,7 @@ input, and sends `quit` then, with exit status 0.
 
 | Case | Exit 2 with |
 |---|---|
-| `--product`, `--settings`, `--save-folder`, `--output-folder`, `--rom-folder`, `--roms`, `--clock` | `<option> does not apply to an attached harness: it works with the app's own product, settings and folders.` |
+| `--product`, `--settings`, `--save-folder`, `--devices`, `--output-folder`, `--rom-folder`, `--roms`, `--clock` | `<option> does not apply to an attached harness: it works with the app's own product, settings and folders.` |
 | Another argument | `usage: calcu attach [--port N] [--json] [--messages]` |
 | No connection | `Cannot attach to 127.0.0.1:<port>: <system error>` |
 | `--json`, and the reply to `json on` is not `{"done":true,…}` | `The app did not switch to JSON: <the reply>` (or `no reply`), after sending `quit` |

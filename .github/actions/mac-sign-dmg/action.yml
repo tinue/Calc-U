@@ -18,6 +18,9 @@ inputs:
   volume-name:
     description: the .dmg's volume name
     required: true
+  entitlements:
+    description: an entitlements file for the .app itself, not for what it embeds; none by default
+    default: ''
   certificate-p12-base64:
     required: true
   certificate-password:
@@ -65,6 +68,7 @@ runs:
       shell: bash
       env:
         APP: ${{ inputs.app }}
+        ENTITLEMENTS: ${{ inputs.entitlements }}
       run: |
         set -euo pipefail
         . "$GITHUB_ACTION_PATH/apple_call.sh"
@@ -72,6 +76,11 @@ runs:
         # under Contents/Frameworks too, not just the outer bundle.
         retried codesign --deep --force --timestamp --options runtime \
           --sign "$APP_IDENTITY" --keychain "$SIGN_KEYCHAIN" "$APP"
+        # The bundle once more, alone: with --deep every library would get them.
+        if [ -n "$ENTITLEMENTS" ]; then
+          retried codesign --force --timestamp --options runtime --entitlements "$ENTITLEMENTS" \
+            --sign "$APP_IDENTITY" --keychain "$SIGN_KEYCHAIN" "$APP"
+        fi
         codesign --verify --deep --strict --verbose=2 "$APP"
 
     - name: Notarize the .app

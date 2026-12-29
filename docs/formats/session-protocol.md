@@ -697,7 +697,7 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
 | `start` | command, operation | `{model?, preset?}` | — |
 | `model` | command, operation; ends a running one | `{name}` | — |
 | `variant` | command, operation | `{name}` | — |
-| `attach` | command, operation | `{place, peripheral, variant?}` | — |
+| `attach` | command, operation | `{place, peripheral, variant?}` or `{place, file}` | — |
 | `detach` | command, operation | `{place}` | — |
 | `reset` | command, operation; ends a running one | — | — |
 | `cold-boot` | command, operation; ends a running one | — | — |
@@ -745,7 +745,8 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   bad). A preset (also a startup preset) whose model, variant or
   peripheral cannot run is not built: its build is refused with that
   sentence (`The <peripheral> cannot be used: <files> … missing.`).
-- `attach`: `place` is a place path with `/`; the same peripheral and
+- `attach`: `file` is the path of a [device](device.md), in place of
+  `peripheral`. `place` is a place path with `/`; the same peripheral and
   variant again is done at once; into a full place that takes one, it
   replaces. `detach` of an empty place is done at once.
 - `model`, `reset` and `cold-boot` stop a running operation when they
@@ -755,6 +756,8 @@ it opens the platform's file chooser and sends `choose-startup-preset`.
   drive): `dir` plugs the host drive in with that folder (an operation, as
   `attach`), or, when it is plugged in, swaps its folder at once (the
   machine goes on); an empty `dir` unplugs it (done at once when none is).
+  Where the drive is a module in a slot (the PC-1500 models), it takes the
+  place of the module there, and an empty `dir` only takes the folder away.
   Refused: `The <model> has no host drive.`, `A host folder cannot be
   mounted here.` (a host that hands over no folder, the Web), the plug
   check's sentence, the busy sentence. The control state's product

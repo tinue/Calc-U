@@ -267,4 +267,6 @@ jobs:
       apt-packages: qt6-multimedia-dev qt6-image-formats-plugins
       qt-modules: qtmultimedia qtimageformats
       prepare: SHARPDX_PLATFORM="$CALCU_PLATFORM" ../../tools/sharpdx/fetch.sh
+      # The users' own compiled devices (docs/formats/device.md) load into the app.
+      mac-entitlements: products/calc-u-1600/frontends/qt6/resources/macos/Calc-U-1600.entitlements
     secrets: inherit

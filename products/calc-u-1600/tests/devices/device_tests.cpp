@@ -14,6 +14,7 @@
 #include "app/devices/DeviceLibrary.hpp"
 #include "files/Files.hpp"
 #include "harness/HarnessRun.hpp"
+#include "media/HostDrive.hpp"
 
 using namespace harnesstest;
 using calcu::testing::TempFolder;
@@ -420,6 +421,55 @@ TEST(host_drive_1500_folder_and_list) {
     typed(r, "10 REM KEPT");
     CHECK_EQ(typed(r, "MEM"), std::string("22319"));
     CHECK(starts(r.line("detach slot-1"), "done"));
+}
+
+// File ▸ Host Drive…: the module goes into the slot; Unmount takes only the
+// folder away.
+TEST(host_drive_1500_mount_and_unmount) {
+    SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
+    TempFolder scratch("calcu-hostdrive-test");
+    const fs::path a = scratch.path() / "a", b = scratch.path() / "b";
+    fs::create_directories(a);
+    fs::create_directories(b);
+    Run r;
+    const auto mount = [&](const std::string& dir) {
+        const auto reply = r.server->host().command(calcu::sessions::Command{
+            calcu::media::kMountHostDriveCommand, calcu::sessions::Value::object({{"dir", dir}})});
+        return reply.done ? std::string("done") : reply.reason;
+    };
+    const auto inSlot = [&] {
+        for (const auto& e : r.machine()->plugged().byPlace)
+            if (e.place == sharptest::place("slot-1")) return e.peripheral.value;
+        return std::string();
+    };
+    CHECK(starts(r.line("model PC-1500"), "done"));
+    CHECK_EQ(mount(""), std::string("done"));   // nothing to take away
+    CHECK_EQ(inSlot(), std::string());
+    CHECK_EQ(r.line("attach slot-1 CE-155"), std::string("done\n"));
+    CHECK_EQ(mount(a.generic_string()), std::string("done"));
+    CHECK_EQ(inSlot(), std::string("Host drive"));
+    CHECK(has(r.line("state control-state"), "Unmount \\\"a\\\""));
+    r.line("key cl");
+    r.line("type NEW0");
+    r.line("wait");
+    typed(r, "10 REM KEPT");
+    CHECK_EQ(typed(r, "CSAVE \"X\""), std::string(">"));
+    CHECK(fs::exists(a / "X"));
+    CHECK_EQ(mount(b.generic_string()), std::string("done"));   // the machine goes on
+    CHECK_EQ(typed(r, "CSAVE \"Y\""), std::string(">"));
+    CHECK(fs::exists(b / "Y"));
+    CHECK_EQ(mount(""), std::string("done"));
+    CHECK_EQ(inSlot(), std::string("Host drive"));
+    CHECK_EQ(typed(r, "CSAVE \"Z\""), std::string("ERROR 160"));
+    CHECK_EQ(typed(r, "LIST"), std::string("10:REM  KEPT"));
+    // Another ROM revision keeps the module and its folder.
+    CHECK_EQ(mount(b.generic_string()), std::string("done"));
+    CHECK(starts(r.line("variant A01"), "done"));
+    CHECK_EQ(inSlot(), std::string("Host drive"));
+    CHECK(has(r.line("state control-state"), "Unmount \\\"b\\\""));
+    // The slot holds one module.
+    writeBytes(scratch.path() / "two.pc1500", "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-155 }\nhost-drive: { folder: a }\n");
+    CHECK(has(r.line("preset " + (scratch.path() / "two.pc1500").generic_string()), "cannot be used together"));
 }
 
 // Folder, tape and serial port side by side: OPN and SETDEV choose.
