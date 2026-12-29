@@ -97,6 +97,9 @@ std::optional<std::string> Paths::folder(Folder which) const {
     case Folder::Traces: return traceFolder();
     case Folder::Screenshots: return screenshotFolder();
     case Folder::SerialLinks: return serialLinkFolder();
+    case Folder::Devices:
+        if (dirs_.frontend == FrontendKind::Web || saveFolder().empty()) return std::nullopt;
+        return inSaveFolder(which);
     }
     return std::nullopt;
 }

@@ -234,7 +234,7 @@ TEST(cold_boot_empties_memory_and_ce151_ce155) {
         auto m = bootedSharp(c, k.model, {moduleRequest(k.module, "slot-1")});
         CHECK(m != nullptr);
         if (!m) continue;
-        const auto fresh = sharp::moduleCardOf(moduleRequest(k.module, "slot-1"), *c.peripheral(PeripheralId{k.module}));
+        const auto fresh = sharp::moduleCardOf(moduleRequest(k.module, "slot-1"), *c.peripheral(PeripheralId{k.module}), 1000000);
         const std::uint16_t own = freeRam(*m);
         CHECK(scribbleModule(*m, 1));
         if (std::string(k.model) != "PC-1600") CHECK(pokePattern(*m, own));

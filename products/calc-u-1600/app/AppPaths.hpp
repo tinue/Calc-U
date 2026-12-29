@@ -36,6 +36,10 @@ struct BundleDirs {
     // cassettes/ in bundledResources (media::bundledFloppies,
     // media::bundledCassettes); the harness names the source tree's.
     std::string floppies, cassettes;
+    // The bundled devices (devices/, app/devices/DeviceLibrary): empty =
+    // devices/ in bundledResources; and a folder of devices of this run only
+    // (the harness's --devices).
+    std::string devices, moreDevices;
 };
 
 // A bundled preset as Settings stores it: "examples:pc1600/basic/hanoi.pc1600",
@@ -57,6 +61,11 @@ public:
     std::string bundledCassettesDir() const {
         return m_bundle.cassettes.empty() ? calcu::media::bundledCassettes(m_bundle.bundledResources) : m_bundle.cassettes;
     }
+    std::string bundledDevicesDir() const {
+        if (!m_bundle.devices.empty() || m_bundle.bundledResources.empty()) return m_bundle.devices;
+        return m_bundle.bundledResources + "/devices";
+    }
+    const std::string& moreDevicesDir() const { return m_bundle.moreDevices; }
     const std::string& homeDir() const { return m_paths.hostDirs().home; }
     std::string bundledExamplesDir() const;
     // The library's places (settings file, save folder, ...).

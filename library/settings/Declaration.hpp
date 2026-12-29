@@ -48,7 +48,7 @@ struct KeyDecl {
 };
 
 // The places a product writes to (Paths).
-enum class Folder { Save, Modules, RamCards, Floppies, Cassettes, Traces, Screenshots, SerialLinks };
+enum class Folder { Save, Modules, RamCards, Floppies, Cassettes, Traces, Screenshots, SerialLinks, Devices };
 
 struct ProductDecl {
     std::string productName;           // as written: "Calc-U-59", "Calc-U-1600"

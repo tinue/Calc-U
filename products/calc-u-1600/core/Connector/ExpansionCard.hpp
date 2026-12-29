@@ -6,6 +6,10 @@
 
 #include "../Machine/StateRecords.hpp"
 
+namespace sharp {
+class DeviceInstance;
+}
+
 // Card interface + pin-state type for the 40-pin connector family
 // (ExpansionConnector on the PC-1500/1500A, MemorySlotConnector on the
 // PC-1600). The 60-pin plug has its own contacts: SystemBusCard.hpp.
@@ -36,19 +40,18 @@ struct PinState {
     //   pin[4]  PC-1500 Y0 (CS &0000-&3FFF) / PC-1600 RAM2 (Slot 1) or RAM1 (Slot 2) CS
     //   pin[5]  PC-1500 S4        / PC-1600 PVOUT
     //   pin[6]  PC-1500 DME0      / PC-1600 MREQ
-    //   pin[15] INHIBIT / INH (an output of the card; no card drives it)
+    //   pin[15] INHIBIT / INH (an output of the card: DeviceSet::inhibited())
     //   pin[16] PC-1500 S1 (PC-1500A S3) / PC-1600 S1 (Slot 1) or K0 (Slot 2)
     //   pin[17] PC-1500 S2 (PC-1500A S4) / PC-1600 S2 (Slot 1) or K1 (Slot 2)
     //   pin[18] PC-1500 S3 (PC-1500A S5) / PC-1600 S3 (Slot 1) or K2 (Slot 2)
     //   pin[19] PC-1500 Y2 (CS &8000-&BFFF) / PC-1600 PT
     bool pin[41] = {};
 
-    // True when this write originates from a host poke() -- the
-    // debug/preset-loader path -- rather than a guest-CPU store. A card that
-    // gates runtime writes (e.g. the CE-163F's flash banks, which otherwise
-    // need a JEDEC unlock sequence) treats a direct write as an
-    // unconditional array write. Always false for reads and for guest-CPU
-    // writes.
+    // True when this access comes from the host -- a debugger's peek, a
+    // poke() of the debug/preset-loader path -- rather than the guest CPU.
+    // A card that gates runtime writes (e.g. the CE-163F's flash banks, which
+    // otherwise need a JEDEC unlock sequence) treats a direct write as an
+    // unconditional array write; a direct read changes nothing in the card.
     bool direct = false;
 
     // True when this is an I/O-space write (an `OUT (n),A` on the PC-1600),
@@ -161,6 +164,10 @@ public:
     /// without a battery of its own forgets its RAM, as the real device
     /// would. Default: nothing.
     virtual void powerLoss() {}
+
+    /// The device behind this card (DeviceCard.hpp), null for every other
+    /// card: the machine gives it time and power.
+    virtual sharp::DeviceInstance* device() const { return nullptr; }
 };
 
 // A card on a connector numbered with PinState's 40-pin contacts.

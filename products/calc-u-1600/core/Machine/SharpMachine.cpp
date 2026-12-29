@@ -14,6 +14,12 @@ namespace {
 
 bool isSlot(const PlaceName& p) { return p.value == kSlot1 || p.value == kSlot2; }
 
+// The host drive's folder that comes with the request.
+void giveFolder(DeviceInstance& device, const PeripheralRequest& req) {
+    const auto* r = dynamic_cast<const calcu::media::HostDriveRequest*>(req.content.get());
+    if (auto* folder = device.folder(); folder && r) folder->setFolder(r->folder);
+}
+
 } // namespace
 
 const std::vector<std::uint8_t>* romImageOf(const PeripheralRequest& req, const PeripheralDescriptor& d, std::size_t index) {
@@ -24,10 +30,16 @@ const std::vector<std::uint8_t>* romImageOf(const PeripheralRequest& req, const 
     return nullptr;
 }
 
-std::unique_ptr<ExpansionCard> moduleCardOf(const PeripheralRequest& req, const PeripheralDescriptor& d) {
+std::unique_ptr<ExpansionCard> moduleCardOf(const PeripheralRequest& req, const PeripheralDescriptor& d,
+                                            std::uint32_t clockHz) {
     if (auto* m = dynamic_cast<const ModuleCard*>(req.content.get()); m && m->card) return std::move(m->card);
     if (auto* m = dynamic_cast<const ModuleContent*>(req.content.get()))   // a module medium
         return std::make_unique<SoftwareDefinedCard>(m->definition);
+    if (auto* device = dynamic_cast<const DeviceData*>(d.productData.get())) {
+        auto card = std::make_unique<SlotDeviceCard>(*device, clockHz);
+        giveFolder(*card->device(), req);
+        return card;
+    }
     if (auto* def = dynamic_cast<const ModuleDefinitionData*>(d.productData.get())) {
         if (auto* rom = dynamic_cast<const SlotRomRequest*>(req.content.get())) {
             MemoryCardDefinition withRom = def->definition;
@@ -95,6 +107,7 @@ void SharpMachine::coldBoot() {
     for (const PlugEntry& e : m_plugged)
         if (e.place.steps.size() == 1 && isSlot(e.place.steps[0]))
             if (ExpansionCard* card = moduleIn(e.place.steps[0])) card->powerLoss();
+    coreDevices().powerLost();
     coreColdBoot();
 }
 
@@ -181,12 +194,12 @@ void SharpMachine::plug(PeripheralRequest req, const PeripheralDescriptor& d, Ti
     auto descriptor = std::make_shared<PeripheralDescriptor>(d);
     if (isSlot(place) && running()) {
         // The card is made now, so the slot shows it before the off point.
-        auto card = moduleCardOf(*request, d);
+        auto card = moduleCardOf(*request, d, clockHz());
         m_waitingModules.emplace_back(place, card.get());
         request->content = std::make_shared<ModuleCard>(std::move(card));
     }
     auto change = [this, request, descriptor, place] {
-        corePlug(*request, *descriptor);
+        plugNow(*request, *descriptor);
         // The switch's position reaches the card it belongs to.
         if (auto* table = switchesAt(place))
             if (ExpansionCard* card = moduleNow(place)) card->setWriteProtected(table->on(ControlId{"write-protect"}));
@@ -204,9 +217,40 @@ void SharpMachine::unplug(const PlacePath& path, const PeripheralId& id) {
     m_switches.erase(std::remove_if(m_switches.begin(), m_switches.end(), [&](const auto& s) { return s.first == place; }),
                      m_switches.end());
     if (isSlot(place) && running()) m_waitingModules.emplace_back(place, nullptr);
-    auto change = [this, place, id] { coreUnplug(place, id); };
+    auto change = [this, place, id] { unplugNow(place, id); };
     if (running()) m_waiting.push_back(std::move(change));
     else change();
+}
+
+void SharpMachine::plugNow(const PeripheralRequest& req, const PeripheralDescriptor& d) {
+    const auto* device = dynamic_cast<const DeviceData*>(d.productData.get());
+    if (device && !isSlot(req.place.steps.at(0))) {
+        m_busDevice = std::make_unique<BusDeviceCard>(*device, clockHz());
+        giveFolder(*m_busDevice->device(), req);
+        coreSystemBus().attach(m_busDevice.get());
+    } else {
+        corePlug(req, d);
+    }
+    findDevices();
+}
+
+void SharpMachine::unplugNow(const PlaceName& place, const PeripheralId& id) {
+    if (place.value == kBusDevicePlace) {
+        coreSystemBus().detach(m_busDevice.get());
+        m_busDevice.reset();
+    } else {
+        coreUnplug(place, id);
+    }
+    findDevices();
+}
+
+void SharpMachine::findDevices() {
+    std::vector<DeviceInstance*> devices;
+    for (const char* slot : {kSlot1, kSlot2})
+        if (const ExpansionCard* card = moduleIn(PlaceName{slot}))
+            if (DeviceInstance* d = card->device()) devices.push_back(d);
+    if (m_busDevice) devices.push_back(m_busDevice->device());
+    coreDevices().set(std::move(devices), !coreSwitchedOff());
 }
 
 void SharpMachine::makeSwitches(const PlaceName& place, const std::vector<SwitchPosition>& positions) {
@@ -255,6 +299,14 @@ void SharpMachine::offerCommon(std::vector<Offered>& offered) {
     for (const PlugEntry& e : m_plugged) {
         const PlaceName& place = e.place.steps.at(0);
         if (auto* t = switchesAt(place)) offered.push_back(byPeripheral(e, *t));
+        const DeviceInstance* device = nullptr;
+        if (isSlot(place)) {
+            if (const ExpansionCard* card = moduleNow(place)) device = card->device();
+        } else if (place.value == kBusDevicePlace && m_busDevice) {
+            device = m_busDevice->device();
+        }
+        if (device)
+            if (auto* folder = const_cast<DeviceInstance*>(device)->folder()) offered.push_back(byPeripheral(e, *folder));
         SlotModuleMedium* medium = place.value == kSlot1 ? &m_slotMedia[0] : place.value == kSlot2 ? &m_slotMedia[1] : nullptr;
         if (medium && medium->present()) offered.push_back(byPeripheral(e, *medium));   // a module medium
     }
@@ -301,6 +353,12 @@ void SharpMachine::stateIo(Io& io) {
         if constexpr (Io::kRestoring) table->restore({SwitchPosition{ControlId{"write-protect"}, on}});
     }
     io.end();
+    for (DeviceInstance* d : coreDevices().all()) {
+        io.begin("DEVI");
+        if constexpr (Io::kRestoring) d->restoreState(io);
+        else d->saveState(io);
+        io.end();
+    }
     if constexpr (Io::kRestoring) coreRestoreState(io);
     else coreSaveState(io);
 }
@@ -311,7 +369,15 @@ std::vector<std::uint8_t> SharpMachine::saveState() const {
     return w.take();
 }
 
+std::optional<std::string> SharpMachine::cannotSave() const {
+    for (const DeviceInstance* d : const_cast<SharpMachine*>(this)->coreDevices().all())
+        if (!d->canSave()) return "The device " + d->name() + " cannot save its state.";
+    return std::nullopt;
+}
+
 std::optional<std::string> SharpMachine::restoreState(const std::vector<std::uint8_t>& bytes) {
+    // Without a state to go back to, a restore that fails would change the machine.
+    if (auto why = cannotSave()) return why;
     std::vector<std::uint8_t> before = saveState();
     StateReader r(bytes);
     stateIo(r);

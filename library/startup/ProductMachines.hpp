@@ -44,6 +44,17 @@ public:
     // A ROM image the product bundles outside the RomSet (Calc-U-1600's host
     // drive): added to a request's images after the set's.
     virtual void addRoms(machine::PeripheralRequest& request) const { (void)request; }
+    // A peripheral in a file of its own (Calc-U-1600's compiled devices):
+    // whether the name is such a file's, and the peripheral of the file, put
+    // into the catalogue when it is not there yet, or the reason as a sentence.
+    virtual bool isPeripheralFile(const std::string& path) const { (void)path; return false; }
+    struct FromFile {
+        std::optional<machine::PeripheralId> id;
+        std::string problem;
+    };
+    virtual FromFile peripheralFromFile(const std::string& path) {
+        return {std::nullopt, "The file " + path + " is no peripheral of this product."};
+    }
 
 protected:
     ~ProductMachines() = default;

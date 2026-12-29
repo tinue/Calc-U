@@ -59,7 +59,8 @@ cs::ProductDecl makeDecl() {
                  {cs::Folder::Floppies, "Floppies", "disk images"},
                  {cs::Folder::Cassettes, "Cassettes", "recorded tapes"},
                  {cs::Folder::Screenshots, "Screenshots", "pictures of the machine"},
-                 {cs::Folder::Traces, "Traces", "recorded instructions"}};
+                 {cs::Folder::Traces, "Traces", "recorded instructions"},
+                 {cs::Folder::Devices, "Devices", "compiled devices"}};
     d.keys.push_back(cs::family::saveFolder());
     d.keys.push_back(cs::family::traceMaxFileSizeMb());
     d.keys.push_back(cs::family::soundVolume());

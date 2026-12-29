@@ -517,6 +517,8 @@ private:
     /// seedClock().
     void coreColdBoot() override;
     ExpansionCard* moduleIn(const calcu::machine::PlaceName&) override;
+    SystemBus& coreSystemBus() override { return m_z80Mem.systemBus(); }
+    sharp::DeviceSet& coreDevices() override { return m_z80Mem.devices(); }
     void corePlug(const calcu::machine::PeripheralRequest&, const calcu::machine::PeripheralDescriptor&) override;
     void coreUnplug(const calcu::machine::PlaceName&, const calcu::machine::PeripheralId&) override;
     void offer(std::vector<Offered>&, const std::vector<calcu::machine::PlugEntry>&) override;

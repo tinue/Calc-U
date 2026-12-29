@@ -94,7 +94,7 @@ Applies SharpModelRules::applies(std::string_view k) const {
     // vocabulary has (the reader refuses the TI's as unknown before).
     if (k == "pause" || k == "pause-on-start" || k == "step" || k == "resume") return Applies::Undefined;
     if (k == "debug-panel") return Applies::NotForThisModel;
-    if (!pc1600() && (k == "slot-2" || k == "host-drive" || k == "floppy" || k == "slot-2-rom"))
+    if (!pc1600() && (k == "slot-2" || k == "floppy" || k == "slot-2-rom"))
         return Applies::NotForThisModel;
     return Applies::Yes;
 }
@@ -109,6 +109,12 @@ void SharpModelRules::checkHeader(const calcu::presets::LoadPlan& plan, calcu::p
     }
     if (printer && interface)
         ctx.error(std::max(printer->line, interface->line), "The CE-1600P and the CE-158 cannot be used together.");
+    // The PC-1500's host drive is a module: the slot takes one.
+    for (const auto& h : ctx.headerPeripherals())
+        for (const auto& r : plan.places)
+            if (r.request.place == h.place && h.place.steps.front().value == sharp::kSlot1)
+                ctx.error(r.line, "The host drive takes " + h.place.steps.front().value + " of the " + m_model +
+                                      ", so host-drive: and " + h.place.steps.front().value + ": cannot be used together.");
     checkSharpHeader(plan, ctx);
 }
 

@@ -165,8 +165,10 @@ private:
     static bool isLcdPort(uint16_t addr) { return (addr & 0xDFE0) == 0x8040; }
 
     /// The 60-pin contacts of an LH5803 cycle (PC1600BusDrive::lh5803Pins).
-    SystemBusPins busPins(uint16_t addr, bool forWrite, bool me1) const {
-        return PC1600BusDrive::lh5803Pins(addr, forWrite, me1, m_pu, m_pv);
+    SystemBusPins busPins(uint16_t addr, bool forWrite, bool me1, bool direct = false) const {
+        SystemBusPins pins = PC1600BusDrive::lh5803Pins(addr, forWrite, me1, m_pu, m_pv);
+        pins.direct = direct;
+        return pins;
     }
 
     /// The SC7852's LHA90 pin (Ref/CPU/PC-1600-SC7852-Pinout-and-Control-Regs.md,
@@ -183,7 +185,7 @@ private:
     void mirrorPc1500Display(uint16_t addr);
     /// Offers an access to the cards on PC1600Memory::systemBus().
     /// True (with *value set, for a read) when a card claims it.
-    bool cardRead(uint16_t addr, bool me1, uint8_t* value) const;
+    bool cardRead(uint16_t addr, bool me1, uint8_t* value, bool direct = false) const;
     bool cardWrite(uint16_t addr, bool me1, uint8_t value);
 
     /// The bytes the LH5803's bus really carries; readME1() returns the

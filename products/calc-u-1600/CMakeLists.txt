@@ -59,7 +59,7 @@ add_subdirectory(sc61860)
 # ---- calcu1600_core
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS ${CORE_ROOT}/*.cpp)
 add_library(calcu1600_core STATIC ${CORE_SOURCES})
-target_include_directories(calcu1600_core PUBLIC ${CORE_ROOT})
+target_include_directories(calcu1600_core PUBLIC ${CORE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/device)
 target_compile_features(calcu1600_core PUBLIC cxx_std_20)
 target_link_libraries(calcu1600_core PRIVATE calcu_warnings)
 # The sources are UTF-8 without a BOM (U'á' literals, PC1600TypedInput.hpp);

@@ -10,6 +10,7 @@
 #include "../Audio/BuzzerTransducers.hpp"
 #include "../CPU/SC7852/SC7852.hpp"
 #include "../Connector/ExpansionCard.hpp"
+#include "../Connector/DeviceCard.hpp"
 #include "../Connector/MemorySlotConnector.hpp"
 #include "../Connector/SystemBus.hpp"
 #include "PC1600BusDrive.hpp"
@@ -257,6 +258,8 @@ public:
     /// ROMs all sit on it; each decodes the contacts itself.
     SystemBus& systemBus() { return m_systemBus; }
     const SystemBus& systemBus() const { return m_systemBus; }
+    /// The devices among the cards on the three plugs (Connector/DeviceCard.hpp).
+    sharp::DeviceSet& devices() { return m_devices; }
 
     /// Plugs a card into Slot 1 / Slot 2 -- the connector-level path, taking
     /// ownership of the card (mirrors PC1500Machine::attachExpansionCard).
@@ -386,7 +389,8 @@ public:
     /// init. Call before reset().
     void clearInternalRam() { m_internalRam.fill(0); }
 
-    uint8_t read(uint16_t addr) const;
+    /// `direct` = true for a debugger's or loader's read (PinState::direct).
+    uint8_t read(uint16_t addr, bool direct = false) const;
     void    write(uint16_t addr, uint8_t value) { writeImpl(addr, value, /*direct=*/false); }
     /// True if `addr` currently resolves to a genuinely writable region
     /// (internal RAM, or a card in Slot 1/2 that would claim a write here)
@@ -397,17 +401,17 @@ public:
         const SlotRemap r = resolveSlotRemap(addr);
         if (r.hit1) {
             uint8_t ignored;
-            if (m_slot1Conn.readRemapped(r.off1, r.pvoutHigh1, ignored)) return true;
+            if (m_slot1Conn.readRemapped(r.off1, r.pvoutHigh1, ignored, /*direct=*/true)) return true;
         }
         if (r.hit2) {
             uint8_t ignored;
-            if (m_slot2Conn.readRemapped(r.off2, r.pvoutHigh2, ignored)) return true;
+            if (m_slot2Conn.readRemapped(r.off2, r.pvoutHigh2, ignored, /*direct=*/true)) return true;
         }
         if (isRom(addr)) return false;
         if (resolveConst(addr) != nullptr) return true;
         if (!isSlotWindow(addr)) return false;
         uint8_t ignored;
-        return m_slot1Conn.read(addr, ignored) || m_slot2Conn.read(addr, ignored);
+        return m_slot1Conn.read(addr, ignored, /*direct=*/true) || m_slot2Conn.read(addr, ignored, /*direct=*/true);
     }
 
     // Debug/test access, identical semantics to read()/write() — kept as a
@@ -416,7 +420,7 @@ public:
     // (PinState::direct) into a lock-gating card, and returns whether the
     // byte was stored (false: ROM, open bus, or a card that claimed the
     // write but dropped it).
-    uint8_t peek(uint16_t addr) const { return read(addr); }
+    uint8_t peek(uint16_t addr) const { return read(addr, /*direct=*/true); }
     bool    poke(uint16_t addr, uint8_t value) { return writeImpl(addr, value, /*direct=*/true); }
 
     // SC7852Bus
@@ -465,6 +469,7 @@ private:
     std::unique_ptr<ExpansionCard> m_slot1Card; // null = slot empty
     std::unique_ptr<ExpansionCard> m_slot2Card;
     SystemBus m_systemBus; // the 60-pin connector; see systemBus()
+    sharp::DeviceSet m_devices;
     PC1600BusArbiter* m_arbiter{nullptr};
     SC7852* m_cpu{nullptr};
     uint8_t m_intCause{0};      // Port 32H latched causes, whatever the mask -- bit 3 LH5803

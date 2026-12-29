@@ -29,10 +29,13 @@ public:
 
     /// Consulted by PC1500Memory only for ME0 addresses whose own decode
     /// (resolve()) already determined are open bus (Y0, the variant's open
-    /// S-range, Y2).
-    bool read(uint16_t addr, bool pu, bool pv, uint8_t& outValue) const {
+    /// S-range, Y2, and C000-FFFF while INHIBIT is driven). `direct` = true
+    /// for a debugger's read (PinState::direct).
+    bool read(uint16_t addr, bool pu, bool pv, uint8_t& outValue, bool direct = false) const {
         if (m_card.empty()) return false;
-        return m_card.read(decode(addr, /*forWrite=*/false, pu, pv), outValue);
+        PinState pins = decode(addr, /*forWrite=*/false, pu, pv);
+        pins.direct = direct;
+        return m_card.read(pins, outValue);
     }
 
     /// `direct` = true when the write comes from PC1500Memory::poke() (the
@@ -44,6 +47,14 @@ public:
         PinState pins = decode(addr, /*forWrite=*/true, pu, pv);
         pins.direct = direct;
         return m_card.write(pins, value);
+    }
+
+    /// The contacts of an ME0 cycle.
+    PinState decode(uint16_t addr, bool forWrite, bool pu, bool pv) const {
+        PinState pins = PC1500SignalDecode::basePinState(addr, forWrite, pu, pv);
+        int pin = sBlockPin(PC1500SignalDecode::sBlockIndex(addr));
+        if (pin != 0) pins.pin[pin] = true;
+        return pins;
     }
 
 private:
@@ -63,12 +74,5 @@ private:
             switch (s) { case 3: return 16; case 4: return 17; case 5: return 18; }
         }
         return 0;
-    }
-
-    PinState decode(uint16_t addr, bool forWrite, bool pu, bool pv) const {
-        PinState pins = PC1500SignalDecode::basePinState(addr, forWrite, pu, pv);
-        int pin = sBlockPin(PC1500SignalDecode::sBlockIndex(addr));
-        if (pin != 0) pins.pin[pin] = true;
-        return pins;
     }
 };
