@@ -5,7 +5,7 @@
 //                               assembled by cuasm (fixtures/cuasm/README.md)
 //   listings/symbols.sym        a .SYMBOLS: table
 //
-// Build & run: see tools/run_tests.sh (from the repo root)
+// Build & run: see tools/test (from the repo root)
 
 #include <cstdint>
 #include <string>

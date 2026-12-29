@@ -9,9 +9,8 @@ help (below, "The help").
 - [Building.md](../../../../docs/Building.md) (repository root) — the
   Swift app, the root CMake project with the tests and the Qt6 app, the
   web client.
-- `tools/run_tests.sh calc-u-59 [filter]` at the repository root — every
-  Frequent CTest entry of the product, `-O1`, in the repository's
-  `build/tests` tree; a filter runs the `TEST`s whose name contains it.
+- `tools/test` at the repository root — the tests;
+  [test-groups.md](../../../../docs/test-groups.md) says when which run.
 - [roms/README.md](../../roms/README.md) — where each ROM image comes from;
   `roms/fetch_roms.sh` downloads them.
 - [CLAUDE.md](../../CLAUDE.md) — the project instructions for Claude Code.

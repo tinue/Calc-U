@@ -2,7 +2,7 @@
 // addressed-hex writer + battery-card instance splice logic used by the
 // Qt6 prototype's "Name & Save" / autosave flow. Same no-framework,
 // assert-and-tally style as memory_card_tests.cpp.
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdio>
 #include <set>

@@ -7,8 +7,7 @@ cmake_minimum_required(VERSION 3.21)
 #
 #   cmake -S . -B build/all -G Ninja                         # everything, Qt6 when found
 #   cmake -S . -B build/tests -G Ninja -DCALCU_FRONTEND_QT=OFF  # cores and tests, no Qt
-#   ctest --test-dir build/tests/products/calc-u-59          # one product's tests
-#   ctest --test-dir build/tests -L frequent                 # one test group
+#   tools/test merge                                         # builds build/tests and runs its Frequent tests
 #   emcmake cmake -S . -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release  # the Web engines
 #
 # Options:
@@ -21,18 +20,20 @@ cmake_minimum_required(VERSION 3.21)
 #                       CI's core-tests jobs turn them off, its library job
 #                       builds and runs them
 #   CALCU_TESTS_LONGER      also the Longer group's tests: Playwright,
-#                           the WASM smoke, XCUITest, screenshot scenarios, DAP
-#   CALCU_TESTS_CHECKPOINT  also the Checkpoint group's tests: the screenshot
-#                           sets and the ten-minute pacing runs
+#                           the WASM smoke, XCUITest, the reference runs
+#   CALCU_TESTS_CHECKPOINT  also the Checkpoint group's tests (release builds,
+#                           screenshot scenarios) and those on request (pacing
+#                           on the real clock, pictures)
+#   CALCU_ASSERTS       keeps assert() in an optimized tree (tools/test)
 #   CALCU_TESTS_DEBUG   the cores and test programs at -O0 in a Debug tree
 #                       (else -O1: calcu_debug_o1 below), for stepping through
 #   CALCU_SANITIZE      sanitizers for every target (below), the tree
 #                       build/asan of docs/test-groups.md
 #
 # Test groups: every CTest entry carries the label frequent,
-# longer or checkpoint. Without the two options a tree has only the
+# longer, checkpoint or request. Without the two options a tree has only the
 # Frequent group, so a plain ctest is the Frequent run. docs/test-groups.md
-# lists every test and its group.
+# says which group runs when.
 #
 # Under the Emscripten toolchain (emcmake) each product defines only its
 # Web engine (calcu59_web, calcu1600_web) and Calc-U-1600's wasm_smoke check;
@@ -60,7 +61,15 @@ option(CALCU_FRONTEND_QT "Build the Qt6 desktop apps" ON)
 option(CALCU_TESTS "Build the products' test suites" ON)
 option(CALCU_LIBRARY_TESTS "Build the library's own test programs (with CALCU_TESTS)" ON)
 option(CALCU_TESTS_LONGER "Also register the Longer group's tests" OFF)
-option(CALCU_TESTS_CHECKPOINT "Also register the Checkpoint group's tests" OFF)
+option(CALCU_TESTS_CHECKPOINT "Also register the Checkpoint group's tests and those on request" OFF)
+option(CALCU_ASSERTS "Keep assert() in an optimized build" OFF)
+if(CALCU_ASSERTS)
+  foreach(config RELEASE RELWITHDEBINFO MINSIZEREL)
+    foreach(language CXX OBJCXX)
+      string(REGEX REPLACE "[-/]DNDEBUG" "" CMAKE_${language}_FLAGS_${config} "${CMAKE_${language}_FLAGS_${config}}")
+    endforeach()
+  endforeach()
+endif()
 # Calc-U-SDK, the sibling repository with the VS Code extension, its presets
 # and templates and the Python test kit: the tests of what it carries run
 # against it, and are left out (with a note) when it is not there.
@@ -89,17 +98,18 @@ enable_testing()
 
 # calcu_add_test(<name> <group> COMMAND <command…> [WORKING_DIRECTORY <dir>]
 #                [PROPERTIES <property> <value> …])
-# A CTest entry in its test group: <group> is frequent, longer
-# or checkpoint, and becomes its label; a Longer or Checkpoint entry is
-# registered only with CALCU_TESTS_LONGER / CALCU_TESTS_CHECKPOINT. It runs
+# A CTest entry in its test group: <group> is frequent, longer,
+# checkpoint or request, and becomes its label; a Longer entry is
+# registered only with CALCU_TESTS_LONGER, a Checkpoint entry and one on
+# request only with CALCU_TESTS_CHECKPOINT. It runs
 # in the calling directory's source folder (the product directory) unless
 # WORKING_DIRECTORY says otherwise.
 function(calcu_add_test name group)
   cmake_parse_arguments(T "" "WORKING_DIRECTORY" "COMMAND;PROPERTIES" ${ARGN})
-  if(NOT group MATCHES "^(frequent|longer|checkpoint)$")
-    message(FATAL_ERROR "calcu_add_test(${name}): group ${group} is not frequent, longer or checkpoint")
+  if(NOT group MATCHES "^(frequent|longer|checkpoint|request)$")
+    message(FATAL_ERROR "calcu_add_test(${name}): group ${group} is not frequent, longer, checkpoint or request")
   endif()
-  if((group STREQUAL "longer" AND NOT CALCU_TESTS_LONGER) OR (group STREQUAL "checkpoint" AND NOT CALCU_TESTS_CHECKPOINT))
+  if((group STREQUAL "longer" AND NOT CALCU_TESTS_LONGER) OR (group MATCHES "^(checkpoint|request)$" AND NOT CALCU_TESTS_CHECKPOINT))
     return()
   endif()
   if(NOT DEFINED T_WORKING_DIRECTORY)
@@ -107,6 +117,15 @@ function(calcu_add_test name group)
   endif()
   add_test(NAME ${name} COMMAND ${T_COMMAND} WORKING_DIRECTORY ${T_WORKING_DIRECTORY})
   set_tests_properties(${name} PROPERTIES LABELS ${group} ${T_PROPERTIES})
+endfunction()
+
+# calcu_test_locks(<name> <lock>…): what an entry shares with others and holds
+# alone while it runs, a build folder, a port, the simulator; nothing where the
+# entry is not registered.
+function(calcu_test_locks name)
+  if(TEST ${name})
+    set_property(TEST ${name} PROPERTY RESOURCE_LOCK ${ARGN})
+  endif()
 endfunction()
 
 # calcu_build_id_header(<name> <product directory> <target…>): the calling

@@ -27,7 +27,8 @@ choose what is built:
 | `CALCU_FRONTEND_QT` | ON | the Qt6 apps (when Qt6 is found) |
 | `CALCU_TESTS` | ON | the test programs and the Frequent CTest entries |
 | `CALCU_LIBRARY_TESTS` | ON | with `CALCU_TESTS`, the library's own test programs (`calcu_library_tests`, `calcu_library_pty_tests`) |
-| `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer and Checkpoint entries ([test-groups.md](test-groups.md)) |
+| `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT` | OFF | the Longer entries; the Checkpoint ones and those on request ([test-groups.md](test-groups.md)) |
+| `CALCU_ASSERTS` | OFF | keeps `assert()` in an optimized tree |
 | `CALCU_TESTS_DEBUG` | OFF | the cores and the tests at `-O0`, for stepping through |
 | `CALCU_SANITIZE` | empty | sanitizers for every target ([test-groups.md](test-groups.md#sanitizers)) |
 | `CALCU_SDK_DIR` | `../Calc-U-SDK` | the Calc-U-SDK checkout the tests of its presets, ROM sources and test kit run against; they are left out or skipped without it |
@@ -127,22 +128,15 @@ tools/run_qt.sh 1600 --local --build                     # configured with CALCU
 ## The tests
 
 ```sh
-tools/run_tests.sh calc-u-59            # every Frequent test of the product
-tools/run_tests.sh calc-u-1600 ce158    # the TESTs whose name contains ce158
+tools/test ce158        # the TESTs whose name contains ce158
+tools/test merge        # the merge set: every Frequent test
 ```
 
-The repository's one test script configures the root project without the
-Qt apps into `build/tests` (Debug the first time, so the cores and the
-tests compile at `-O1`), builds the product's test programs and the
-harness `calcu`, and runs every Frequent CTest entry of the product: its
-runner programs (`CalcU59Tests`; `CalcU1600CoreTests`,
-`CalcU1600SessionTests`, `CalcU1600AppSessionTests`, `CalcU1600DapTests`,
-`CalcU1600HelpTests`, `CalcU1600Sc61860Tests`,
-`CalcU1600Sc61860DapTests`), the help and preset checks and
-the source checks.
-An argument is a filter for the runner programs. The tests run in the
-product directory, since they load `roms/` and their fixtures by relative
-paths.
+The repository's one test command configures the root project into
+`build/tests` (RelWithDebInfo with the asserts on, `CALCU_ASSERTS`), builds
+what it needs and runs the tests; [test-groups.md](test-groups.md) says when
+which tests run. They run in the product directory, since they load `roms/`
+and their fixtures by relative paths.
 
 The tests use the repository's one C++ test runner,
 `library/testing/TestHarness.hpp`: each file registers its tests with
@@ -151,19 +145,9 @@ ROMs starts with `SKIP_UNLESS(...)`. The runner's `main()` (target
 `calcu_test_runner`) runs every registered test; there is no list to
 keep.
 
-Every product and the library in one tree, as a plain `ctest` (the
-Frequent group):
-
-```sh
-cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-  -DCALCU_FRONTEND_QT=OFF
-cmake --build build/tests
-ctest --test-dir build/tests -j8
-```
-
-This is the script's tree: `tools/run_tests.sh` configures `build/tests`
-as Debug only when it is missing, and uses a tree
-configured by hand as it is.
+A tree configured without options has only the Frequent group, so a plain
+`ctest` runs it (`cmake -S . -B build/<name> -G Ninja
+-DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF`).
 
 CI's `core-tests` jobs run the same with one product each
 (`-DCALCU_PRODUCT_1600=OFF` or `-DCALCU_PRODUCT_59=OFF`) and without the library's own test programs
@@ -184,22 +168,12 @@ cmake --build build/debug --target CalcU1600CoreTests
 
 ### Test groups
 
-Every CTest entry carries a group label: `frequent` (on every change,
-≤ 60 s per product), `longer` (before merging into `main`, ≤ 10 min:
-Playwright, the WebAssembly checks, the reference runs, the screenshot
-scenarios, the DAP smoke runs) and `checkpoint` (before a release). A
-tree has only the Frequent group unless it is configured with
-`-DCALCU_TESTS_LONGER=ON` or `-DCALCU_TESTS_CHECKPOINT=ON`; some entries
+Every CTest entry carries a group label: `frequent`, `longer`, `checkpoint`
+or `request`. A tree has only the Frequent group unless it is configured with
+`-DCALCU_TESTS_LONGER=ON` and `-DCALCU_TESTS_CHECKPOINT=ON`, as
+`tools/test` does; some entries
 also need the Qt apps in the tree, Playwright a built
-`frontends/web/dist/`:
-
-```sh
-cmake -S . -B build/groups -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCALCU_TESTS_LONGER=ON -DCALCU_TESTS_CHECKPOINT=ON
-cmake --build build/groups
-ctest --test-dir build/groups/products/calc-u-1600 -L longer
-```
-
+`frontends/web/dist/`.
 [`test-groups.md`](test-groups.md) lists every entry and its group.
 
 **Checking presets.** `calcu_preset_check.<name>` runs

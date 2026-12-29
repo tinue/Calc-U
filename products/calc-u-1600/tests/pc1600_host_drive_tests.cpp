@@ -4,7 +4,7 @@
 // 60-pin bus, checked through the files that land in a temporary host
 // directory. Same no-framework, assert-and-tally style as lh5801_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh (from the repo root: roms/ and
+// Build & run: see tools/test (from the repo root: roms/ and
 // firmware/ are looked up relative to it).
 
 #include <unistd.h>

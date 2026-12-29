@@ -6,7 +6,7 @@
 // writes reaching the shared mechanism, and CE-150 / CE-1600P mutual
 // exclusion on the bus.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

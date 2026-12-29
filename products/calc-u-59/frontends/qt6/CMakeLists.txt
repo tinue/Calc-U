@@ -146,7 +146,7 @@ if(CALCU_ATTACH)
   if(CALCU_TESTS AND CALCU_TESTS_CHECKPOINT)
     set(PROBE_HOME ${CMAKE_CURRENT_BINARY_DIR}/pacing-probe-home)
     file(MAKE_DIRECTORY ${PROBE_HOME})
-    calcu_add_test(CalcU59QtPacingProbe checkpoint COMMAND $<TARGET_FILE:CalcU59Qt> --pacing-probe 60
+    calcu_add_test(CalcU59QtPacingProbe request COMMAND $<TARGET_FILE:CalcU59Qt> --pacing-probe 60
                    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES TIMEOUT 120)
     set_tests_properties(CalcU59QtPacingProbe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${PROBE_HOME}")
   endif()

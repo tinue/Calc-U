@@ -1,4 +1,5 @@
 #pragma once
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <functional>
@@ -17,7 +18,8 @@
 // name. A program runs one group, Frequent unless `--group longer`,
 // `--group checkpoint` or `--group all` says otherwise; CTest has one entry
 // per program and group (`<program>.longer`). A test of another group is
-// reported as skipped, so a run by hand says where it is.
+// reported as skipped, so a run by hand says where it is. A Frequent test of
+// more than 2 s is named as SLOW (tools/test shows it): shorten it, or move it.
 //
 //   <program> [--group frequent|longer|checkpoint|all] [<text>]
 //
@@ -140,8 +142,11 @@ inline int runTests(int argc, char** argv) {
             continue;
         }
         int before = failCount();
+        const auto start = std::chrono::steady_clock::now();
         c.fn();
         ++ran;
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        if (c.group == Group::frequent && seconds > 2) std::printf("SLOW %s: %.1f s\n", c.name, seconds);
         if (failCount() != before) std::fprintf(stderr, "  in %s\n", c.name);
     }
     std::printf("%d tests (%d skipped), %d checks passed, %d failed\n", ran, skipCount(), passCount(), failCount());

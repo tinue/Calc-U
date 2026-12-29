@@ -3,7 +3,7 @@
 // 1BH-1FH/37H/50H-5BH). Same no-framework, assert-and-tally style as
 // lh5801_tests.cpp -- see that file's header comment.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

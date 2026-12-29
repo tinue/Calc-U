@@ -274,16 +274,14 @@ if(CALCU_TESTS)
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu>)
   endif()
   # The repository's tools/dap_smoke.py with this product's scenarios
-  # (tools/dap_scenarios.py) against `calcu --product c1600 serve --dap` (no window; ~17 s with its pauses by hand:
-  # Longer). Where attach is built: the harness listens with attach's socket.
+  # (tools/dap_scenarios.py) against `calcu --product c1600 serve --dap` (no
+  # window). Where attach is built: the harness listens with attach's socket.
   if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
-    calcu_add_test(CalcU1600DapSmoke longer
-                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>
-                   PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1600DapSmoke frequent
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>)
     # The SC61860 models' (sc61860/tools/dap_scenarios.py), under the alias c1403.
-    calcu_add_test(CalcU1600Sc61860DapSmoke longer
-                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32171 --harness $<TARGET_FILE:calcu>
-                   PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1600Sc61860DapSmoke frequent
+                   COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32171 --harness $<TARGET_FILE:calcu>)
   endif()
 
   # The help. CalcU1600HelpTests compares
@@ -298,23 +296,25 @@ if(CALCU_TESTS)
   # The product commands under
   # `c1600` and the harness entry through SharpAppPart, each test on a
   # `calcu` run of its own; a program of its own, so that CalcU1600CoreTests' budget
-  # stays (tests/harness/). About 10 s: Longer.
+  # stays (tests/harness/).
   file(GLOB HARNESS_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/harness/*.cpp)
   calcu1600_test_program(CalcU1600HarnessTests ${HARNESS_TEST_SOURCES})
-  calcu_add_test(CalcU1600HarnessTests longer COMMAND CalcU1600HarnessTests)
+  calcu_add_test(CalcU1600HarnessTests frequent COMMAND CalcU1600HarnessTests)
 
   # The machine state, `state-save` / `state-restore` on
   # `calcu` runs (tests/machine_state_tests.cpp); a program of its own, so
-  # that CalcU1600CoreTests' budget stays. Longer.
+  # that CalcU1600CoreTests' budget stays.
   calcu1600_test_program(CalcU1600MachineStateTests ${CMAKE_CURRENT_SOURCE_DIR}/tests/machine_state_tests.cpp)
-  calcu_add_test(CalcU1600MachineStateTests longer COMMAND CalcU1600MachineStateTests)
+  calcu_add_test(CalcU1600MachineStateTests frequent COMMAND CalcU1600MachineStateTests)
 
-  # Longer: run locally before merging into main.
+  # Longer: what a big change reaches (tools/test change).
   # Against frontends/web/dist/ (frontends/web/build.sh first); the WASM
   # smoke builds in build/web itself (Emscripten).
-  # Both build in the Web client's tree: never at the same time.
-  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh PROPERTIES RESOURCE_LOCK calcu1600-web)
-  calcu_add_test(CalcU1600WasmSmoke longer COMMAND tools/build_wasm_check.sh PROPERTIES RESOURCE_LOCK calcu1600-web)
+  # What builds in build/web (web-build): never at the same time.
+  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh)
+  calcu_test_locks(CalcU1600WebPlaywright calcu1600-web)   # its ports
+  calcu_add_test(CalcU1600WasmSmoke longer COMMAND tools/build_wasm_check.sh)
+  calcu_test_locks(CalcU1600WasmSmoke web-build)
   # The runners' Longer TESTs (TEST_IN(longer, …)): the examples against
   # their reference runs; full speed with a breakpoint set, printed.
   calcu_add_test(CalcU1600CoreTests.longer longer COMMAND CalcU1600CoreTests --group longer)
@@ -322,11 +322,13 @@ if(CALCU_TESTS)
   # A Web dist/ built from a
   # ROM folder without one file names it and starts no calculator.
   if(NOT WIN32)
-    calcu_add_test(CalcU1600RomMissingBuild longer COMMAND sh tests/rom_missing_build.sh PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1600RomMissingBuild longer COMMAND sh tests/rom_missing_build.sh)
+    calcu_test_locks(CalcU1600RomMissingBuild calcu1600-web web-build)
     # A release Web dist/ (build.sh --release)
     # has no c1600.upload and no c1600.display-text; CI checks the dist/ it
     # zips the same way.
-    calcu_add_test(CalcU1600WebNoTestAids longer COMMAND sh tests/web_no_test_aids.sh PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1600WebNoTestAids checkpoint COMMAND sh tests/web_no_test_aids.sh)
+    calcu_test_locks(CalcU1600WebNoTestAids web-build)
   endif()
   if(TARGET CalcU1600Qt)
     # The screenshot scenarios (one per help chapter) run as checks: every
@@ -349,7 +351,7 @@ if(CALCU_TESTS)
       if(name STREQUAL "debugger-settings-disconnect")
         set(shot_arguments --dap 32177)
       endif()
-      calcu_add_test(CalcU1600Shots.${name} longer
+      calcu_add_test(CalcU1600Shots.${name} checkpoint
                      COMMAND CalcU1600Qt --shots ${scenario} --shots-out ${CMAKE_CURRENT_BINARY_DIR}/shots-check/${name} ${shot_arguments}
                      PROPERTIES RUN_SERIAL TRUE ${shot_environment})
     endforeach()
@@ -365,10 +367,10 @@ if(CALCU_TESTS)
     endif()
   endif()
 
-  # Checkpoint: run before a release.
+  # On request: pacing on the real clock, pictures.
   # The runner's Checkpoint TESTs: ten minutes per model on the real clock
   # (PC-1500A, then PC-1600).
-  calcu_add_test(CalcU1600SessionTests.checkpoint checkpoint COMMAND CalcU1600SessionTests --group checkpoint
+  calcu_add_test(CalcU1600SessionTests.checkpoint request COMMAND CalcU1600SessionTests --group checkpoint
                  PROPERTIES TIMEOUT 1500)
   if(TARGET CalcU1600Qt)
     # A PC-1600 keeps one minute in the Qt6 frontend (the --pacing-probe
@@ -376,13 +378,13 @@ if(CALCU_TESTS)
     # user's settings (a startup model or preset) would change what runs.
     set(PROBE_HOME ${CMAKE_CURRENT_BINARY_DIR}/pacing-probe-home)
     file(MAKE_DIRECTORY ${PROBE_HOME})
-    calcu_add_test(CalcU1600QtPacingProbe checkpoint COMMAND CalcU1600Qt --pacing-probe 60
+    calcu_add_test(CalcU1600QtPacingProbe request COMMAND CalcU1600Qt --pacing-probe 60
                    PROPERTIES RUN_SERIAL TRUE TIMEOUT 300)
     if(TEST CalcU1600QtPacingProbe)   # registered only with CALCU_TESTS_CHECKPOINT
       set_tests_properties(CalcU1600QtPacingProbe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${PROBE_HOME}")
     endif()
     # The help's pictures into help/images/, one scenario per
     # help chapter (tools/make_screenshots.sh builds the app in build/app-1600).
-    calcu_add_test(CalcU1600HelpPictures checkpoint COMMAND tools/make_screenshots.sh PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU1600HelpPictures request COMMAND tools/make_screenshots.sh PROPERTIES RUN_SERIAL TRUE)
   endif()
 endif()

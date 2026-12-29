@@ -178,8 +178,10 @@ pointer, About's page and display rows).
   is not.
 - A fresh worktree lacks the git-ignored ROM folders: copy them from the
   main checkout, never commit them.
-- Tests: every test is in a group of `docs/test-groups.md` (Frequent on
-  every change). Golden runs and reference runs are references: a
+- Tests run by the rules of `docs/test-groups.md` and no others:
+  `tools/test <text>` while working, `tools/test change` once at the end of a
+  big change, `tools/test merge` once at a merge into `main`; never the whole
+  set after a small fix or before a commit. Golden runs and reference runs are references: a
   difference is a finding to report, never a new reference.
 - Code explains itself where it stands: a short comment that says why,
   not a pointer to another document.

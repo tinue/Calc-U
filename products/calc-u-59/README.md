@@ -43,7 +43,7 @@ Pre-built macOS DMGs, Windows installers (x64, ARM64) and Linux AppImages (x86_6
 
 The code is layered: `core/` emulates the hardware, `app/` (C++20, standard library only) holds all non-drawing logic, and the three GUIs only draw — see [`docs/developer/App-Layer.md`](docs/developer/App-Layer.md) and [`docs/developer/Frontend-Parity.md`](docs/developer/Frontend-Parity.md).
 
-How to build the Swift app, the Qt6 app, the web client and the tests: [`docs/Building.md`](../../docs/Building.md) at the repository root. `../../tools/run_tests.sh calc-u-59` runs every Frequent test of the product.
+How to build the Swift app, the Qt6 app, the web client and the tests: [`docs/Building.md`](../../docs/Building.md) at the repository root. `../../tools/test` runs the tests.
 
 See [`docs/developer/New-GUI-Guide.md`](docs/developer/New-GUI-Guide.md) if you're considering a GUI for yet another platform.
 

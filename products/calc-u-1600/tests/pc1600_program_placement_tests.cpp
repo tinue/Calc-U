@@ -4,7 +4,7 @@
 // (no CPU, no ROM), checked against the two worked examples in
 // Ref/Memory/PC-1600-BASIC-Program-Placement.md.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

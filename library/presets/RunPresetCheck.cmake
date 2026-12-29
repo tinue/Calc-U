@@ -1,8 +1,20 @@
 # The command of calcu_add_preset_check() (PresetChecks.cmake): cmake
-# -DCALCU=<program> -DPRODUCT=<word> -DFILES=<a|b|…> [-DFILL=<script>]
+# -DCALCU=<program> -DPRODUCT=<word> -DGLOBS=<a|b|…> [-DEXCLUDE=<name|…>] [-DFILL=<script>]
 # -DWORK=<folder> -P RunPresetCheck.cmake. Fails with the program's reply
 # when a file fails.
-string(REPLACE "|" ";" files "${FILES}")
+string(REPLACE "|" ";" globs "${GLOBS}")
+string(REPLACE "|" ";" exclude "${EXCLUDE}")
+file(GLOB found ${globs})
+set(files "")
+foreach(f ${found})
+  get_filename_component(fname ${f} NAME)
+  if(NOT fname IN_LIST exclude)
+    list(APPEND files ${f})
+  endif()
+endforeach()
+if(NOT files)
+  message(FATAL_ERROR "No preset matches ${GLOBS}.")
+endif()
 set(checked "")
 if(FILL)
   file(REMOVE_RECURSE ${WORK})

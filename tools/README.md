@@ -80,18 +80,17 @@ generators share (`tools/faceplate/README.md`). Each product's
 `products/<product>/faceplate/build.sh` writes its faceplate images and key
 table; the outputs are committed.
 
-## run_tests.sh: a product's Frequent tests
+## test: the tests
 
 ```sh
-tools/run_tests.sh calc-u-59           # every Frequent CTest entry of the product
-tools/run_tests.sh calc-u-1600 ce158   # the TESTs whose name contains ce158, in each runner program
-tools/run_tests.sh calc-u-59 --group longer   # the runner programs' Longer TESTs
+tools/test ce158      # while working: the TESTs whose name contains ce158, building only their programs
+tools/test merge      # once at a merge: the merge set, under a minute
+tools/test change     # once at the end of a big change: also the longer suites it reaches
+tools/test release    # before a release
 ```
 
-Builds the product's runner programs (and `calcu`) in the repository's
-`build/tests` tree, configured the first time as Debug without the Qt apps
-(the cores and the test programs at `-O1`), and runs them from the product
-directory. The product is `calc-u-59` or `59`, `calc-u-1600` or `1600`.
+Builds in the repository's `build/tests` tree (RelWithDebInfo with the asserts
+on). [`docs/test-groups.md`](../docs/test-groups.md) says when which tests run.
 
 ## fetch_roms_common.sh: the ROM download the products share
 
