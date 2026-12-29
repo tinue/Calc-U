@@ -266,6 +266,7 @@ so on) and a bundled preset to start with:
 | The serial ports (CE-158, the PC-1600's RS-232C) | yes | no |
 | The host drive (**File ▸ Host Drive…**) | yes | no |
 | **Machine ▸ Trace** and **Run Log ▸** | yes | no |
+| [Devices of your own](09-devices.md) | yes | no |
 | Quit, the window size, the folder settings | yes | no |
 
 ## Opening files

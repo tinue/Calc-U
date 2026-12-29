@@ -1,6 +1,8 @@
 # Changelog
 
 ## [1.3.0] - work in progress
+- **Devices of your own (desktop, harness):** 40-pin modules and 60-pin peripherals written in C++, loaded from `Devices` in the Calc-U folder or by a path: `slot-1: { file: my-card.device }`, `bus-device:`, `attach slot-1 file:<path>`, `--devices <folder>`. They run with all your rights, and Calc-U does not ask.
+- **Host drive for the PC-1500 models (desktop, harness):** **File ▸ Host Drive…** plugs in a module with 16 KB RAM; `CSAVE`, `CLOAD` and their `M` forms use the folder, `HDIR` lists it.
 - **Examples:** DiskWorks 27.5, with two panels, a viewer and the directories of S3:; its configuration file is now `DWX.CFG` on S2:.
 
 ## [1.2.3] - 2026-12-28

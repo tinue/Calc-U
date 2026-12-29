@@ -56,7 +56,8 @@ row shows text; on a phone it leaves it out.
   saved until you connect the disk or choose another folder.
 - The app makes one folder in it for each kind of file: `Memory modules`,
   `RAM cards`, `Floppies`, `Cassettes` ([Media](04-media.md)), `Screenshots`
-  and `Traces`. The serial port files ([COM ports](09-com-ports.md)) lie
+  and `Traces`. A folder `Devices` that you make there holds your own
+  [devices](09-devices.md). The serial port files ([COM ports](09-com-ports.md)) lie
   directly in the Calc-U folder.
 - **Where file dialogs start:** see [Folders](#folders).
 

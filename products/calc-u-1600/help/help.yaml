@@ -22,6 +22,6 @@ chapters:
   6: [06-presets.md]
   7: [07-debugger.md]
   8: [08-settings.md]
-  9: [09-product-topics.md, 09-models.md, 09-basic-programs.md, 09-machine-code.md, 09-com-ports.md, 09-host-drive.md, 09-keyword-modules.md, 09-module-definitions.md]
+  9: [09-product-topics.md, 09-models.md, 09-basic-programs.md, 09-machine-code.md, 09-com-ports.md, 09-host-drive.md, 09-keyword-modules.md, 09-module-definitions.md, 09-devices.md]
   10: [10-reference.md, 10-preset-sections.md, 10-module-definition-format.md, 10-media-files.md, 10-keyboard-map.md]
 downloads: []
