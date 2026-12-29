@@ -32,6 +32,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDir>
+#include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QAbstractItemView>
 #include <QLabel>
@@ -468,6 +469,34 @@ TEST(host_drive_folder_by_model) {
         if (mount) mount->trigger();
         CHECK(f.folderStarts.size() == 2 && f.folderStarts.back() == folder);
     }
+}
+
+// The PC-1500's module chosen in the slot's picker gets the settings' folder
+// unasked: one of the app's own when none was ever chosen, never the home
+// folder; one that is not there is not mounted.
+TEST(host_drive_folder_for_a_module) {
+    SKIP_UNLESS_WINDOW();
+    auto& file = AppPaths::folders().file();
+    const std::string before = file.text("folders", "host-drive-1500");
+    QTemporaryDir dir;
+    const std::string gone = dir.filePath("gone").toStdString();
+    const std::string own = cu1600::joinPath(AppPaths::paths().places().saveFolder(), "Host drive");
+    for (const std::string& set : {std::string(), dir.path().toStdString(), gone}) {
+        Fixture f("PC-1500A");
+        file.set("folders", "host-drive-1500", set);
+        f.command("attach", Value::object({{"place", "slot-1"}, {"peripheral", "Host drive"}}));
+        f.run(300);
+        const QAction* unmount = f.action(calcu::media::kItemUnmountHostDrive);
+        CHECK(unmount != nullptr);
+        if (!unmount) continue;
+        CHECK_EQ(unmount->isEnabled(), set != gone);
+        if (set != gone) {
+            const QString name = QFileInfo(QString::fromStdString(set.empty() ? own : set)).fileName();
+            CHECK(unmount->text().contains(name));
+        }
+        if (set.empty()) CHECK(QDir(QString::fromStdString(own)).exists());
+    }
+    file.set("folders", "host-drive-1500", before);
 }
 
 // The table of models: a row per group, its header above the rows, the

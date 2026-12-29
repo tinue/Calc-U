@@ -74,9 +74,16 @@ class Probe : public dev::Device {
     }
 };
 
-constexpr dev::Info kInfo{.name = "Probe", .version = "1.0",
+#if defined(PROBE_FOLDER)   // one that also works with a folder
+constexpr const char* kName = "Folder probe";
+constexpr std::uint32_t kFolder = dev::Folder;
+#else
+constexpr const char* kName = "Probe";
+constexpr std::uint32_t kFolder = 0;
+#endif
+constexpr dev::Info kInfo{.name = kName, .version = "1.0",
                           .connectors = dev::SlotPC1500 | dev::Slot1PC1600 | dev::Slot2PC1600 | dev::BusPC1500 | dev::BusPC1600,
-                          .wants = dev::Time | dev::Snoop};
+                          .wants = dev::Time | dev::Snoop | kFolder};
 
 } // namespace
 

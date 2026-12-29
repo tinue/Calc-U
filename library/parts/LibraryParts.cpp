@@ -144,7 +144,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     mediaPlaceRules_ = std::make_unique<media::MediaPlaceRules>(setup_.controlRules);
     const control::ControlRules* rules = mediaPlaceRules_.get();
     if (media::hasHostDrive(catalogue)) {
-        hostDrive_ = std::make_unique<media::HostDrivePart>(machineControl_, setup_.hostFolders);
+        hostDrive_ = std::make_unique<media::HostDrivePart>(machineControl_, setup_.hostFolders, setup_.hostDriveFolders);
         media::addHostDriveKey(presets_->vocabulary(), setup_.hostFolders);
         hostDriveRules_ = std::make_unique<media::HostDriveRules>(rules, catalogue, setup_.hostFolders);
         rules = hostDriveRules_.get();

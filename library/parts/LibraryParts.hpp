@@ -115,6 +115,7 @@ struct LibraryPartsSetup {
     // Whether this host can hand the session a folder (a native GUI and the
     // harness; not the Web): the host drive (media/HostDrive) is usable.
     bool hostFolders = false;
+    media::HostDriveFolders hostDriveFolders;
     // The product's DAP server; none: no server. Never on the Web.
     const dap::DapProduct* dap = nullptr;
 };

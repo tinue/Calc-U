@@ -95,6 +95,11 @@ private:
 // absolute `name` wins).
 std::string joinPath(const std::string& dir, const std::string& name);
 
+// The folder of the host drive for `folder`'s models: the fixed one, else the
+// one last chosen, else "Host drive" in the Calc-U folder, never the whole
+// home folder, since a device gets it unasked. Creates nothing.
+std::string hostDriveStartFolder(const Settings& settings, const AppPaths& paths, OpenFolder folder);
+
 // True if `path` resolves to somewhere inside `dir` (both canonicalized;
 // false if either doesn't exist). Whole path components only:
 // "<dir>-backup/x" is not under "<dir>".

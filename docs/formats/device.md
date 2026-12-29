@@ -133,6 +133,9 @@ its own.
 - **`folder(path)`:** the folder of File ▸ Host Drive… or `host-drive:`, in
   UTF-8 with `/`; `""` for none. A device that asks for it is the host drive
   of a model without a drive of its own ([§7](#7-the-pc-1500s-host-drive)).
+  When it is plugged in without `host-drive:`, it gets the folder of the
+  PC-1600's `S3:` if that is mounted, else the one chosen in this session, else,
+  in the app, the start folder of the settings; in the harness none.
   In a preset, `slot-1:` with such a device and `host-drive:` go together.
 - **`save` / `restore`:** the device's whole state for the harness's
   `state-save`. `save` that returns false has the state refused with the

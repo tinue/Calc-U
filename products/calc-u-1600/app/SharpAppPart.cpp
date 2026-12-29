@@ -158,6 +158,17 @@ calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
     s.cacheFolder = m_options.cacheFolder;
     s.controlRules = &m_controlRules;
     s.hostFolders = m_options.hostFolders;
+    s.hostDriveFolders.kind = [](const ModelId& m) { return std::string(openFolderKind(hostDriveFolder(m))); };
+    if (m_options.rememberedFolders)
+        s.hostDriveFolders.remembered = [this](const ModelId& m) {
+            const OpenFolder kind = hostDriveFolder(m);
+            const std::string folder = hostDriveStartFolder(m_settings, m_paths, kind);
+            if (m_settings.file().text("folders", openFolderKind(kind)).empty()) {   // the app's own: made when needed
+                std::error_code ec;
+                std::filesystem::create_directories(calcu::files::toPath(folder), ec);
+            }
+            return folder;
+        };
 #ifndef __EMSCRIPTEN__
     m_dapProduct = std::make_shared<const calcu::dap::DapProduct>(sharpDapProduct(m_font));
     s.dap = m_dapProduct.get();

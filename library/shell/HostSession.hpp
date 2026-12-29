@@ -56,6 +56,7 @@ struct HostSessionSetup {
     // session without the shell's dialog).
     HostSettings* settings = nullptr;
     std::function<void(std::string_view section, std::string_view key)> settingsChanged;   // SettingsPartSetup::changed
+    std::function<std::optional<std::string>(std::string_view, std::string_view)> settingsInUse;   // SettingsPartSetup::inUse
     std::vector<std::string> settingsAlsoShown;                                            // SettingsPartSetup::alsoShown
     // The host's own parts: `before` ahead of SettingsPart (the Web: the
     // shell's part), both after the control part; `after` behind the

@@ -15,6 +15,7 @@
 #include "files/Files.hpp"
 #include "harness/HarnessRun.hpp"
 #include "media/HostDrive.hpp"
+#include "media/MediaTopics.hpp"
 
 using namespace harnesstest;
 using calcu::testing::TempFolder;
@@ -42,9 +43,9 @@ struct Loaded {
     calcu::machine::PeripheralRequest request(const char* place) const { return sharptest::moduleRequest("Probe", place); }
 };
 
-calcu::harness::RunOptions withProbe() {
+calcu::harness::RunOptions withProbe(const char* folder = "good") {
     calcu::harness::RunOptions o;
-    o.devices = (kProbes / "good").generic_string();
+    o.devices = (kProbes / folder).generic_string();
     return o;
 }
 
@@ -424,8 +425,8 @@ TEST(host_drive_1500_folder_and_list) {
     CHECK(starts(r.line("detach slot-1"), "done"));
 }
 
-// File ▸ Host Drive…: the module goes into the slot; Unmount takes only the
-// folder away.
+// File ▸ Host Drive…: the module goes into the empty slot; Unmount takes only
+// the folder away. Another module stays, and the folder waits for the next one.
 TEST(host_drive_1500_mount_and_unmount) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
     TempFolder scratch("calcu-hostdrive-test");
@@ -448,6 +449,22 @@ TEST(host_drive_1500_mount_and_unmount) {
     CHECK_EQ(inSlot(), std::string());
     CHECK_EQ(r.line("attach slot-1 CE-155"), std::string("done\n"));
     CHECK_EQ(mount(a.generic_string()), std::string("done"));
+    CHECK_EQ(inSlot(), std::string("CE-155"));
+    CHECK(!has(r.line("state control-state"), "Unmount \\\"a\\\""));
+    // As the slot's picker plugs it in.
+    CHECK(r.server->host().command(calcu::sessions::Command{
+        calcu::media::kChooseCommand,
+        calcu::sessions::Value::object({{"place", "slot-1"}, {"entry", "module:Host drive"}})}).done);
+    CHECK_EQ(inSlot(), std::string("Host drive"));
+    CHECK(has(r.line("state control-state"), "Unmount \\\"a\\\""));
+    // Taken away, it is chosen no longer: the next module has none.
+    CHECK_EQ(mount(""), std::string("done"));
+    CHECK(starts(r.line("detach slot-1"), "done"));
+    CHECK_EQ(r.line("attach slot-1 Host drive"), std::string("done\n"));
+    CHECK(!has(r.line("state control-state"), "Unmount \\\"a\\\""));
+    // An empty slot gets the module.
+    CHECK(starts(r.line("detach slot-1"), "done"));
+    CHECK_EQ(mount(a.generic_string()), std::string("done"));
     CHECK_EQ(inSlot(), std::string("Host drive"));
     CHECK(has(r.line("state control-state"), "Unmount \\\"a\\\""));
     r.line("key cl");
@@ -468,9 +485,39 @@ TEST(host_drive_1500_mount_and_unmount) {
     CHECK(starts(r.line("variant A01"), "done"));
     CHECK_EQ(inSlot(), std::string("Host drive"));
     CHECK(has(r.line("state control-state"), "Unmount \\\"b\\\""));
+    // And that it has none.
+    CHECK_EQ(mount(""), std::string("done"));
+    CHECK(starts(r.line("variant A04"), "done"));
+    CHECK(!has(r.line("state control-state"), "Unmount \\\"b\\\""));
     // The slot holds one module.
     writeBytes(scratch.path() / "two.pc1500", "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-155 }\nhost-drive: { folder: a }\n");
     CHECK(has(r.line("preset " + (scratch.path() / "two.pc1500").generic_string()), "cannot be used together"));
+}
+
+// A PC-1600 with a device that takes a folder: Host Drive… mounts S3: all the
+// same, and both have the folder; so has a device plugged in later.
+TEST(host_drive_1600_beside_a_device) {
+    SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
+    TempFolder scratch("calcu-hostdrive-test");
+    const std::string a = (scratch.path() / "a").generic_string();
+    fs::create_directories(a);
+    Run r(withProbe("folder"));
+    const auto folders = [&] {
+        std::vector<std::string> out;
+        for (const auto& c : r.machine()->capabilities(calcu::media::HostDriveFolder::kKind))
+            out.push_back(calcu::machine::capabilityAs<calcu::media::HostDriveFolder>(*r.machine(), c.id)->folder());
+        return out;
+    };
+    CHECK(starts(r.line("model PC-1600"), "done"));
+    CHECK(starts(r.line("attach slot-1 Folder probe"), "done"));
+    CHECK(folders() == std::vector<std::string>{""});
+    CHECK(starts(r.line("host-drive " + a), "done"));
+    CHECK(folders() == (std::vector<std::string>{a, a}));
+    CHECK(starts(r.line("detach slot-1"), "done"));
+    CHECK(starts(r.line("attach slot-2 Folder probe"), "done"));
+    CHECK(folders() == (std::vector<std::string>{a, a}));
+    CHECK(starts(r.line("host-drive off"), "done"));
+    CHECK(folders() == std::vector<std::string>{""});
 }
 
 // slot-1: with a module that takes a folder, and host-drive: for it, in any order.

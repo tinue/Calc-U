@@ -3,7 +3,7 @@
 ## [1.3.0] - work in progress
 - **Devices of your own (desktop, harness):** 40-pin modules and 60-pin peripherals written in C++, loaded from `Devices` in the Calc-U folder or by a path: `slot-1: { file: my-card.device }`, `bus-device:`, `attach slot-1 file:<path>`, `--devices <folder>`. They run with all your rights, and Calc-U does not ask. `host-drive:` beside `slot-1:` gives its folder to a device that takes one.
 - **PC-1500 models:** presets, pasting and the harness type into a machine whose key wait a module has taken over; they waited forever.
-- **Host drive for the PC-1500 models (desktop, harness):** **File ▸ Host Drive…** plugs in a module with 16 KB RAM; `CSAVE`, `CLOAD` and their `M` forms use the folder (`CSAVE "HANOI"` writes `HANOI.BAS`, `CSAVE M` a `.BIN`), `HDIR` lists it.
+- **Host drive for the PC-1500 models (desktop, harness):** **File ▸ Host Drive…** plugs a module with 16 KB RAM into the empty slot, or gives the folder to the device in it; a device plugged in later gets the folder too; `CSAVE`, `CLOAD` and their `M` forms use the folder (`CSAVE "HANOI"` writes `HANOI.BAS`, `CSAVE M` a `.BIN`), `HDIR` lists it.
 - **Settings ▸ Folders ▸ Host drive:** the PC-1600, the PC-1500 models and the PC-1403 with the other SC61860 models each have a start folder of their own; `[folders] host-drive-1600`, `-1500` and `-1403` replace `host-drive`, whose folder the first start takes over for the PC-1600 and the PC-1403.
 - **Examples:** DiskWorks 27.5, with two panels, a viewer and the directories of S3:; its configuration file is now `DWX.CFG` on S2:.
 

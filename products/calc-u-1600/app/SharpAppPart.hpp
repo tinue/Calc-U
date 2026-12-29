@@ -65,6 +65,9 @@ struct OpResult {
 // host folder.
 struct SharpAppPartOptions {
     bool hostFolders = true;
+    // A device that works with a folder gets the settings' when none was
+    // chosen (the app; not the harness and the tests).
+    bool rememberedFolders = false;
     // The harness: typing in emulated time, no serial port file
     // unless asked for (requestSerialLink).
     calcu::sessions::Hosting hosting = calcu::sessions::Hosting::Paced;
