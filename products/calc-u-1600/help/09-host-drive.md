@@ -155,8 +155,8 @@ from the cassette to the folder.
 - **Another folder:** choose **Host Drive…** again; the computer goes on.
   **File ▸ Unmount "<folder>"** takes the folder away and leaves the module
   and what is in its RAM. The module picker takes the module out.
-- **In a preset:** `host-drive: { folder: <folder> }`, not together with
-  `slot-1:`.
+- **In a preset:** `host-drive: { folder: <folder> }`. Together with `slot-1:`
+  only when that module is a [device](09-devices.md) that takes a folder.
 
 | Error | Meaning |
 |---|---|

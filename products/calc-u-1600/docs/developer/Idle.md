@@ -24,6 +24,7 @@ On every model:
 | Signal | Where | Meaning |
 |---|---|---|
 | key wait | PC in WAIT_4_KB E243–E33D, and 7B0E (CURS_CTRL) bit 0 clear | the ROM waits for a key and takes one (bit 0 is cleared after 8 key-free passes, E2D4); the idle PC is E2AA, the `HLT` at E2A8 |
+| hooked key wait | 79D4 = 55H and the return address CA92 on the stack | the editor's key wait (called at CA8F) went through the vector at 785B (E243–E2B7) and runs in a loop of a module or of machine code (BASWORD, the Pocket Pi); that loop clears 7B0E bit 0 as the ROM's does |
 | key read for INKEY$ | BCMD_INKY D9AA: `sjp KEY_2_ASCII` E42C (the keyboard read `ITA` at E427); one read when the statement runs, no gate | a program reads a key; measured: every 17.3 ms in `10 A$=INKEY$:GOTO 10` |
 | key read for TRACE | C419–C428: one KEY_2_ASCII per statement while tracing | the ↓ key; not measured |
 | BUSY | 764E bit 0 (LCD RAM); set at every ENTER (CCC3), CONT (C8D5), a DEF key in RUN mode (CACF), ARUN (CA1D; A01 writes the wrong address); cleared only at CA88 in EDITOR_ENTRY CA80 | the ROM has left the editor to carry out a line and has not come back; measured on while a program, a direct command or CALLed code runs; off at the prompt, in INPUT, in a PRINT stop, at NEW0? |
@@ -45,8 +46,8 @@ means stopped), the cassette relay through B00E.
 ### The machine's signals
 
 - **Key readiness** = not off, and (the key wait ran in this frame or the
-  last with 7B0E bit 0 clear, or INKEY$ read a key in this frame or the
-  last). By frames, not by the PC of the sample: the timer interrupt runs
+  last, or a hooked key wait was on at its end, with 7B0E bit 0 clear, or
+  INKEY$ read a key in this frame or the last). By frames, not by the PC of the sample: the timer interrupt runs
   outside the loop (E22E). TRACE's key read is not counted.
 - **Busy** = the buzzer line changed in this frame or the last ("the
   buzzer"). The CE-150's motor phases are not asked: not established that
@@ -62,6 +63,7 @@ means stopped), the cassette relay through B00E.
 | INPUT | yes | yes | yes | no | key wait, 788A 50H |
 | PRINT stop (no WAIT statement) | yes | yes | yes | no | key wait, 788A bit 5 |
 | `10 A$=INKEY$:GOTO 10` | yes | yes | yes | no | key read at D9AA each pass, BUSY on |
+| the same prompts with the key wait hooked | yes | yes | yes | as there | hooked key wait |
 | CALL to code that waits in WAIT_4_KB (`CALL &E243`) | yes | yes | yes | no | key wait, BUSY on |
 | CALL to code with its own keyboard scan | — | — | — | no | no general signal: the test gives seconds |
 | `10 GOTO 10`, BEEP, a CE-150 plot or print, CSAVE | no | no | no | no | not in the key wait, BUSY on |

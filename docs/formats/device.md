@@ -133,6 +133,7 @@ its own.
 - **`folder(path)`:** the folder of File ▸ Host Drive… or `host-drive:`, in
   UTF-8 with `/`; `""` for none. A device that asks for it is the host drive
   of a model without a drive of its own ([§7](#7-the-pc-1500s-host-drive)).
+  In a preset, `slot-1:` with such a device and `host-drive:` go together.
 - **`save` / `restore`:** the device's whole state for the harness's
   `state-save`. `save` that returns false has the state refused with the
   device's name. The state of another version of the device is refused.

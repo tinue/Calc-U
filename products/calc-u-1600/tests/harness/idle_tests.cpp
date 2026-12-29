@@ -227,6 +227,33 @@ TEST(idle_pc1500_call_to_the_key_wait) {
     expectSettles(s);
 }
 
+// The key wait through the vector at 785B (79D4 = 55): a copy of the ROM's
+// loop E24A-E365 in RAM, as a module with an editor of its own has it.
+TEST(idle_pc1500_hooked_key_wait) {
+    SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
+    Sharp s("PC-1500A");
+    if (!s.ok()) return;
+    s.program({"10 GOTO 10"});
+    std::string loop;
+    const std::string cells = s.line("peek LH5801 me0 0xE24A 284");
+    for (auto at = cells.find(": "); at != std::string::npos; at = cells.find(": ", at + 2))
+        loop += " " + cells.substr(at + 2, cells.find('\n', at) - at - 2);
+    CHECK(starts(s.line("poke LH5801 me0 0x4200" + loop + " 0xBA 0xE3 0x66"), "done"));   // then SML_DISPATCH
+    s.line("poke LH5801 me0 0x785B 0x42 0x00");
+    s.line("poke LH5801 me0 0x79D4 0x55");
+    s.press("cl");   // leaves the ROM's loop; the next wait is the copy
+    CHECK(has(s.line("history LH5801 200"), "\n0x42"));
+    expectRow(s.idle(), true, true, true);
+    expectSettles(s);
+    const std::string state = (s.folder() / "hooked.state").string();
+    CHECK(starts(s.line("state-save " + state), "done"));
+    s.runProgram();
+    expectBusy(s);
+    CHECK(starts(s.line("state-restore " + state), "done"));
+    s.pause("100ms");
+    expectRow(s.idle(), true, true, true);
+}
+
 TEST(idle_pc1500_beep_and_ce150_are_busy) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     {

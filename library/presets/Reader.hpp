@@ -102,6 +102,10 @@ public:
     // slot-N-rom), unless its reference gave one; set once the header is read.
     void setContentAt(const machine::PlaceName&, std::shared_ptr<const machine::ProductData>);
 
+    // What a header key brought for `place` goes to the peripheral a place key
+    // plugs in there: its content, instead of a peripheral of its own.
+    void giveToPlaceKey(const machine::PlacePath& place);
+
     // The reader's and run-step's own.
     void setPlugged(std::function<std::optional<machine::PeripheralId>(const machine::PlaceName&)> f) {
         plugged_ = std::move(f);

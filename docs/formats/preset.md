@@ -69,7 +69,7 @@ Without a `cue-card:` section, no cue card is fitted.
 | `slot-2` | [1600: PC-1600], [1403: PC-1360, PC-1475] | As `slot-1`. Absent: none |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
 | `disk-drive` | [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`; the PC-1500 models: `CSAVE` and `CLOAD` of the host drive module, which takes `slot-1`, so not together with `slot-1:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
+| `host-drive` | [1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`; the PC-1500 models: `CSAVE` and `CLOAD` of the host drive module, which takes `slot-1`; with a device in `slot-1:` that takes a folder (§3.6) that device gets it, any other module there is an error), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
 | `bus-device` | [1600] | A device on the 60-pin connector (§3.6). Absent: none |
 | `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |

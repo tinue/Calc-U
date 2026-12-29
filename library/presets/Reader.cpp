@@ -62,6 +62,14 @@ void ReadContext::setContentAt(const machine::PlaceName& place, std::shared_ptr<
     contents_.emplace_back(place, std::move(content));
 }
 
+void ReadContext::giveToPlaceKey(const machine::PlacePath& place) {
+    std::erase_if(peripherals_, [&](const machine::PeripheralRequest& r) {
+        if (!(r.place == place)) return false;
+        setContentAt(place.steps.front(), r.content);
+        return true;
+    });
+}
+
 void ReadContext::completePlan(LoadPlan& plan) {
     for (const auto& [place, content] : contents_)
         for (PlaceRequest& r : plan.places)
