@@ -261,7 +261,7 @@ A usage error is `refused: usage: <the command's usage>`.
 - **Protocol version.** `harnessVersion` is the version of what this
   document and the products' Harness.md say: the commands, the common and
   the product ones, and their replies (`kHarnessVersion`,
-  `library/harness/Protocol.hpp`). It is `major.minor`, now `1.0`, the
+  `library/harness/Protocol.hpp`). It is `major.minor`, now `1.1`, the
   same for all products and independent of their releases and of the DAP
   server's protocol version.
 
