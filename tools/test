@@ -29,6 +29,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TREE = ROOT / "build/tests"
+FAILED = TREE / "Testing/Temporary/LastTestsFailed.log"
 SDK = ROOT.parent / "Calc-U-SDK"
 JOBS = max(2, (os.cpu_count() or 4) * 3 // 4)   # the rest is for whoever works on the machine
 MERGE_WARN_S = 45
@@ -116,6 +117,7 @@ def build(*targets):
 def ctest(*args, jobs=JOBS):
     """Runs CTest, showing failures and the summary; its wall time and exit status."""
     start = time.time()
+    FAILED.unlink(missing_ok=True)   # CTest writes it only when a test fails
     r = subprocess.run(["ctest", "--test-dir", str(TREE), "-j", str(jobs), "--output-on-failure", *args],
                        cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     times = re.findall(r"Test +#\d+: (\S+) \.*\s*(?:Passed|\*\*\*\S+(?: \w+)?)\s+([\d.]+) sec", r.stdout)
@@ -164,12 +166,17 @@ def by_name(text):
     return 1 if status else 0
 
 
-def web_builds(names):
-    """The dist/ folders the Playwright entries test, built first: they share build/web."""
+def app_builds(names):
+    """What the app tests need, built first: the dist/ folders of the Playwright entries (they share
+    build/web), and the XCFramework, which Xcode wants there before its own step builds it."""
     for product in ("calc-u-59", "calc-u-1600"):
         if any(re.match(product.replace("calc-u-", "CalcU") + "Web", n) for n in names):
             run([ROOT / f"products/{product}/frontends/web/build.sh"], quiet=True)
             print(f"built the Web app of {product}", flush=True)
+    framework = ROOT / "build/xcframework-59/CalcU59.xcframework"
+    if not framework.exists() and any(re.match("CalcU59(UIRegression|SwiftUnitTests|NoAttachInRelease)$", n) for n in names):
+        run([ROOT / "products/calc-u-59/frontends/swift/build_xcframework.sh", "Debug"], quiet=True)
+        print("built the XCFramework", flush=True)
 
 
 def main():
@@ -180,9 +187,14 @@ def main():
     p.add_argument("--base")
     a = p.parse_args()
 
-    if a.what == "failed":
+    if a.what == "failed":   # by name: CTest's --rerun-failed goes by numbers, which shift with the entries
+        names = [re.escape(line.split(":", 1)[1]) for line in FAILED.read_text().splitlines()] if FAILED.exists() else []
+        if not names:
+            print("nothing failed in the last run")
+            return 0
         build()
-        return ctest("--rerun-failed")[1]
+        app_builds([n.replace("\\", "") for n in names])
+        return ctest("-R", f"^({'|'.join(names)})$")[1]
     if a.what not in ("merge", "change", "release"):
         return by_name(a.what)
 
@@ -212,7 +224,7 @@ def main():
     build()
     wall, status = 0.0, 0
     if a.what == "release":
-        web_builds(entries(*select))
+        app_builds(entries(*select))
         return ctest(*select)[1]
     wall, status = ctest(*select)
     if status == 0:
@@ -223,7 +235,7 @@ def main():
         if reach:
             names = entries("-L", "^longer$", "-R", reach)
             print(f"what the change reaches: {', '.join(names)}", flush=True)
-            web_builds(names)
+            app_builds(names)
             status = ctest("-L", "^longer$", "-R", reach)[1]
     return status
 
