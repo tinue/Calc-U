@@ -56,7 +56,8 @@ TEST(settings_declaration_keys_and_defaults) {
         {"debug.dap-enabled", "false"},
         {"debug.dap-port", "32168"},
         {"folders.presets", ""},            {"folders.programs", ""},
-        {"folders.host-drive", ""},
+        {"folders.host-drive-1600", ""},    {"folders.host-drive-1500", ""},
+        {"folders.host-drive-1403", ""},
         {"window.x", ""},                   {"window.y", ""},
         {"window.width", "900"},            {"window.height", "700"},
         {"window.paper-own-window", "false"},
@@ -74,7 +75,8 @@ TEST(settings_declaration_keys_and_defaults) {
     for (const cs::KeyDecl& k : d.keys)
         if (k.writtenByApp) byApp.insert(k.section + "." + k.key);
     CHECK((byApp == std::set<std::string>{"startup.last-model", "folders.presets", "folders.programs",
-                                          "folders.host-drive", "window.x", "window.y",
+                                          "folders.host-drive-1600", "folders.host-drive-1500",
+                                          "folders.host-drive-1403", "window.x", "window.y",
                                           "window.width", "window.height", "window.paper-own-window",
                                           "window.paper-x", "window.paper-y", "window.paper-width",
                                           "window.paper-height", "window.settings-section"}));
@@ -143,14 +145,35 @@ TEST(dap_port_outside_range_is_32168) {
     }
 }
 
-// The product's two kinds of folder and their keys in [folders] (the rule
+// The product's kinds of folder and their keys in [folders] (the rule
 // -- a fixed folder, else the one last used -- is the library's:
 // library/settings/tests/startup_tests.cpp,
 // open_folder_fixed_else_last_used_else_home).
 TEST(folders_product_kinds) {
     const std::pair<OpenFolder, const char*> kinds[] = {{OpenFolder::Samples, "presets"},
-                                                         {OpenFolder::HostDrive, "host-drive"}};
+                                                         {OpenFolder::HostDrive1600, "host-drive-1600"},
+                                                         {OpenFolder::HostDrive1500, "host-drive-1500"},
+                                                         {OpenFolder::HostDrive1403, "host-drive-1403"}};
     for (const auto& [folder, key] : kinds) CHECK_EQ(std::string(cu1600::openFolderKind(folder)), std::string(key));
+    // Every model has the folder of the models whose files it reads.
+    for (const auto& m : cu1600::sharpModels()) {
+        const bool pc1500 = m.value.rfind("PC-150", 0) == 0;
+        CHECK(cu1600::hostDriveFolder(m) == (m.value == "PC-1600" ? OpenFolder::HostDrive1600
+                                             : pc1500             ? OpenFolder::HostDrive1500
+                                                                  : OpenFolder::HostDrive1403));
+    }
+}
+
+// A file with the one key host-drive: the PC-1600 and the SC61860 models start where they did.
+TEST(host_drive_folder_of_an_older_file) {
+    TempDir tmp("calcu1600-settings-host-drive");
+    const std::string ini = (tmp.path() / "Calc-U-1600.ini").generic_string();
+    calcu::testing::writeText(ini, "format-version = 1\n[folders]\nhost-drive = fixed:/drive\n");
+    const cs::SettingsFile file = cs::SettingsFile::open(cu1600::settingsDecl(), ini);
+    CHECK_EQ(file.text("folders", "host-drive-1600"), std::string("fixed:/drive"));
+    CHECK_EQ(file.text("folders", "host-drive-1403"), std::string("fixed:/drive"));
+    CHECK_EQ(file.text("folders", "host-drive-1500"), std::string());
+    CHECK(!file.raw("folders", "host-drive"));
 }
 
 // [window] without a place: 900 x 700, the panels below the faceplate.
@@ -281,7 +304,7 @@ TEST(web_keeps_and_ignores_dap_serial_window_folders) {
     put("dap-enabled = false", "dap-enabled = true");
     put("save-folder =", "save-folder = /elsewhere");
     put("width = 900", "width = 1200");
-    put("host-drive =", "host-drive = fixed:/drive");
+    put("host-drive-1600 =", "host-drive-1600 = fixed:/drive");
     text += "\n[unknown]\nkept = yes\n";
     calcu::testing::writeText(ini, text);
 
@@ -306,7 +329,7 @@ TEST(web_keeps_and_ignores_dap_serial_window_folders) {
     s.file().set("preset", "PC-1500", "examples:x.pc1500");
     const std::string after = readText(ini);
     for (const char* line : {"dap-enabled = true", "save-folder = /elsewhere",
-                             "width = 1200", "host-drive = fixed:/drive", "kept = yes", "model = PC-1600",
+                             "width = 1200", "host-drive-1600 = fixed:/drive", "kept = yes", "model = PC-1600",
                              "PC-1500 = examples:x.pc1500"})
         CHECK(after.find(line) != std::string::npos);
 }

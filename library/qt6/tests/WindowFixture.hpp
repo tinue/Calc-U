@@ -154,7 +154,7 @@ template <class Window> struct WindowFixture {
 
     std::unique_ptr<Window> window;
     // The replaced dialogs and the browser.
-    std::vector<QString> fileAsks, fileStarts, fileFilters, folderAsks;
+    std::vector<QString> fileAsks, fileStarts, fileFilters, folderAsks, folderStarts;
     QString fileAnswer, folderAnswer;
     std::vector<QUrl> opened;
 
@@ -171,8 +171,9 @@ protected:
             fileFilters.push_back(filter);
             return fileAnswer;
         };
-        c.folder = [this](QWidget*, const QString& title, const QString&) {
+        c.folder = [this](QWidget*, const QString& title, const QString& start) {
             folderAsks.push_back(title);
+            folderStarts.push_back(start);
             return folderAnswer;
         };
         c.openUrl = [this](const QUrl& u) {

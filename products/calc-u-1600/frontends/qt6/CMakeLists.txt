@@ -189,7 +189,9 @@ if(CALCU_TESTS)
     target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Test)
     target_compile_definitions(CalcU1600QtTests PRIVATE CALCU_QT_TEST=1)
   endif()
-  target_compile_definitions(CalcU1600QtTests PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../..\"")
+  target_compile_definitions(CalcU1600QtTests PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../..\""
+                             "CALCU1600_DEVICES_DIR=\"${CALCU1600_DEVICES_DIR}\"")
+  add_dependencies(CalcU1600QtTests ${CALCU1600_DEVICES})
   calcu_add_test(CalcU1600QtTests longer COMMAND CalcU1600QtTests
                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
                  PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

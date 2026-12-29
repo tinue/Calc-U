@@ -33,6 +33,7 @@ void setupProcess() {
     calcu::media::copySourceTreeMedia(bundle);   // the library's disks and tapes, as bundled
     const fs::path hostDrive = kProduct / "firmware/pc1600-hostdrive/PC1600-P1-B7-HOSTDRIVE.bin";
     if (fs::exists(hostDrive)) fs::copy_file(hostDrive, bundle / hostDrive.filename());
+    if (fs::exists(CALCU1600_DEVICES_DIR)) fs::copy(CALCU1600_DEVICES_DIR, bundle / "devices");   // the PC-1500's host drive
     if (romsMissingRun())   // no model runs
         for (const auto& f : fs::directory_iterator(kProduct / "roms")) fs::remove(bundle / f.path().filename());
     AppPaths::useHostDirs(calcu::qt6::testing::ownHostDirs(root));

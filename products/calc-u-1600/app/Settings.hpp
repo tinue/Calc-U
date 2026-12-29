@@ -35,10 +35,14 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name);
 // rule -- a fixed folder, else the one last used -- is the library's,
 // settings/OpenFolders, which the shell's dialogs and SettingsPart use):
 //   Samples   -- "Load Preset…" (and Settings' default-preset pickers): presets
-//   HostDrive -- "Host Drive…" (the PC-1600's S3:, a CE-140F's folder): host-drive
+//   HostDrive1600, HostDrive1500, HostDrive1403 -- "Host Drive…" on the PC-1600, the
+//                PC-1500 models and the SC61860 models, whose program files have
+//                different headers: host-drive-1600, -1500, -1403
 // The program folders are the library's (settings family programFolders).
-enum class OpenFolder { Samples, HostDrive };
+enum class OpenFolder { Samples, HostDrive1600, HostDrive1500, HostDrive1403 };
 const char* openFolderKind(OpenFolder folder);
+// The one "Host Drive…" starts in on a model.
+OpenFolder hostDriveFolder(const calcu::machine::ModelId& model);
 
 class Settings {
 public:

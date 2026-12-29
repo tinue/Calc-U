@@ -3,6 +3,7 @@
 #include <map>
 
 #include "Machine/Models1403.hpp"
+#include "Machine/SharpCatalogue.hpp"
 #include "app/Families.hpp"
 #include "settings/Startup.hpp"
 
@@ -71,7 +72,10 @@ cs::ProductDecl makeDecl() {
 
     d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::Samples)));
     for (cs::KeyDecl& k : cs::family::programFolders()) d.keys.push_back(std::move(k));
-    d.keys.push_back(cs::family::openFolder(openFolderKind(OpenFolder::HostDrive)));
+    for (OpenFolder f : {OpenFolder::HostDrive1600, OpenFolder::HostDrive1500, OpenFolder::HostDrive1403})
+        d.keys.push_back(cs::family::openFolder(openFolderKind(f)));
+    // Up to 1.2.3 one key served the PC-1600 and the SC61860 models.
+    d.splitFolders = {{"host-drive", {openFolderKind(OpenFolder::HostDrive1600), openFolderKind(OpenFolder::HostDrive1403)}}};
     for (cs::KeyDecl& k : cs::family::windowPlace("", Settings::kDefaultWindowWidth, Settings::kDefaultWindowHeight))
         d.keys.push_back(std::move(k));
     for (cs::KeyDecl& k : cs::family::paperWindow()) d.keys.push_back(std::move(k));
@@ -104,9 +108,16 @@ std::optional<calcu::machine::ModelId> sharpModel(const std::string& name) {
 const char* openFolderKind(OpenFolder folder) {
     switch (folder) {
         case OpenFolder::Samples: return "presets";
-        case OpenFolder::HostDrive: return cs::family::kHostDriveFolder;
+        case OpenFolder::HostDrive1600: return "host-drive-1600";
+        case OpenFolder::HostDrive1500: return "host-drive-1500";
+        case OpenFolder::HostDrive1403: return "host-drive-1403";
     }
     return "presets";
+}
+
+OpenFolder hostDriveFolder(const calcu::machine::ModelId& model) {
+    if (isSc61860(model)) return OpenFolder::HostDrive1403;
+    return model.value == sharp::kPC1600 ? OpenFolder::HostDrive1600 : OpenFolder::HostDrive1500;
 }
 
 void Settings::setStartupModelPreference(const std::string& pref) {

@@ -147,7 +147,7 @@ and a notice says why.
 
 ## Folders
 
-`[folders] <kind>` of the family has three kinds here. Each is where a file
+`[folders] <kind>` of the family has five kinds here. Each is where a file
 dialog starts: the folder last used (written by the app), or a fixed folder
 given as `fixed:<folder>`. On the page the first reads **Last used**, the
 second, set with **Choose…**, **Fixed**; ↺ goes back to the folder last used.
@@ -156,7 +156,12 @@ second, set with **Choose…**, **Fixed**; ↺ goes back to the folder last used
 |---|---|---|
 | `[folders] presets` | Presets | **File ▸ Load Preset…** |
 | `[folders] programs` | Programs | **File ▸ Load Program…** |
-| `[folders] host-drive` | Host drive | **File ▸ Host Drive…** (the folder last mounted by default); one key for every model |
+| `[folders] host-drive-1600` | Host drive ▸ PC-1600 | **File ▸ Host Drive…** on the PC-1600 |
+| `[folders] host-drive-1500` | Host drive ▸ PC-1500 | **File ▸ Host Drive…** on the PC-1500, PC-1500A, PC-1500D and PC-1501 |
+| `[folders] host-drive-1403` | Host drive ▸ PC-1403 | **File ▸ Host Drive…** on the SC61860 models with a disk drive port |
+
+The host drive has three folders because these models can't read each other's
+program files: the headers differ.
 
 ## Debug server
 
