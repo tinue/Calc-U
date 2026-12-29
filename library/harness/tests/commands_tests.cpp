@@ -289,17 +289,19 @@ TEST(type_replies_when_enter_up) {
     CHECK(ev.size() == 4 && run.machine().tickCount() - ev[3].tick < 8);
 }
 
-// An hour of emulated time in pieces of 1/60 s: about 20 s, so Longer.
-TEST_IN(longer, harness_key_gives_up_after_an_hour) {
+// The limit is an hour of emulated time; a minute here, for the test's sake.
+TEST(harness_key_gives_up_at_the_limit) {
     TestRun run;
     CHECK(run.server != nullptr);
     if (!run.server) return;
     run.product.pressesWaitForReadiness();
     run.machine().setStartUp(std::numeric_limits<calcu::machine::Ticks>::max());   // never ready: the press waits for ever
+    CHECK_EQ(run.server->host().giveUpSeconds, 3600);
+    run.server->host().giveUpSeconds = 60;
     const auto before = run.machine().tickCount();
     CHECK_EQ(run.line("key 1"), std::string("refused: The keys were not taken within an hour.\n"));
     const auto ran = run.machine().tickCount() - before;
-    CHECK(ran >= 3600ull * 100'000 && ran < 3600ull * 100'000 + 2000);
+    CHECK(ran >= 60ull * 100'000 && ran < 60ull * 100'000 + 2000);
     CHECK(run.machine().keyEvents().empty());
 }
 

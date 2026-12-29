@@ -195,7 +195,7 @@ std::string firstDifference(const std::vector<std::string>& want, const std::vec
 
 } // namespace
 
-TEST_IN(longer, reference_runs_of_the_examples) {
+TEST_PARTS(longer, reference_runs_of_the_examples) {
     const char* draft = std::getenv("CALCU59_REFERENCE_RECORD");
     SKIP_UNLESS(fs::exists("roms/TMC0571B.txt"), "the ROMs are not fetched (roms/fetch_roms.sh)");
     const fs::path refDir = "tests/references/examples";
@@ -210,7 +210,9 @@ TEST_IN(longer, reference_runs_of_the_examples) {
     std::sort(all.begin(), all.end());
     CHECK(!all.empty());
     int differ = 0;
+    std::size_t at = 0;
     for (const std::string& rel : all) {
+        if (!testharness::inThisPart(at++)) continue;
         std::printf("  ... %s\n", rel.c_str());
         std::fflush(stdout);
         const Run r = run(examples / rel);

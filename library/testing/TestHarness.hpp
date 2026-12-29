@@ -21,7 +21,12 @@
 // reported as skipped, so a run by hand says where it is. A Frequent test of
 // more than 2 s is named as SLOW (tools/test shows it): shorten it, or move it.
 //
-//   <program> [--group frequent|longer|checkpoint|all] [<text>]
+//   <program> [--group frequent|longer|checkpoint|all] [--part <i>/<n>] [<text>]
+//
+// --part 2/4 runs the second quarter of the tests, so that CTest runs one
+// program's tests side by side (calcu_add_test_parts): tests of one program
+// never share a file or a port. A TEST_PARTS(group, name) runs in every part
+// and takes its own share of a loop with testharness::inThisPart(i).
 //
 // <text> runs only the tests whose name contains it.
 
@@ -29,17 +34,20 @@ namespace testharness {
 
 enum class Group { frequent, longer, checkpoint };
 
-struct Case { const char* name; std::function<void()> fn; Group group = Group::frequent; };
+struct Case { const char* name; std::function<void()> fn; Group group = Group::frequent; bool inParts = false; };
 
 inline std::vector<Case>& registry() { static std::vector<Case> r; return r; }
 inline int& passCount() { static int n = 0; return n; }
 inline int& failCount() { static int n = 0; return n; }
 inline int& skipCount() { static int n = 0; return n; }
+inline int& partIndex() { static int i = 0; return i; }   // from 0
+inline int& partCount() { static int n = 1; return n; }
+inline bool inThisPart(std::size_t i) { return static_cast<int>(i % static_cast<std::size_t>(partCount())) == partIndex(); }
 inline const char*& currentName() { static const char* n = ""; return n; }
 
 struct Registrar {
-    Registrar(const char* name, std::function<void()> fn, Group group = Group::frequent) {
-        registry().push_back({name, std::move(fn), group});
+    Registrar(const char* name, std::function<void()> fn, Group group = Group::frequent, bool inParts = false) {
+        registry().push_back({name, std::move(fn), group, inParts});
     }
 };
 
@@ -64,6 +72,12 @@ inline void skip(const char* why) {
 #define TEST_IN(group, name) \
     static void name(); \
     static testharness::Registrar TH_CAT(reg_, name)(#name, name, testharness::Group::group); \
+    static void name()
+
+// A test of the group whose loop is split over the parts of a run.
+#define TEST_PARTS(group, name) \
+    static void name(); \
+    static testharness::Registrar TH_CAT(reg_, name)(#name, name, testharness::Group::group, true); \
     static void name()
 
 #define CHECK(cond) do { \
@@ -119,9 +133,14 @@ inline int runTests(int argc, char** argv) {
     std::string group = "frequent";
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--group") == 0 && i + 1 < argc) group = argv[++i];
-        else if (!filter && argv[i][0] != '-') filter = argv[i];
+        else if (std::strcmp(argv[i], "--part") == 0 && i + 1 < argc &&
+                 std::sscanf(argv[i + 1], "%d/%d", &partIndex(), &partCount()) == 2 && partIndex() >= 1 &&
+                 partIndex() <= partCount()) {
+            --partIndex();
+            ++i;
+        } else if (!filter && argv[i][0] != '-') filter = argv[i];
         else {
-            std::fprintf(stderr, "usage: %s [--group frequent|longer|checkpoint|all] [<text>]\n", argv[0]);
+            std::fprintf(stderr, "usage: %s [--group frequent|longer|checkpoint|all] [--part <i>/<n>] [<text>]\n", argv[0]);
             return 2;
         }
     }
@@ -131,6 +150,7 @@ inline int runTests(int argc, char** argv) {
         return 2;
     }
     int ran = 0;
+    std::size_t of = 0;
     for (auto& c : registry()) {
         if (filter && !std::strstr(c.name, filter)) continue;
         currentName() = c.name;
@@ -141,6 +161,7 @@ inline int runTests(int argc, char** argv) {
             }
             continue;
         }
+        if (!c.inParts && !inThisPart(of++)) continue;
         int before = failCount();
         const auto start = std::chrono::steady_clock::now();
         c.fn();

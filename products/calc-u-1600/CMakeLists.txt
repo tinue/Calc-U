@@ -214,9 +214,9 @@ if(CALCU_TESTS)
   # Test groups (docs/test-groups.md; calcu_add_test of the root
   # CMakeLists.txt): Frequent always, Longer and Checkpoint only with
   # CALCU_TESTS_LONGER / _CHECKPOINT; every entry runs in this directory.
-  calcu_add_test(CalcU1600CoreTests frequent COMMAND CalcU1600CoreTests)
-  calcu_add_test(CalcU1600SessionTests frequent COMMAND CalcU1600SessionTests)
-  calcu_add_test(CalcU1600AppSessionTests frequent COMMAND CalcU1600AppSessionTests)
+  calcu_add_test_parts(CalcU1600CoreTests frequent 6 COMMAND CalcU1600CoreTests)
+  calcu_add_test_parts(CalcU1600SessionTests frequent 4 COMMAND CalcU1600SessionTests)
+  calcu_add_test_parts(CalcU1600AppSessionTests frequent 3 COMMAND CalcU1600AppSessionTests)
   # Every preset of the repository is read by the library's reader through
   # `calcu check-preset`; so are those of Calc-U-SDK's VS Code extension,
   # its templates filled in.
@@ -321,7 +321,7 @@ if(CALCU_TESTS)
   # stays (tests/harness/).
   file(GLOB HARNESS_TEST_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/harness/*.cpp)
   calcu1600_test_program(CalcU1600HarnessTests ${HARNESS_TEST_SOURCES})
-  calcu_add_test(CalcU1600HarnessTests frequent COMMAND CalcU1600HarnessTests)
+  calcu_add_test_parts(CalcU1600HarnessTests frequent 2 COMMAND CalcU1600HarnessTests)
 
   # The machine state, `state-save` / `state-restore` on
   # `calcu` runs (tests/machine_state_tests.cpp); a program of its own, so
@@ -339,7 +339,7 @@ if(CALCU_TESTS)
   calcu_test_locks(CalcU1600WasmSmoke web-build)
   # The runners' Longer TESTs (TEST_IN(longer, …)): the examples against
   # their reference runs; full speed with a breakpoint set, printed.
-  calcu_add_test(CalcU1600CoreTests.longer longer COMMAND CalcU1600CoreTests --group longer)
+  calcu_add_test_parts(CalcU1600CoreTests.longer longer 6 COMMAND CalcU1600CoreTests --group longer)
   calcu_add_test(CalcU1600SessionTests.longer longer COMMAND CalcU1600SessionTests --group longer)
   # A Web dist/ built from a
   # ROM folder without one file names it and starts no calculator.

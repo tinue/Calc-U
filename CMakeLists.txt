@@ -119,6 +119,25 @@ function(calcu_add_test name group)
   set_tests_properties(${name} PROPERTIES LABELS ${group} ${T_PROPERTIES})
 endfunction()
 
+# calcu_add_test_parts(<name> <group> <n> COMMAND <program> [<arguments>…] [the rest as calcu_add_test])
+# A test program of the one runner as <n> entries, <name>.part1 to .part<n>,
+# each with its share of the tests (--part), so that CTest runs them side by
+# side. @PART@ in the arguments and properties is the part's number.
+function(calcu_add_test_parts name group n)
+  foreach(part RANGE 1 ${n})
+    string(REPLACE "@PART@" "${part}" arguments "${ARGN}")
+    list(FIND arguments COMMAND at)
+    math(EXPR at "${at} + 2")   # after the program
+    list(LENGTH arguments length)
+    if(at EQUAL length)
+      list(APPEND arguments --part ${part}/${n})
+    else()
+      list(INSERT arguments ${at} --part ${part}/${n})
+    endif()
+    calcu_add_test(${name}.part${part} ${group} ${arguments})
+  endforeach()
+endfunction()
+
 # calcu_test_locks(<name> <lock>…): what an entry shares with others and holds
 # alone while it runs, a build folder, a port, the simulator; nothing where the
 # entry is not registered.

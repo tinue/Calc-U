@@ -158,10 +158,6 @@ if(CALCU_TESTS AND NOT EMSCRIPTEN)
                                                        CALCU_SHELL_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/shell/tests"
                                                        CALCU_DEBUGGER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/debugger/tests/fixtures")
     calcu_add_test(calcu_library_tests frequent COMMAND calcu_library_tests WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
-    # The runner's Longer TESTs (TEST_IN(longer, …)): the harness giving up
-    # on a key after an hour of emulated time.
-    calcu_add_test(calcu_library_tests.longer longer COMMAND calcu_library_tests --group longer
-                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
     # The host links on real pseudo-terminals (Frequent; macOS and
     # Linux only), a program of their own so that they can move to Longer.
