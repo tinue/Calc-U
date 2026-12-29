@@ -319,7 +319,7 @@ TEST(host_drive_1500_programs) {
         typed(r, "10 PRINT \"HELLO\"");
         typed(r, "20 END");
         CHECK_EQ(typed(r, "CSAVE \"first\""), std::string(">"));
-        const std::string file = bytesOf(folder / "first");
+        const std::string file = bytesOf(folder / "first.BAS");
         CHECK_EQ(file.size(), std::size_t{27 + 13 + 6});
         CHECK_EQ(file.substr(0, 6), std::string("\x01@COMf"));
         CHECK_EQ(file.substr(27, 12), std::string("\x00\x0A\x0A\xF0\x97\"HELLO\"", 12));
@@ -332,12 +332,13 @@ TEST(host_drive_1500_programs) {
         r.line("wait");
         // Folders, and what is not reachable.
         CHECK_EQ(typed(r, "CSAVE \"SUB/A\""), std::string(">"));
-        CHECK_EQ(bytesOf(folder / "SUB/A").size(), file.size());
+        CHECK_EQ(bytesOf(folder / "SUB/A.BAS").size(), file.size());
         CHECK_EQ(typed(r, "CLOAD \"NOPE\""), std::string("ERROR 152"));
         CHECK_EQ(typed(r, "CLOAD \"../OUTSIDE\""), std::string("ERROR 157"));
-        CHECK_EQ(typed(r, "CSAVE \"SUB\""), std::string("ERROR 157"));
+        CHECK_EQ(typed(r, "CSAVE \"SUB/\""), std::string("ERROR 157"));
+        CHECK_EQ(typed(r, "CSAVE \"A \""), std::string("ERROR 157"));
         for (const char* syntax : {"CSAVE", "CLOAD", "CLOAD?", "CLOAD -1", "CSAVE \"\""}) CHECK_EQ(typed(r, syntax), std::string("ERROR 1"));
-        CHECK(!fs::exists(folder / "SUB/A.part"));
+        CHECK(!fs::exists(folder / "SUB/A.BAS.part"));
     }
 }
 
@@ -352,7 +353,7 @@ TEST(host_drive_1500_machine_code) {
     // One byte, a whole block, and more than one.
     for (const int n : {1, 256, 769}) {
         CHECK_EQ(typed(r, "CSAVE M \"MC\";&C000,&C000+" + std::to_string(n - 1)), std::string(">"));
-        CHECK(bytesOf(folder / "MC").substr(27) == rom.substr(0, static_cast<std::size_t>(n)));
+        CHECK(bytesOf(folder / "MC.BIN").substr(27) == rom.substr(0, static_cast<std::size_t>(n)));
     }
     CHECK_EQ(typed(r, "CLOAD M \"MC\";&100"), std::string(">"));
     auto& mem = sharp::pc1500Of(*r.machine())->memory();
@@ -362,9 +363,9 @@ TEST(host_drive_1500_machine_code) {
             break;
         }
     CHECK_EQ(typed(r, "CSAVE M \"E\";&C000,&C001,&1234"), std::string(">"));
-    CHECK_EQ(bytesOf(folder / "E").substr(21, 6), std::string("\xC0\x00\x00\x01\x12\x34", 6));
+    CHECK_EQ(bytesOf(folder / "E.BIN").substr(21, 6), std::string("\xC0\x00\x00\x01\x12\x34", 6));
     CHECK_EQ(typed(r, "CSAVE M \"Q\";5,3"), std::string("ERROR 22"));
-    CHECK_EQ(typed(r, "CLOAD \"MC\""), std::string("ERROR 61"));
+    CHECK_EQ(typed(r, "CLOAD \"MC.BIN\""), std::string("ERROR 61"));
     // With an entry address the program starts: LDI A,55H; STA (0200H); RTN by the
     // system ROM's next-statement call.
     const std::string code("\xB5\x55\xAE\x02\x00\xE2", 6);
@@ -380,7 +381,7 @@ TEST(host_drive_1500_machine_code) {
     writeBytes(folder / "BIG", std::string("\x01@COM", 5) + std::string(16, '\0') + std::string("\x00\x00\x70\x00\xFF\xFF", 6) + std::string(0x7001, 'x'));
     CHECK_EQ(typed(r, "CLOAD \"BIG\""), std::string("ERROR 22"));
     // The same in a program.
-    for (const char* l : {"NEW", "10 CSAVE M \"P\";&C000,&C00F", "20 CLOAD M \"P\";&300:PRINT PEEK &301", "30 CLOAD \"P\""}) typed(r, l);
+    for (const char* l : {"NEW", "10 CSAVE M \"P\";&C000,&C00F", "20 CLOAD M \"P\";&300:PRINT PEEK &301", "30 CLOAD \"P.BIN\""}) typed(r, l);
     r.line("key mode");
     CHECK_EQ(typed(r, "RUN"), std::to_string(static_cast<unsigned char>(rom[1])));
     r.line("key enter");
@@ -454,10 +455,10 @@ TEST(host_drive_1500_mount_and_unmount) {
     r.line("wait");
     typed(r, "10 REM KEPT");
     CHECK_EQ(typed(r, "CSAVE \"X\""), std::string(">"));
-    CHECK(fs::exists(a / "X"));
+    CHECK(fs::exists(a / "X.BAS"));
     CHECK_EQ(mount(b.generic_string()), std::string("done"));   // the machine goes on
     CHECK_EQ(typed(r, "CSAVE \"Y\""), std::string(">"));
-    CHECK(fs::exists(b / "Y"));
+    CHECK(fs::exists(b / "Y.BAS"));
     CHECK_EQ(mount(""), std::string("done"));
     CHECK_EQ(inSlot(), std::string("Host drive"));
     CHECK_EQ(typed(r, "CSAVE \"Z\""), std::string("ERROR 160"));
@@ -472,6 +473,56 @@ TEST(host_drive_1500_mount_and_unmount) {
     CHECK(has(r.line("preset " + (scratch.path() / "two.pc1500").generic_string()), "cannot be used together"));
 }
 
+// .BAS and .BIN are added to a name without an extension; the header never has them.
+TEST(host_drive_1500_extensions) {
+    SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
+    TempFolder scratch("calcu-hostdrive-test");
+    const fs::path folder = scratch.path() / "files";
+    fs::create_directories(folder / "SUB");
+    Run r;
+    CHECK(startHostDrive(r, scratch.path(), folder, "PC-1500A"));
+    const auto header = [&](const char* file) { return bytesOf(folder / file).substr(5, 16); };
+    const auto padded = [](std::string name) { name.resize(16); return name; };
+    const auto list = [&](const char* load) {
+        typed(r, "NEW");
+        CHECK_EQ(typed(r, load), std::string(">"));
+        return typed(r, "LIST");
+    };
+    typed(r, "10 REM ONE");
+    CHECK_EQ(typed(r, "CSAVE \"HANOI\""), std::string(">"));
+    CHECK(header("HANOI.BAS") == padded("HANOI"));
+    CHECK(!fs::exists(folder / "HANOI"));
+    CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  ONE"));
+    CHECK_EQ(list("CLOAD \"HANOI.BAS\""), std::string("10:REM  ONE"));
+    // The extension typed: the same file and header.
+    typed(r, "10 REM TWO");
+    CHECK_EQ(typed(r, "CSAVE \"HANOI.BAS\""), std::string(">"));
+    CHECK(header("HANOI.BAS") == padded("HANOI"));
+    CHECK(!fs::exists(folder / "HANOI.BAS.BAS"));
+    CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  TWO"));
+    // In a subfolder, and a program with the name of a folder.
+    CHECK_EQ(typed(r, "CSAVE \"SUB/HANOI\""), std::string(">"));
+    CHECK(header("SUB/HANOI.BAS") == padded("HANOI"));
+    CHECK_EQ(typed(r, "CSAVE \"SUB\""), std::string(">"));
+    CHECK(fs::exists(folder / "SUB.BAS"));
+    CHECK_EQ(list("CLOAD \"SUB\""), std::string("10:REM  TWO"));
+    // Another extension stays as it is typed.
+    CHECK_EQ(typed(r, "CSAVE \"HANOI.OLD\""), std::string(">"));
+    CHECK(header("HANOI.OLD") == padded("HANOI.OLD"));
+    // A file without one is found, but .BAS comes first.
+    fs::rename(folder / "HANOI.OLD", folder / "PLAIN");
+    CHECK_EQ(list("CLOAD \"PLAIN\""), std::string("10:REM  TWO"));
+    typed(r, "10 REM THREE");
+    CHECK_EQ(typed(r, "CSAVE \"PLAIN\""), std::string(">"));
+    CHECK_EQ(list("CLOAD \"PLAIN\""), std::string("10:REM  THREE"));
+    // Machine code beside the program of the same name.
+    CHECK_EQ(typed(r, "CSAVE M \"HANOI\";&C000,&C00F"), std::string(">"));
+    CHECK(header("HANOI.BIN") == padded("HANOI"));
+    CHECK_EQ(typed(r, "CLOAD M \"HANOI\";&100"), std::string(">"));
+    CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  TWO"));
+    CHECK_EQ(typed(r, "CLOAD M \"SUB\""), std::string("ERROR 152"));
+}
+
 // Folder, tape and serial port side by side: OPN and SETDEV choose.
 TEST(host_drive_1500_beside_ce150_and_ce158) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
@@ -482,16 +533,16 @@ TEST(host_drive_1500_beside_ce150_and_ce158) {
     CHECK(startHostDrive(r, scratch.path(), folder, "PC-1500A", "printer: CE-150\ninterface: CE-158\n"));
     typed(r, "10 REM X");
     CHECK_EQ(typed(r, "CSAVE \"ONE\""), std::string(">"));
-    CHECK(fs::exists(folder / "ONE"));
+    CHECK(fs::exists(folder / "ONE.BAS"));
     CHECK_EQ(typed(r, "OPN"), std::string(">"));
     typed(r, "CSAVE \"TWO\"", "wait 60s");   // the CE-150's tape
-    CHECK(!fs::exists(folder / "TWO"));
+    CHECK(!fs::exists(folder / "TWO.BAS"));
     CHECK_EQ(typed(r, "OPN \"HOST\""), std::string(">"));
     CHECK_EQ(typed(r, "CSAVE \"THREE\""), std::string(">"));
-    CHECK(fs::exists(folder / "THREE"));
+    CHECK(fs::exists(folder / "THREE.BAS"));
     CHECK_EQ(typed(r, "SETDEV CO"), std::string(">"));
     typed(r, "CSAVE \"FOUR\"", "wait 10s");   // the CE-158's serial port
-    CHECK(!fs::exists(folder / "FOUR"));
+    CHECK(!fs::exists(folder / "FOUR.BAS"));
     // A command the module does not have is still the CE-150's.
     CHECK_EQ(typed(r, "OPN \"HOST\""), std::string(">"));
     CHECK_EQ(typed(r, "LPRINT \"HI\""), std::string(">"));

@@ -126,7 +126,7 @@ from the cassette to the folder.
 
 1. Choose **File ▸ Host Drive…** and a folder. The module takes the place of
    the one in the slot, with a power cycle.
-2. Type a program in PRO mode, then `CSAVE "HELLO"`. The file `HELLO` appears
+2. Type a program in PRO mode, then `CSAVE "HELLO"`. The file `HELLO.BAS` appears
    in the folder.
 3. Type `NEW`, then `CLOAD "HELLO"`. The program is back.
 
@@ -140,6 +140,10 @@ from the cassette to the folder.
 
 - **Names** can have up to 80 characters. `/` separates subfolders, which
   must exist: `CSAVE "GAMES/TANK"`. Upper and lower case count as the same.
+- **Extensions:** a name without one gets `.BAS`, with `CSAVE M` and `CLOAD M`
+  `.BIN`; a name with a dot is used as typed. `CSAVE "HELLO"` and
+  `CSAVE "HELLO.BAS"` write the same file, and the program's name in it is
+  `HELLO`. `CLOAD "HELLO"` looks for `HELLO.BAS`, then for `HELLO`.
 - **Files** have the CE-158's header. **File ▸ Load Program…** and
   [Sharp-Data-Exchange](https://github.com/tinue/Sharp-Data-Exchange) read them.
 - **Back to the cassette:** `OPN` gives `CSAVE` and `CLOAD` to the CE-150,

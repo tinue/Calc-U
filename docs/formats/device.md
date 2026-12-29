@@ -189,7 +189,7 @@ are in memory. Words have the high byte first.
 | 0 | 1 | `01` |
 | 1 | 1 | `40` program, `42` machine code |
 | 2 | 3 | `COM` |
-| 5 | 16 | The file name, cut off or filled with `00` |
+| 5 | 16 | The program's name: the name as typed, without its folders and without the `.BAS` or `.BIN` of its kind; cut off or filled with `00` |
 | 21 | 2 | Address of the first byte |
 | 23 | 2 | Length − 1 |
 | 25 | 2 | Entry address, `FFFF` for none |
@@ -197,4 +197,6 @@ are in memory. Words have the high byte first.
 A name is a path below the folder, its parts separated by `/`, found in any
 case. A part that is empty, starts with `.`, ends with `.` or a space, or
 holds one of `\ : * ? " < > |` is refused, and so is a link that leads out
-of the folder. A file is written beside the old one and then takes its place.
+of the folder. When the last part holds no `.`, `.BAS` is added to it, or
+`.BIN` for the `M` forms; `CLOAD` then tries the name as typed if there is no
+such file. `HDIR` adds nothing. A file is written beside the old one and then takes its place.

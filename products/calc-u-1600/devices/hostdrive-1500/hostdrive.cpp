@@ -7,7 +7,8 @@
 //   8800-9FFF, PV low   the ROM, hostdrive.asm, which explains the window
 //
 // A program is stored as `sde` and Calc-U's loaders read it: the CE-158's
-// header of 27 bytes, then the bytes as they are in memory.
+// header of 27 bytes, then the bytes as they are in memory. The file's name is
+// the program's with .BAS or, for the M forms, .BIN; the header has it without.
 
 #include "CalcuDevice.hpp"
 
@@ -166,7 +167,9 @@ class HostDrive1500 : public calcu::device::Device {
 
     std::uint8_t open() {
         fs::path path;
-        if (const std::uint8_t e = find(false, path)) return e;
+        std::uint8_t e = find(fileName(), false, path);
+        if (e == kNotFound) e = find(typedName(), false, path);   // a file without an extension
+        if (e) return e;
         std::error_code ec;
         if (!fs::is_regular_file(path, ec)) return kNotFound;
         std::ifstream in(path, std::ios::binary);
@@ -190,7 +193,7 @@ class HostDrive1500 : public calcu::device::Device {
 
     std::uint8_t create() {
         fs::path path;
-        if (const std::uint8_t e = find(true, path)) return e;
+        if (const std::uint8_t e = find(fileName(), true, path)) return e;
         file_.clear();
         at_ = 0;
         blocks();
@@ -213,9 +216,9 @@ class HostDrive1500 : public calcu::device::Device {
 
     std::uint8_t close() {
         fs::path path;
-        if (const std::uint8_t e = find(true, path)) return e;
+        if (const std::uint8_t e = find(fileName(), true, path)) return e;
         Bytes out{1, type(), 'C', 'O', 'M'};
-        const std::string name = nameOf(path);
+        const std::string name = programName();
         for (std::size_t i = 0; i < 16; ++i) out.push_back(i < name.size() ? static_cast<std::uint8_t>(name[i]) : 0);
         out.insert(out.end(), window_.begin() + Start, window_.begin() + Start + 6);
         out.insert(out.end(), file_.begin(), file_.end());
@@ -243,7 +246,7 @@ class HostDrive1500 : public calcu::device::Device {
         if (window_[NameLength] == 0) {
             if (folder_.empty()) return kNoFolder;
             path = pathOf(folder_);
-        } else if (const std::uint8_t e = find(false, path)) {
+        } else if (const std::uint8_t e = find(typedName(), false, path)) {
             return e;
         }
         std::error_code ec;
@@ -305,15 +308,36 @@ class HostDrive1500 : public calcu::device::Device {
     // ── The folder ──
     std::uint8_t type() const { return (window_[Mode] & 0x02) != 0 ? 0x42 : 0x40; }
 
-    // The file or folder of the name in the window: parts between "/", in any
+    const char* extension() const { return (window_[Mode] & 0x02) != 0 ? ".BIN" : ".BAS"; }
+
+    std::string typedName() const {
+        const std::size_t length = std::min<std::size_t>(window_[NameLength], kNameMax);
+        return {window_.begin() + Name, window_.begin() + static_cast<std::ptrdiff_t>(Name + length)};
+    }
+
+    // The typed name, with the extension if it has none. A space at the end
+    // stays there, for find() to refuse.
+    std::string fileName() const {
+        const std::string name = typedName();
+        const bool complete = name.find('.', name.rfind('/') + 1) != std::string::npos || name.ends_with(' ');
+        return complete ? name : name + extension();
+    }
+
+    // The name in the file's header: without folders and the extension.
+    std::string programName() const {
+        std::string name = typedName();
+        name.erase(0, name.rfind('/') + 1);
+        if (upper(name).ends_with(extension())) name.resize(name.size() - 4);
+        return name;
+    }
+
+    // The file or folder of a name: parts between "/", in any
     // case, never outside the folder. `make`: the last part need not be there.
-    std::uint8_t find(bool make, fs::path& out) const {
+    std::uint8_t find(const std::string& name, bool make, fs::path& out) const {
         if (folder_.empty()) return kNoFolder;
         std::error_code ec;
         const fs::path root = fs::canonical(pathOf(folder_), ec);
         if (ec) return kNoFolder;
-        const std::size_t length = std::min<std::size_t>(window_[NameLength], kNameMax);
-        const std::string name(window_.begin() + Name, window_.begin() + static_cast<std::ptrdiff_t>(Name + length));
         fs::path at = root;
         for (std::size_t from = 0; from <= name.size();) {
             const std::size_t to = std::min(name.find('/', from), name.size());
