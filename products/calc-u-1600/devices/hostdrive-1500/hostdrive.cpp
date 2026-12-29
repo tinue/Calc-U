@@ -6,9 +6,10 @@
 //   8000-87FF, PV low   the window in which the ROM asks for files
 //   8800-9FFF, PV low   the ROM, hostdrive.asm, which explains the window
 //
-// A program is stored as `sde` and Calc-U's loaders read it: the CE-158's
-// header of 27 bytes, then the bytes as they are in memory. The file's name is
-// the program's with .BAS or, for the M forms, .BIN; the header has it without.
+// The files are those of the Pocket Pi 1500, so that both work in one folder:
+// a program is its lines as they are in memory and the end mark FF; machine
+// code has its load address and its start address (0: none) in front, high
+// byte first. Neither says what it is, so a program is known by its lines.
 
 #include "CalcuDevice.hpp"
 
@@ -38,7 +39,8 @@ enum : std::uint8_t { Open = 1, Create = 2, Next = 3, Close = 4, Dir = 5, Down =
 constexpr std::uint8_t kBusy = 0xFF;
 constexpr std::uint8_t kWrongKind = 61, kNotFound = 152, kBadName = 157, kNoFolder = 160, kCannot = 162;
 
-constexpr std::size_t kHeader = 27;
+constexpr std::size_t kCodeHeader = 4;
+constexpr std::uint8_t kEndMark = 0xFF;
 constexpr std::size_t kNameMax = 80;
 constexpr std::size_t kColumns = 26;
 
@@ -175,17 +177,25 @@ class HostDrive1500 : public calcu::device::Device {
         std::ifstream in(path, std::ios::binary);
         if (!in) return kCannot;
         // The PC-1500's memory is 64 KB: a longer file is none of its own.
-        Bytes all(kHeader + 0x10000 + 1);
+        Bytes all(kCodeHeader + 0x10000 + 1);
         in.read(reinterpret_cast<char*>(all.data()), static_cast<std::streamsize>(all.size()));
         all.resize(static_cast<std::size_t>(in.gcount()));
         if (in.bad()) return kCannot;
-        static constexpr std::uint8_t kCom[] = {'C', 'O', 'M'};
-        if (all.size() <= kHeader || all[0] != 1 || !std::equal(std::begin(kCom), std::end(kCom), all.begin() + 2) || all[1] != type())
-            return kWrongKind;
-        const std::size_t size = std::size_t{word(all, 23)} + 1;
-        if (all.size() - kHeader < size) return kCannot;   // cut off
-        std::copy_n(all.begin() + 21, 6, window_.begin() + Start);
-        file_.assign(all.begin() + kHeader, all.begin() + static_cast<std::ptrdiff_t>(kHeader + size));
+        std::size_t start = 0, entry = 0xFFFF;
+        if (!machineCode()) {
+            if (!isProgram(all)) return kWrongKind;
+            all.pop_back();   // the ROM writes the end mark itself
+        } else {
+            if (all.size() <= kCodeHeader || isProgram(all) || isOtherCode(all)) return kWrongKind;
+            start = word(all, 0);
+            if (word(all, 2) != 0) entry = word(all, 2);
+            all.erase(all.begin(), all.begin() + kCodeHeader);
+            if (start + all.size() > 0x10000) return kWrongKind;
+        }
+        setWord(Start, start);
+        setWord(Length, all.size() - 1);
+        setWord(Entry, entry);
+        file_ = std::move(all);
         at_ = 0;
         fill();
         return 0;
@@ -217,11 +227,14 @@ class HostDrive1500 : public calcu::device::Device {
     std::uint8_t close() {
         fs::path path;
         if (const std::uint8_t e = find(fileName(), true, path)) return e;
-        Bytes out{1, type(), 'C', 'O', 'M'};
-        const std::string name = programName();
-        for (std::size_t i = 0; i < 16; ++i) out.push_back(i < name.size() ? static_cast<std::uint8_t>(name[i]) : 0);
-        out.insert(out.end(), window_.begin() + Start, window_.begin() + Start + 6);
+        Bytes out;
+        if (machineCode()) {
+            const std::size_t entry = word(window_, Entry);
+            put16(out, word(window_, Start));
+            put16(out, entry == 0xFFFF ? 0 : entry);
+        }
         out.insert(out.end(), file_.begin(), file_.end());
+        if (!machineCode()) out.push_back(kEndMark);
         // Beside it first, so that a failure leaves the file that was there.
         fs::path part = path;
         part += ".part";
@@ -305,10 +318,30 @@ class HostDrive1500 : public calcu::device::Device {
             std::copy_n(file_.begin() + static_cast<std::ptrdiff_t>(at_), std::size_t{window_[Count]} + 1, window_.begin() + Data);
     }
 
-    // ── The folder ──
-    std::uint8_t type() const { return (window_[Mode] & 0x02) != 0 ? 0x42 : 0x40; }
+    // ── The files ──
+    // Whether all of it is a program of at least one line: number (above 0 and
+    // rising), length, the line with 0D as its last byte; then the end mark.
+    static bool isProgram(const Bytes& b) {
+        std::size_t at = 0, before = 0;
+        while (at + 3 < b.size() && b[at] != kEndMark) {
+            const std::size_t number = word(b, at), next = at + 3 + b[at + 2];
+            if (number <= before || next == at + 3 || next >= b.size() || b[next - 1] != 0x0D) return false;
+            before = number;
+            at = next;
+        }
+        return at > 0 && at + 1 == b.size() && b[at] == kEndMark;
+    }
 
-    const char* extension() const { return (window_[Mode] & 0x02) != 0 ? ".BIN" : ".BAS"; }
+    // Files that would be started at an address that is none: with the CE-158's
+    // header (01, the kind, "COM"), and the Pocket Pi's of several banks (FF, "B").
+    static bool isOtherCode(const Bytes& b) {
+        return (b[0] == 1 && b[2] == 'C' && b[3] == 'O' && b[4] == 'M') || (b[0] == 0xFF && b[1] == 'B');
+    }
+
+    // ── The folder ──
+    bool machineCode() const { return (window_[Mode] & 0x02) != 0; }
+
+    const char* extension() const { return machineCode() ? ".BIN" : ".BAS"; }
 
     std::string typedName() const {
         const std::size_t length = std::min<std::size_t>(window_[NameLength], kNameMax);
@@ -321,14 +354,6 @@ class HostDrive1500 : public calcu::device::Device {
         const std::string name = typedName();
         const bool complete = name.find('.', name.rfind('/') + 1) != std::string::npos || name.ends_with(' ');
         return complete ? name : name + extension();
-    }
-
-    // The name in the file's header: without folders and the extension.
-    std::string programName() const {
-        std::string name = typedName();
-        name.erase(0, name.rfind('/') + 1);
-        if (upper(name).ends_with(extension())) name.resize(name.size() - 4);
-        return name;
     }
 
     // The file or folder of a name: parts between "/", in any
@@ -379,6 +404,14 @@ class HostDrive1500 : public calcu::device::Device {
     template <class B>
     static std::uint16_t word(const B& b, std::size_t at) {
         return static_cast<std::uint16_t>(b[at] << 8 | b[at + 1]);
+    }
+    void setWord(std::size_t at, std::size_t n) {
+        window_[at] = static_cast<std::uint8_t>(n >> 8);
+        window_[at + 1] = static_cast<std::uint8_t>(n);
+    }
+    static void put16(Bytes& out, std::size_t n) {
+        out.push_back(static_cast<std::uint8_t>(n >> 8));
+        out.push_back(static_cast<std::uint8_t>(n));
     }
     static void put32(Bytes& out, std::size_t n) {
         for (int i = 0; i < 4; ++i) out.push_back(static_cast<std::uint8_t>(n >> (8 * i)));
