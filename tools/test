@@ -46,7 +46,7 @@ REACH = [
     (r"(library/dap/|tools/dap_)", "CalcU1600DapSmokeQt|CalcU1600Sc61860DapSmokeQt"),
     (r"library/(machine|pacing|presets|typing|peripherals|harness|paper|roms)/(?!tests/)",
      r"CalcU59Tests\.longer|CalcU1600CoreTests\.longer|CalcU1600SessionTests\.longer|CalcU1600WasmSmoke"),
-    (r"library/harness/", r"calcu_library_tests\.longer|CalcU59Scripts"),
+    (r"library/harness/", "CalcU59Scripts"),
     (r"products/calc-u-59/(core|app|examples|tests/references)/", r"CalcU59Tests\.longer|CalcU59Scripts"),
     (r"products/calc-u-59/(core|app|frontends/web)/", "CalcU59WebPlaywright"),
     (r"products/calc-u-59/app/", "CalcU59SwiftUnitTests"),

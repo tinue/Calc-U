@@ -96,7 +96,7 @@ ReplyMessage HarnessHost::command(sessions::Command c, std::string_view giveUp, 
     if (const machine::Machine* m = session_.machineSession().machine()) {
         const machine::TickRate rate = m->descriptor().tickRate;
         const machine::Ticks piece = sessions::OperationContext::runPiece(rate);
-        const machine::Ticks limit = within ? within : static_cast<machine::Ticks>(rate) * 3600;
+        const machine::Ticks limit = within ? within : static_cast<machine::Ticks>(rate) * giveUpSeconds;
         for (machine::Ticks ran = 0; !*got && ran < limit;) {
             // Up to the next tick a hook is due at, so the reply comes at
             // the key-up that carries it out, not a piece later.

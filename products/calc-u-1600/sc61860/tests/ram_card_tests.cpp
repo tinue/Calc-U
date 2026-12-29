@@ -389,28 +389,28 @@ TEST(ram_card_saved_and_loaded) {
     CHECK(has(command(r, "RUN"), "48."));
 }
 
+namespace {
+
 // The PC-1475 with 32 KB in slot 1 and 64 KB in slot 2: as memory the big card
 // counts for 32 KB; with SET MEM "1" and INIT "F:" it is the RAM disk of
-// 58624 bytes (229 clusters of 256), a card of 32 KB one of 28160. Files fill
-// both of its halves and come back, also on a fresh machine from the saved card.
-TEST(ram_card_pc1475_ram_disk) {
-    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1475), c1403::test::noRoms(c1403::kPc1475));
+// 58624 bytes (229 clusters of 256), a card of 32 KB one of 28160. `files` of
+// `lines` lines are saved and come back, also on a fresh machine from the saved card.
+void ramDisk1475(int files, int lines) {
     TempFolder save("c1475-ram-disk");
     calcu::harness::RunOptions o;
     o.saveFolder = save.str();
-    const auto listing = [](int n) {
+    const auto listing = [lines](int n) {
         std::string text;
-        for (int i = 1; i <= 180; ++i)
+        for (int i = 1; i <= lines; ++i)
             text += std::to_string(10 * i) + " PRINT \"FILE " + std::to_string(n) + " LINE " + std::to_string(i) +
                     " ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n";
         return text;
     };
     const auto file = [&](int n) { return save.path() / ("f" + std::to_string(n) + ".bas"); };
-    constexpr int kFiles = 6;   // of about 8 KB
     const auto loads = [&](Run& r) {
-        for (int n = 1; n <= kFiles; ++n) {
+        for (int n = 1; n <= files; ++n) {
             command(r, "LOAD \"F:P" + std::to_string(n) + "\"");
-            CHECK(r.line("list-basic") == "done 180\n" + listing(n));   // CHECK_EQ would print 180 lines
+            CHECK(r.line("list-basic") == "done " + std::to_string(lines) + "\n" + listing(n));   // CHECK_EQ would print every line
         }
     };
     // Cold-booted with 32 KB in slot 1 and `card` in slot 2, INIT "F:" done.
@@ -427,7 +427,7 @@ TEST(ram_card_pc1475_ram_disk) {
     {
         Run r(o);
         disk(r, "RAM-64K", "58624");
-        for (int n = 1; n <= kFiles; ++n) {
+        for (int n = 1; n <= files; ++n) {
             calcu::testing::writeText(file(n), listing(n));
             CHECK(r.done("open " + file(n).generic_string()));
             r.line("wait");
@@ -445,8 +445,20 @@ TEST(ram_card_pc1475_ram_disk) {
     CHECK(r.done("preset " + preset.generic_string()));
     CHECK(r.done("wait"));
     CHECK(!has(r.line("display-text"), "CLEAR"));
-    CHECK(r.line("list-basic") == "done 180\n" + listing(kFiles));
+    CHECK(r.line("list-basic") == "done " + std::to_string(lines) + "\n" + listing(files));
     loads(r);
+}
+
+} // namespace
+
+TEST(ram_card_pc1475_ram_disk) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1475), c1403::test::noRoms(c1403::kPc1475));
+    ramDisk1475(2, 20);
+}
+// Six files of about 8 KB fill both halves of the card.
+TEST_IN(longer, ram_card_pc1475_ram_disk_full) {
+    SKIP_UNLESS(c1403::test::romsFor(c1403::kPc1475), c1403::test::noRoms(c1403::kPc1475));
+    ramDisk1475(6, 180);
 }
 
 // A card of 64 KB in slot 1 is a memory of 32 KB.

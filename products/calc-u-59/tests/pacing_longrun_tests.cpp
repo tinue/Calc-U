@@ -49,9 +49,8 @@ calcu::sessions::ProductSession<TIAppPart> session(ModelId model, calcu::pacing:
     return makeAppSession(testroms::appSetup(settings, model, *paths), std::move(host));
 }
 
-} // namespace
-
-TEST(pacing_longrun_scripted_ti) {
+// `length` of scripted wall time per model, with a stall of 5 s half way.
+void scriptedRun(std::chrono::minutes length) {
     for (ModelId model : {ModelId{kTI59}, ModelId{kTI58}, ModelId{kTI58C}}) {
         WallTime now{std::chrono::hours(2)};
         auto app = session(model, [&] { return now; });
@@ -64,11 +63,11 @@ TEST(pacing_longrun_scripted_ti) {
         auto begin = now;
         auto ticks0 = ms.machine()->tickCount();
         double wallSum = 0, emulatedSum = 0, worst = 0;
-        const auto end = now + std::chrono::hours(1);
+        const auto end = now + length;
         for (int call = 1; now < end; ++call) {
             auto d = std::chrono::microseconds(16'667 + static_cast<int>((rnd() - 0.5) * 8000));   // ±4 ms jitter
             if (call % 9000 == 0) d += std::chrono::milliseconds(50);                                // an oversleep
-            if (call == 108'000) {                                                                   // a stall of 5 s, 30 min in
+            if (call == length.count() * 60 * 60 / 2) {                                              // the stall
                 wallSum += std::chrono::duration<double>(now - begin).count();
                 emulatedSum += (ms.machine()->tickCount() - ticks0) / tps;
                 now += std::chrono::seconds(5);
@@ -96,6 +95,11 @@ TEST(pacing_longrun_scripted_ti) {
         CHECK(worst <= kBoundSeconds);
     }
 }
+
+} // namespace
+
+TEST(pacing_longrun_scripted_ti) { scriptedRun(std::chrono::minutes(6)); }
+TEST_IN(longer, pacing_longrun_scripted_hour_ti) { scriptedRun(std::chrono::minutes(60)); }
 
 TEST_IN(checkpoint, pacing_longrun_real_clock_ti) {
     const char* env = std::getenv("CALCU59_PACING_LONGRUN");   // seconds per model; 200 unless set

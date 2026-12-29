@@ -303,7 +303,7 @@ std::vector<std::string> compare(const Example& preset, const fs::path& copy, st
 
 } // namespace
 
-TEST_IN(longer, examples_match_their_references) {
+TEST_PARTS(longer, examples_match_their_references) {
     const char* draft = std::getenv("CALCU1600_REFERENCE_RECORD");
     SKIP_UNLESS(fs::exists("roms/PC1600-P0-B0-new.bin") && fs::exists("roms/PC-1500_A04.ROM"),
                 "the ROMs are not fetched (roms/fetch_roms.sh)");
@@ -313,7 +313,9 @@ TEST_IN(longer, examples_match_their_references) {
     if (draft) fs::create_directories(draft);
     const char* only = std::getenv("CALCU1600_REFERENCE_ONLY");
     int done = 0;
+    std::size_t at = 0;
     for (const Example& preset : examplePresets()) {
+        if (!testharness::inThisPart(at++)) continue;
         const std::string base = baseOf(preset);
         if (only && base.find(only) == std::string::npos) continue;
         if (draft) {

@@ -66,9 +66,10 @@ public:
     // session.send(me, cmd): an operation it starts runs to its end inside
     // send() (VirtualTime), so the reply is that of its end. A
     // deferred reply (`key`, `type`) is waited for in
-    // virtual time, in pieces of 1/60 s, at most one hour of emulated time;
+    // virtual time, in pieces of 1/60 s, at most `giveUpSeconds` of emulated time;
     // then the reply is "not done" with `giveUp`. `within` (ticks; 0: the
     // hour) waits less (`c1600 call`'s timeout).
+    int giveUpSeconds = 3600;   // a test sets less
     sessions::ReplyMessage command(sessions::Command, std::string_view giveUp = {}, machine::Ticks within = 0);
     sessions::ReplyMessage ask(sessions::Request);
     machine::Ticks advance(machine::Ticks);       // session.advanceUnpaced

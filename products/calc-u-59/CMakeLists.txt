@@ -128,14 +128,14 @@ if(CALCU_TESTS)
   # Test groups (docs/test-groups.md; calcu_add_test of the root
   # CMakeLists.txt): Frequent always, Longer and Checkpoint only with
   # CALCU_TESTS_LONGER / _CHECKPOINT; every entry runs in this directory.
-  calcu_add_test(CalcU59Tests frequent COMMAND CalcU59Tests)
+  calcu_add_test_parts(CalcU59Tests frequent 4 COMMAND CalcU59Tests)
   # tools/read_trace.py must read the trace CalcU59Tests wrote with app/TraceWriter.
   # Its 4 MB of JSON go to /dev/null: CTest took 15 s to take them in;
   # a failure still shows on standard error and in the exit status.
   if(Python3_FOUND)
     calcu_add_test(CalcU59TraceReader frequent
-                   COMMAND sh -c "\"$0\" tools/read_trace.py --json build/trace-test.bin > /dev/null" ${Python3_EXECUTABLE}
-                   PROPERTIES DEPENDS CalcU59Tests)
+                   COMMAND sh -c "\"$0\" tools/read_trace.py --json build/trace-test.bin > /dev/null" ${Python3_EXECUTABLE})
+    set_tests_properties(CalcU59TraceReader PROPERTIES DEPENDS "CalcU59Tests.part1;CalcU59Tests.part2;CalcU59Tests.part3;CalcU59Tests.part4")
   endif()
   # tools/help checks the help and builds Calc-U-59-help.zip into the tree
   # (the test suite builds the asset); the help's own cases are CalcU59Tests'
@@ -196,7 +196,7 @@ if(CALCU_TESTS)
   # The runner's Longer TESTs (TEST_IN(longer, …)): each example through
   # the harness entry against its recorded reference run; a difference is a
   # finding (tests/reference_runs_tests.cpp).
-  calcu_add_test(CalcU59Tests.longer longer COMMAND CalcU59Tests --group longer)
+  calcu_add_test_parts(CalcU59Tests.longer longer 3 COMMAND CalcU59Tests --group longer)
   # A build with one ROM file
   # taken away starts in neither the harness nor the web client, naming it.
   if(NOT WIN32)
