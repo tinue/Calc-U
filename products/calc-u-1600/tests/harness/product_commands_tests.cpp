@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "files/Files.hpp"
 #include "media/HostDrive.hpp"
 #include "Connector/PrintableBytes.hpp"
 #include "debugger/Inspector.hpp"
@@ -623,7 +624,8 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     std::string program;
     for (int i = 1; i <= 200; ++i)
         program += std::to_string(10 * i) + " PRINT \"LINE " + std::to_string(i) + " ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n";
-    writeFile(drive.path() / "p.bas", program);
+    // Not p.bas: SAVE would write into that file and keep its name.
+    writeFile(drive.path() / "source.bas", program);
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -632,7 +634,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     r.line("wait");
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     CHECK_EQ(r.line("type NEW0"), std::string("done\n"));
-    CHECK(starts(r.line("load-basic " + (drive.path() / "p.bas").string()), "done"));
+    CHECK(starts(r.line("load-basic " + calcu::files::fromPath(drive.path() / "source.bas")), "done"));
     CHECK_EQ(r.line("key mode"), std::string("done\n"));
     r.line("wait");
     CHECK_EQ(r.line("type SAVE\"S3:P.BAS\""), std::string("done\n"));

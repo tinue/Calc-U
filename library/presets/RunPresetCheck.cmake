@@ -2,6 +2,8 @@
 # -DCALCU=<program> -DPRODUCT=<word> -DGLOBS=<a|b|…> [-DEXCLUDE=<name|…>] [-DFILL=<script>]
 # -DWORK=<folder> -P RunPresetCheck.cmake. Fails with the program's reply
 # when a file fails.
+# A script run (-P) has no project policies; IN_LIST needs this one.
+cmake_policy(SET CMP0057 NEW)
 string(REPLACE "|" ";" globs "${GLOBS}")
 string(REPLACE "|" ";" exclude "${EXCLUDE}")
 file(GLOB found ${globs})

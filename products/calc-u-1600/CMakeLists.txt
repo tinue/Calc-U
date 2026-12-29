@@ -282,7 +282,8 @@ if(CALCU_TESTS)
   # The repository's tools/dap_smoke.py with this product's scenarios
   # (tools/dap_scenarios.py) against `calcu --product c1600 serve --dap` (no
   # window). Where attach is built: the harness listens with attach's socket.
-  if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH)
+  # The scenarios load the presets of Calc-U-SDK's VS Code extension.
+  if(Python3_FOUND AND NOT WIN32 AND CALCU_ATTACH AND EXISTS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets)
     calcu_add_test(CalcU1600DapSmoke frequent
                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32170 --harness $<TARGET_FILE:calcu>)
     # The SC61860 models' (sc61860/tools/dap_scenarios.py), under the alias c1403.
@@ -380,7 +381,7 @@ if(CALCU_TESTS)
     endforeach()
     # The repository's tools/dap_smoke.py with this product's scenarios
     # against the Qt app (with its vscode_session).
-    if(Python3_FOUND)
+    if(Python3_FOUND AND EXISTS ${CALCU_SDK_DIR}/vscode/calcu-debug/presets)
       calcu_add_test(CalcU1600DapSmokeQt longer
                      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1600 --port 32169 --app $<TARGET_FILE:CalcU1600Qt>
                      PROPERTIES RUN_SERIAL TRUE ENVIRONMENT QT_QPA_PLATFORM=offscreen)
