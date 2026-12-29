@@ -116,7 +116,8 @@ public:
     /// Key readiness (A of docs/developer/Idle.md), not powered off: the
     /// ROM's key wait WAIT_4_KB (E243-E33D) ran in this frame or the last
     /// with bit 0 of CURS_CTRL (7B0E) clear (by frames: the timer interrupt
-    /// runs outside the loop), or INKEY$ read a key (BCMD_INKY D9AA).
+    /// runs outside the loop), or INKEY$ read a key (BCMD_INKY D9AA). A key
+    /// wait taken over by a hook counts too (hookedKeyWait()).
     bool keyReady() const {
         if (m_cpu.poweredOff()) return false;
         const bool keyWait = m_frame.keyWait || m_lastFrame.keyWait;
@@ -327,6 +328,7 @@ private:
         bool keyWait = false, keyRead = false, tone = false, tapeWait = false, portWait = false;
     };
     FrameNotes m_frame, m_lastFrame;
+    bool hookedKeyWait() const;
     uint64_t m_frameCycles = 0, m_frameEdges = 0;
     void noteFetch(uint16_t pc) {
         if (pc >= 0xE243 && pc <= 0xE33D) m_frame.keyWait = true;

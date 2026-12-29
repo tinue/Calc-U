@@ -473,6 +473,26 @@ TEST(host_drive_1500_mount_and_unmount) {
     CHECK(has(r.line("preset " + (scratch.path() / "two.pc1500").generic_string()), "cannot be used together"));
 }
 
+// slot-1: with a module that takes a folder, and host-drive: for it, in any order.
+TEST(host_drive_1500_folder_for_the_module_of_slot_1) {
+    SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
+    TempFolder scratch("calcu-hostdrive-test");
+    fs::create_directories(scratch.path() / "a");
+    const std::string slot = "slot-1: { name: Host drive }\n", folder = "host-drive: { folder: a }\n";
+    for (const std::string& keys : {slot + folder, folder + slot}) {
+        Run r;
+        const fs::path preset = scratch.path() / "one.pc1500";
+        writeBytes(preset, "format-version: 2\nmodel: PC-1500\n" + keys + "keys:\n  - key: cl\n  - type: NEW0\n");
+        CHECK_EQ(r.line("preset " + preset.generic_string()), std::string("done\n"));
+        r.line("wait");
+        CHECK_EQ(r.machine()->plugged().byPlace.size(), std::size_t{1});
+        typed(r, "10 REM");
+        CHECK_EQ(typed(r, "CSAVE \"X\""), std::string(">"));
+        CHECK(fs::exists(scratch.path() / "a/X.BAS"));
+        fs::remove(scratch.path() / "a/X.BAS");
+    }
+}
+
 // .BAS and .BIN are added to a name without an extension; the header never has them.
 TEST(host_drive_1500_extensions) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");

@@ -296,6 +296,18 @@ void PC1500Machine::seedClock(int year, int month, int day, int hour, int minute
     m_memory.seedClock(year, month, day, hour, minute, second, dow, millisecond);
 }
 
+// The key wait goes through the vector at 785B while 79D4 is 55 (E243-E2B7;
+// BASWORD, a module with an editor of its own): the loop then runs wherever the
+// hook put it. It is on when the editor's call of the wait (CA8F) is still on
+// the stack. Read from memory alone, so it holds after a restored state too.
+bool PC1500Machine::hookedKeyWait() const {
+    constexpr uint16_t kStackEnd = 0x7850;
+    if (m_memory.peek(0x79D4) != 0x55 || m_cpu.sp() < 0x7800) return false;
+    for (uint32_t a = m_cpu.sp() + 1u; a + 1 < kStackEnd; ++a)
+        if (m_memory.peek(static_cast<uint16_t>(a)) == 0xCA && m_memory.peek(static_cast<uint16_t>(a + 1)) == 0x92) return true;
+    return false;
+}
+
 int PC1500Machine::step() {
     noteFetch(m_cpu.pc());
     int c = m_cpu.step();
@@ -321,6 +333,7 @@ void PC1500Machine::advancePeripherals(uint32_t cycles) {
         m_frameCycles -= kPC1500CyclesPerFrame;
         const uint64_t edges = m_memory.piezo().edgeCount();
         m_frame.tone = edges != m_frameEdges;
+        if (!m_frame.keyWait) m_frame.keyWait = hookedKeyWait();
         m_frameEdges = edges;
         m_lastFrame = m_frame;
         m_frame = FrameNotes{};

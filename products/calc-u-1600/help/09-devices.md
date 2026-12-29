@@ -84,6 +84,9 @@ has a ROM with BASIC commands, a window for them and files.
   bus-device: { file: my-card.device }
   ```
 
+  A module that works with a folder gets it from
+  `host-drive: { folder: <folder> }` in the same preset.
+
   Leave the ending `.dylib`, `.so` or `.dll` out, and the preset works on every
   system that has the library beside it.
 - **In the harness:** `attach slot-1 file:my-ram.device`, or
