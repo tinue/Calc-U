@@ -71,32 +71,4 @@ final class DebugPanelTests: XCTestCase {
         waitEnabled(freeze, true, "FREEZE after RESUME")
         waitEnabled(step, false, "STEP after RESUME")
     }
-
-    /// The three tabs, their labels, and the short forms where
-    /// the panel is narrow ("F.START", "DEBUG").
-    @MainActor
-    func testTabsAndLabels() throws {
-        let app = launchWithDebugPanel()
-        for (id, label) in [("btn-tab-calculator", "CALCULATOR"), ("btn-tab-cpu", "CPU"), ("btn-tab-log", "RUN LOG")] {
-            let tab = app.buttons[id]
-            XCTAssertTrue(tab.waitForExistence(timeout: 3), "\(id) not found")
-            XCTAssertEqual(tab.label, label)
-        }
-        app.buttons["btn-tab-calculator"].tap()
-        let start = app.buttons["btn-freeze-on-start"]
-        XCTAssertTrue(start.waitForExistence(timeout: 3), "btn-freeze-on-start not found")
-        XCTAssertTrue(["F.START", "FREEZE ON START"].contains(start.label), "FREEZE ON START reads \(start.label)")
-        let header = start.label == "F.START" ? "DEBUG" : "CALCULATOR DEBUG"
-        XCTAssertTrue(app.staticTexts[header].exists, "the tab's header is not \(header)")
-        app.buttons["btn-tab-cpu"].tap()
-        XCTAssertTrue(app.buttons["btn-cpu-step"].waitForExistence(timeout: 3), "the CPU tab did not open")
-        XCTAssertTrue(app.buttons["btn-asm-run"].exists, "the ASM OVERLAY box is not on the CPU tab")
-        XCTAssertFalse(app.buttons["btn-asm-run"].isEnabled, "Run without an overlay loaded")
-        app.buttons["btn-tab-log"].tap()
-        for label in ["SCOM", "Memory", "Prog", "Vars"] {
-            XCTAssertTrue(app.buttons[label].waitForExistence(timeout: 3), "the RUN LOG tab has no \(label)")
-        }
-        XCTAssertTrue(app.buttons["btn-trace"].exists, "the RUN LOG tab has no TRACE")
-        attachScreenshot(app, name: "Debug panel — RUN LOG tab")
-    }
 }

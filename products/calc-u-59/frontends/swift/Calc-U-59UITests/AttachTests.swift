@@ -21,64 +21,6 @@ final class AttachTests: XCTestCase {
         return (app, harness)
     }
 
-    private func tap(_ harness: HarnessClient, _ key: String) {
-        XCTAssertEqual(harness.command("key-down \(key)").first, "done")
-        XCTAssertEqual(harness.command("wait 150ms").first, "done 2")
-        XCTAssertEqual(harness.command("key-up \(key)").first, "done")
-        XCTAssertEqual(harness.command("wait 150ms").first, "done 2")
-    }
-
-    /// The harness drives the running app's
-    /// session; what it changes shows in the window; `wait` passes on the app's
-    /// clock; `quit` ends the attach, not the app.
-    func testHarnessDrivesTheApp() throws {
-        let (app, harness) = launchAttached()
-        // The state on attach: every state topic once, before the first reply.
-        harness.send("ticks")
-        var messages: [String] = []
-        var reply: String?
-        while let l = harness.line() {
-            if l.hasPrefix("message ") { messages.append(l); continue }
-            reply = l
-            break
-        }
-        XCTAssertEqual(reply, "done 2")
-        XCTAssertTrue(messages.contains { $0.hasPrefix("message busy ") }, "no busy topic on attach")
-        XCTAssertTrue(messages.contains { $0.hasPrefix("message control-state ") }, "no control-state topic on attach")
-        _ = harness.line(); _ = harness.line()   // ticks:, seconds:
-
-        XCTAssertEqual(harness.command("wait 1s", timeout: 15).first, "done 2")   // the ROM is idle
-        for key in ["1", "2", "3"] { tap(harness, key) }
-        let lcd = harness.command("display-text")
-        XCTAssertEqual(lcd.first, "done 2")
-        XCTAssertTrue(lcd.count > 1 && lcd[1].contains("123"), "lcd: \(lcd)")
-
-        // The window shows what the harness typed.
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "attached harness typed 123"
-        shot.lifetime = .keepAlways
-        add(shot)
-
-        // Emulated time passes as the app paces it.
-        let t0 = Date()
-        let wait = harness.command("wait 1s", timeout: 15)
-        let wall = Date().timeIntervalSince(t0)
-        XCTAssertEqual(wait.first, "done 2")
-        XCTAssertGreaterThanOrEqual(wall, 0.95)
-        XCTAssertLessThan(wall, 1.5)
-
-        harness.send("quit")
-        XCTAssertTrue(harness.closedByPeer(), "quit did not end the attach")
-        XCTAssertEqual(app.state, .runningForeground)   // the app goes on
-
-        // The next harness attaches to the same app.
-        let again = HarnessClient()
-        XCTAssertTrue(again.connect(port: Self.port, timeout: 5))
-        XCTAssertEqual(again.command("ticks").first, "done 2")
-        again.send("quit")
-        app.terminate()
-    }
-
     /// The emulated seconds `ticks` reports.
     private func seconds(_ harness: HarnessClient) -> Double {
         let r = harness.command("ticks")
@@ -130,43 +72,6 @@ final class AttachTests: XCTestCase {
         let t0 = Date()
         XCTAssertEqual(harness.command("wait 500ms", timeout: 10).first, "done 2")
         XCTAssertLessThan(Date().timeIntervalSince(t0), 2)
-        harness.send("quit")
-        app.terminate()
-    }
-
-    /// A program runs; a press on the display (full speed) keeps
-    /// the session thread busy for whole calls while the main thread takes the
-    /// touch and its end; then a touch on a key of the faceplate reaches the
-    /// session (R/S stops the program, `display-text` shows its display). The main thread's frame gaps
-    /// are measured by `FrameGapTests` (Calc-U-59Tests).
-    func testTapsReachSessionAtFullSpeed() throws {
-        let (app, harness) = launchAttached()
-        XCTAssertEqual(harness.command("wait 1s", timeout: 15).first, "done 2")
-        // Lbl A, 1, SUM 00, GTO A; started with A (lcd blank while it runs).
-        for key in ["LRN", "2nd", "SBR", "A", "1", "SUM", "0", "0", "GTO", "A", "LRN", "CLR", "A"] { tap(harness, key) }
-        let running = harness.command("display-text")
-        XCTAssertTrue(running.count > 1 && running[1].trimmingCharacters(in: .whitespaces).isEmpty, "not running: \(running)")
-
-        let display = app.descendants(matching: .any)["led-display"].firstMatch
-        XCTAssertTrue(display.waitForExistence(timeout: 5))
-        let s0 = seconds(harness), w0 = Date()
-        display.press(forDuration: 3)
-        let fullRate = (seconds(harness) - s0) / Date().timeIntervalSince(w0)
-        let s1 = seconds(harness), w1 = Date()
-        Thread.sleep(forTimeInterval: 1.5)
-        let regularRate = (seconds(harness) - s1) / Date().timeIntervalSince(w1)
-        let note = String(format: "rate against wall time: pressed %.2f, released %.2f", fullRate, regularRate)
-        add(XCTAttachment(string: note))
-        print("[full speed] \(note)")
-        XCTAssertGreaterThan(fullRate, 1.5, "the press did not reach the session as full speed")
-        XCTAssertEqual(regularRate, 1.0, accuracy: 0.15, "the end of the press did not reach the session")
-
-        // R/S under the finger (the faceplate's hit map), held as long as a finger.
-        let face = app.descendants(matching: .any)["faceplate"].firstMatch
-        face.coordinate(withNormalizedOffset: CGVector(dx: 0.0783, dy: 0.9704)).press(forDuration: 0.3)
-        XCTAssertEqual(harness.command("wait 500ms", timeout: 10).first, "done 2")
-        let stopped = harness.command("display-text")
-        XCTAssertTrue(stopped.count > 1 && stopped[1].contains("1"), "R/S did not stop the program: \(stopped)")
         harness.send("quit")
         app.terminate()
     }

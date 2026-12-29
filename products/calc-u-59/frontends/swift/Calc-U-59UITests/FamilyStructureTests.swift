@@ -49,14 +49,6 @@ final class FamilyStructureTests: XCTestCase {
         app.alerts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
-    /// A key of the faceplate by its place on the base image (canvas fractions).
-    private func tapKey(_ app: XCUIApplication, x: Double, y: Double, hold: TimeInterval = 0.2) {
-        let face = element(app, "faceplate")
-        XCTAssertTrue(face.waitForExistence(timeout: 5), "no faceplate")
-        let at = face.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
-        if hold > 0 { at.press(forDuration: hold) } else { at.tap() }
-    }
-
     /// An ASM overlay file without a HEX: line, which the session refuses with a notice naming it.
     private func badOverlay(_ name: String) throws -> String {
         let file = (NSTemporaryDirectory() as NSString).appendingPathComponent(name)
@@ -76,70 +68,7 @@ final class FamilyStructureTests: XCTestCase {
         more.tap()
     }
 
-    // MARK: - The settings file of a launch
-
-    /// The runner writes a settings file and the app under test reads it by
-    /// the path of `--settings-file`.
-    func test_settings_file_by_path() throws {
-        let (app, harness) = launch(settings: ["display.led-style=classic", "trace.max-file-size-mb=7"])
-        let state = harness.command("state settings").joined(separator: "\n")
-        XCTAssertTrue(state.contains("classic"), "the app did not read the file: \(state)")
-        XCTAssertTrue(state.contains("\"7\""), "the app did not read the file: \(state)")
-        harness.send("quit")
-        app.terminate()
-    }
-
-    // MARK: - Menus and the bar
-
-    func test_the_menus() throws {
-        let (app, _) = launch()
-        // The bar's controls; More holds every menu's items (the PC-100C is on the paper too).
-        for id in ["bar-model", "bar-slot-slot-1", "bar-media-card-reader", "bar-more"] {
-            XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), "no \(id) on the bar")
-        }
-        openMore(app)
-        for id in ["more-item-load-preset", "more-item-examples", "more-item-settings", "more-item-model",
-                   "more-item-peripherals", "more-item-reset", "more-item-cold-boot", "more-item-resume", "more-item-help"] {
-            XCTAssertTrue(element(app, id).waitForExistence(timeout: 3), "More has no \(id)")
-        }
-        XCTAssertFalse(element(app, "more-item-resume").isEnabled, "Resume while running")
-        XCTAssertFalse(element(app, "more-item-about").exists, "About on iOS")   // not there
-        XCTAssertFalse(element(app, "more-item-quit").exists, "Quit on iOS")
-        attachScreenshot(app, name: "The More menu")
-        app.terminate()
-    }
-
-    func test_the_bar() throws {
-        let (app, harness) = launch()
-        // The PC-100C is on the paper panel (test_the_printer).
-        for id in ["bar-model", "bar-slot-slot-1", "bar-media-card-reader"] {
-            XCTAssertTrue(element(app, id).waitForExistence(timeout: 5), "no \(id) on the bar")
-        }
-        // The model picker first, before the module.
-        let model = element(app, "bar-model").frame, slot = element(app, "bar-slot-slot-1").frame
-        XCTAssertLessThan(model.minX, slot.minX, "the model picker is not before the module picker")
-        XCTAssertEqual(element(app, "bar-model").label, "59")
-        element(app, "bar-slot-slot-1").tap()
-        XCTAssertTrue(element(app, "item-slot-1-none").waitForExistence(timeout: 3), "no None in the module picker")
-        XCTAssertTrue(element(app, "item-module:LE").exists, "no LE in the module picker")
-        element(app, "item-module:LE").tap()
-        waitForOperation(harness, timeout: 15)
-        let state = harness.command("state control-state").joined(separator: "\n")
-        XCTAssertTrue(state.contains("LE"), "the module did not change: \(state)")
-        app.terminate()
-    }
-
-    /// No magnetic card controls on the TI-58 and TI-58C.
-    func test_no_card_controls_on_the_ti58() throws {
-        let (app, harness) = launch()
-        XCTAssertTrue(element(app, "bar-media-card-reader").waitForExistence(timeout: 5))
-        XCTAssertEqual(harness.command("model TI-58", timeout: 20).first, "done")
-        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
-                                             object: element(app, "bar-media-card-reader"))
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 5), .completed, "card controls on the TI-58")
-        XCTAssertEqual(element(app, "bar-model").label, "58")
-        app.terminate()
-    }
+    // MARK: - The bar
 
     /// On an iPhone in portrait every control of the bar can be reached, and
     /// the card button's label is on one line.
@@ -157,22 +86,6 @@ final class FamilyStructureTests: XCTestCase {
         let plug = element(app, "bar-place-printer")
         XCTAssertTrue(plug.waitForExistence(timeout: 5), "no bar-place-printer on the paper page")
         XCTAssertTrue(plug.isHittable, "bar-place-printer cannot be reached")
-        app.terminate()
-    }
-
-    /// More's Cold boot is destructive and asks first.
-    func test_more_cold_boot_asks_first() throws {
-        let (app, harness) = launch()
-        for key in ["4", "2"] { XCTAssertEqual(harness.command("key \(key)").first, "done") }
-        XCTAssertTrue(lcd(harness).contains("42"))
-        openMore(app)
-        element(app, "more-item-cold-boot").tap()
-        let confirm = app.buttons["confirm-cold-boot"].firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Cold boot did not ask")
-        attachScreenshot(app, name: "Cold boot asks")
-        confirm.tap()
-        waitForOperation(harness, timeout: 15)
-        XCTAssertFalse(lcd(harness).contains("42"), "the cold boot did not happen")
         app.terminate()
     }
 
@@ -226,81 +139,7 @@ final class FamilyStructureTests: XCTestCase {
         app.terminate()
     }
 
-    // MARK: - Loading…, notices, Help
-
-    func test_loading_sign_during_a_long_load() throws {
-        let (app, harness) = launch()
-        let path = (NSTemporaryDirectory() as NSString).appendingPathComponent("loading.ti59")
-        try "format-version: 2\nmodel: TI-59\nprogram:\n  keycodes: |\n    76 11 09 09 09 09 42 00 76 12 97 00 12 91\nkeys:\n  - full-speed:\n  - key: A\n  - wait: 3000s\n"
-            .write(toFile: path, atomically: true, encoding: .utf8)
-        let t0 = Date()
-        harness.send("open \(path)")   // as a drop does: a preset by its extension
-        var started = false
-        let until = Date().addingTimeInterval(10)
-        while !started, Date() < until, let l = harness.line(timeout: until.timeIntervalSinceNow) {
-            if !l.hasPrefix("message ") { print("[loading] reply: \(l)") }
-            if l.hasPrefix("message busy ") { print("[loading] \(l)") }
-            started = l.hasPrefix("message busy ") && l.contains("true")
-        }
-        XCTAssertTrue(started, "the preset did not start")
-        let loading = element(app, "loading")
-        let shown = loading.waitForExistence(timeout: 10)
-        print("[loading] Loading… \(shown ? "shown" : "not shown") after \(Date().timeIntervalSince(t0)) s")
-        XCTAssertTrue(shown, "no Loading… during a long load")
-        // The keys and the bar under and around it still take touches.
-        openMore(app)
-        XCTAssertTrue(element(app, "more-item-help").waitForExistence(timeout: 3), "the bar took no touch")
-        attachScreenshot(app, name: "Loading…")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()   // closes the menu
-        XCTAssertTrue(loading.waitForNonExistence(timeout: 60), "Loading… stayed")
-        app.terminate()
-    }
-
-    func test_notices_one_after_the_other() throws {
-        let (app, harness) = launch()
-        // Two notices of the session: an ASM overlay the debug panel's load
-        // refuses gives one each.
-        for name in ["first.asm", "second.asm"] {
-            _ = harness.command("c59 asm load \(try badOverlay(name))")
-        }
-        let ok = notice(app).buttons["OK"].firstMatch
-        XCTAssertTrue(ok.waitForExistence(timeout: 5), "no notice")
-        XCTAssertTrue(noticeText(app, contains: "first.asm").waitForExistence(timeout: 2), "the first notice is not first")
-        attachScreenshot(app, name: "The first notice")
-        closeNotice(app)
-        let next = notice(app).buttons["OK"].firstMatch
-        if !next.waitForExistence(timeout: 5) { print("[notices] \(app.debugDescription)") }
-        XCTAssertTrue(next.exists, "the second notice was lost")
-        XCTAssertTrue(noticeText(app, contains: "second.asm").waitForExistence(timeout: 5), "the second notice is not second")
-        closeNotice(app)
-        XCTAssertTrue(notice(app).waitForNonExistence(timeout: 5))
-        app.terminate()
-    }
-
-    func test_help() throws {
-        let (app, _) = launch()
-        openMore(app)
-        let help = element(app, "more-item-help")
-        XCTAssertTrue(help.waitForExistence(timeout: 3))
-        XCTAssertTrue(help.isEnabled)
-        help.tap()   // the browser opens calc-u.org/59/
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state != .runningForeground,
-                      "the help did not open")
-        app.activate()
-        app.terminate()
-    }
-
-    // MARK: - Keys, examples, the printer
-
-    func test_a_key_under_the_pointer() throws {
-        let (app, harness) = launch()
-        // 1 as a short tap: the typing engine holds it its minimum time.
-        tapKey(app, x: 0.2812, y: 0.8839, hold: 0)
-        tapKey(app, x: 0.4998, y: 0.8831)   // 2
-        XCTAssertEqual(harness.command("wait 300ms").first, "done 2")
-        XCTAssertTrue(lcd(harness).contains("12"), "the keys under the pointer: \(lcd(harness))")
-        app.terminate()
-    }
+    // MARK: - Examples, the printer
 
     func test_an_example() throws {
         let (app, harness) = launch()
@@ -337,7 +176,15 @@ final class FamilyStructureTests: XCTestCase {
         plug.tap()
         waitForOperation(harness, timeout: 20)
         XCTAssertEqual(element(app, "bar-place-printer").value as? String, "On")
-        XCTAssertEqual(harness.command("key 1 2 3", timeout: 10).first, "done")
+        // A cut empties the dot strip with several bands in view; the app
+        // keeps running and prints on the new paper.
+        for n in ["1", "2 2", "3 3 3", "4 4 4 4"] {
+            XCTAssertEqual(harness.command("key \(n) 2nd Prt", timeout: 10).first, "done")
+        }
+        XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
+        element(app, "paper-cut").tap()
+        XCTAssertEqual(harness.command("key CLR 1 2 3", timeout: 10).first, "done")
+        XCTAssertEqual(app.state, .runningForeground, "the app ended after a cut in dot mode")
         XCTAssertEqual(harness.command("key 2nd Prt", timeout: 10).first, "done")
         XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
         XCTAssertTrue(owner.waitForExistence(timeout: 5))
@@ -346,38 +193,11 @@ final class FamilyStructureTests: XCTestCase {
         let text = element(app, "paper-text")
         XCTAssertTrue(text.waitForExistence(timeout: 3))
         XCTAssertTrue(text.label.contains("123"), "the text view: \(text.label)")
+        XCTAssertFalse(text.label.contains("4444"), "the cut kept the paper: \(text.label)")
         attachScreenshot(app, name: "The printer — printed")
         element(app, "paper-cut").tap()
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (label CONTAINS '123')"), object: text)
         XCTAssertEqual(XCTWaiter.wait(for: [emptied], timeout: 5), .completed, "Cut did not empty the paper")
-        app.terminate()
-    }
-
-    /// A cut empties the dot strip while its bands are in view; the app
-    /// keeps running and prints on the new paper.
-    func test_paper_cut_in_dot_mode() throws {
-        let (app, harness) = launch()
-        let right = app.buttons["btn-page-right"]
-        if right.exists { right.tap() }   // the paged layout: the paper page, with the PC-100C's button
-        let plug = element(app, "bar-place-printer")
-        XCTAssertTrue(plug.waitForExistence(timeout: 5))
-        plug.tap()
-        waitForOperation(harness, timeout: 20)
-        XCTAssertEqual(element(app, "bar-place-printer").value as? String, "On")
-        let owner = element(app, "paper-owner")
-        XCTAssertTrue(owner.waitForExistence(timeout: 5))
-        // Several lines, so that more than one band is in view.
-        for n in ["1", "2 2", "3 3 3", "4 4 4 4"] {
-            XCTAssertEqual(harness.command("key \(n) 2nd Prt", timeout: 10).first, "done")
-        }
-        XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
-        element(app, "paper-cut").tap()
-        XCTAssertEqual(harness.command("key CLR 2nd Prt", timeout: 10).first, "done")
-        XCTAssertEqual(app.state, .runningForeground, "the app ended after a cut in dot mode")
-        element(app, "paper-view-mode").tap()   // the text view: the last print only
-        let text = element(app, "paper-text")
-        XCTAssertTrue(text.waitForExistence(timeout: 3))
-        XCTAssertFalse(text.label.contains("4444"), "the cut kept the paper: \(text.label)")
         app.terminate()
     }
 

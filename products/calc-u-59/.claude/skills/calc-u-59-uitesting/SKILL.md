@@ -15,15 +15,14 @@ This skill covers all work inside `frontends/swift/Calc-U-59UITests/`.
 | File | Purpose |
 |------|---------|
 | `AppHelpers.swift` | Shared helpers: `launchApp(settings:arguments:)`, `launchApp(orientation:settings:arguments:)` (a settings file of the launch's own, `--settings-file`, and attach on port 59162), `writeSettingsFile(_:)`, `attachHarness()`, `waitIdle(_:)`, `waitForOperation(_:timeout:endsPaused:)` (the busy topic says one runs, then the reply to the bare `wait`), `navigateToOnMyIPhone(_:targetFile:)`, `loadPreset(_:file:idleTimeout:harness:endsPaused:)` (Preset button → picker → wait through attach; `endsPaused` for a preset that ends paused, which is never idle: the `run-state` topic is read instead of the bare `wait`, which would wait until resumed), `attachScreenshot()` |
-| `FamilyStructureTests.swift` | The family's scenarios, shared with the Qt and Web tests (`test_the_menus`, `test_the_bar`, `test_the_settings`, `test_loading_sign_during_a_long_load`, `test_notices_one_after_the_other`, `test_help`, `test_a_key_under_the_pointer`, `test_an_example`, `test_the_printer`, `test_one_picture_per_layout`) and the Swift frontend's own (`test_more_cold_boot_asks_first`, `test_settings_file_by_path`, `test_notice_over_the_settings_sheet`, `test_no_card_controls_on_the_ti58`, `test_iphone_portrait_reaches_every_control`, `test_paper_cut_in_dot_mode`); in `UIRegressionTests` |
-| `LayoutTests.swift` | The ROMs-missing text; landscape: label wrapping, the debugger beside the calculator, a screenshot (skipped where the app stays in portrait) |
-| `FilePickerTests.swift` | File picker opens, and reopens after cancel (regression for iPad popover dismiss bug) |
+| `FamilyStructureTests.swift` | The shell in SwiftUI: `test_the_settings`, `test_notice_over_the_settings_sheet`, `test_iphone_portrait_reaches_every_control`, `test_an_example`, `test_the_printer` (a cut in the dot view and in the text view), `test_one_picture_per_layout`. What the shared shell decides (menus, bar, loading sign, order of notices) is tested in the library, not here; in `UIRegressionTests` |
+| `LayoutTests.swift` | The ROMs-missing text |
 | `PresetLoadTests.swift` | End-to-end load of `test_diag.ti59` via the file picker, its end through attach |
 | `CardScenarioTests.swift` | The magnetic card scenarios: `test_fresh_card_written_listed_and_read` (the bar's card controls, the dialog's `card-name`, `card-arm`, `card-cancel`, the corner pressed on the faceplate at 0.9, 0.121) |
 | `ScreenshotTests.swift` | App Store screenshot capture (driven by `bin/run-screenshots`); writes PNGs to the dir named in `/tmp/calc-u-59-screenshot-dir`. Its settings in a settings file, the module (LE) and R/S through attach. The runner names each test in full and fails a shot that writes no PNG. Its overlay shot is the debug panel's scenario `testAsmOverlay` (`test_stopwatch.asm`, ASM format 2.0, from `1-Testfiles`) |
-| `DebugPanelTests.swift` | The debug panel's scenarios: `testCalculatorFreezeStepResume` (FREEZE, `btn-step`, RESUME on the CALCULATOR tab; R/S through attach), `testTabsAndLabels`; in `UIRegressionTests`, iOS |
+| `DebugPanelTests.swift` | The debug panel's scenarios: `testCalculatorFreezeStepResume` (FREEZE, `btn-step`, RESUME on the CALCULATOR tab; R/S through attach); in `UIRegressionTests`, iOS |
 | `HarnessClient.swift` | A line client for harness attach: `connect(port:)`, `command(_:)` (message lines skipped), `closedByPeer()` |
-| `AttachTests.swift` | Harness attach in the simulator: launch with `--attach-port 59160`, drive keys, read `display-text`, `wait` on the app's clock, `quit`; Home and back, a command refused while suspended; a press on `led-display` for full speed while a program runs, then a touch on R/S of the faceplate. In `UIRegressionTests` |
+| `AttachTests.swift` | Harness attach in the simulator, launch with `--attach-port 59160`: Home and back, a command refused while suspended. In `UIRegressionTests` |
 | `PacingTests.swift` | A TI-59 keeps one minute, `ticks` over attach on port 59161. Checkpoint: only in the test plan `PacingCheckpoint`, skipped by `UIRegressionTests` |
 | `UIRegressionTests.xctestplan` | Local regression test plan (no CI job runs XCUITests) |
 | `Screenshots.xctestplan` | Test plan for the screenshot run (`bin/run-screenshots`) |
@@ -45,7 +44,7 @@ Every UI test runs on an iOS simulator; the app has no macOS build.
 (CTest `CalcU59NoTestAids`). A test launches through the helpers, which
 write a settings file of the launch's own (`writeSettingsFile`, the
 runner's temporary folder, given by its full path; the simulator's app
-reads it there — checked by `test_settings_file_by_path`) and pass
+reads it there) and pass
 `--settings-file` and `--attach-port`. A test that needs the session (a load's end, the
 display as text, emulated time, the module) attaches: the runner, in the
 same simulator, connects with `HarnessClient` to 127.0.0.1 and sends
