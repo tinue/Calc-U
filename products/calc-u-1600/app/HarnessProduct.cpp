@@ -28,6 +28,10 @@
 #ifndef CALCU1600_DIR
 #define CALCU1600_DIR "."
 #endif
+// The bundled devices of this build, set by CMake.
+#ifndef CALCU1600_DEVICES_DIR
+#define CALCU1600_DEVICES_DIR ""
+#endif
 
 namespace cu1600 {
 
@@ -67,6 +71,7 @@ public:
             bundle.roms = kDir + "/roms";
             bundle.modules = kModules;
             bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
+            bundle.devices = CALCU1600_DEVICES_DIR;
             bundle.floppies = calcu::media::sourceTreeFloppies();
             bundle.cassettes = calcu::media::sourceTreeCassettes();
         }

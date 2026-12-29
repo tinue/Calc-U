@@ -223,11 +223,14 @@ SAVE_ENTRY: vej     0xC4
             .db     ERROR_M-$-1
             vej     0xD0
             .db     0x00, ERROR_M-$-2
+            vej     0xF6                ; before (C8), which reads into U
+            .dw     W_ENTRY
             vej     0xC8
             .db     SYNTAX_M-$-1
+            bch     SAVE_M_1
 SAVE_M:     vej     0xF6
             .dw     W_ENTRY
-            sjp     KEEP_Y
+SAVE_M_1:   sjp     KEEP_Y
             jmp     SAVE
 
 SYNTAX_M:   vej     0xE4
@@ -244,24 +247,27 @@ LOAD_ADDR:  vej     0xC4
             .db     ERROR_M2-$-1
             vej     0xD0
             .db     0x00, ERROR_M2-$-2
+            vej     0xF6
+            .dw     W_ADDR
             vej     0xC8
             .db     SYNTAX_M2-$-1
+            bch     LOAD_M_2
 LOAD_M_1:   vej     0xF6
             .dw     W_ADDR
-            sjp     KEEP_Y
+LOAD_M_2:   sjp     KEEP_Y
             ldi     a,C_OPEN
             sjp     REQUEST
             lda     (W_ADDR)
             and     (W_ADDR+1)
             cpi     a,0xFF
-            bzs     LOAD_M_2            ; none: to the file's address
+            bzs     LOAD_M_3            ; none: to the file's address
             vej     0xF4
             .dw     W_ADDR
             vej     0xF6
             .dw     W_START
             sjp     LOAD
             jmp     DONE
-LOAD_M_2:   sjp     LOAD
+LOAD_M_3:   sjp     LOAD
             lda     (W_ENTRY)
             and     (W_ENTRY+1)
             cpi     a,0xFF
