@@ -25,6 +25,7 @@ std::string usageText(const std::vector<std::unique_ptr<HarnessProduct>>& produc
         "  --json                    each reply as one JSON object on one line\n"
         "  --settings <file>         use this settings file (else the defaults; nothing read or written)\n"
         "  --save-folder <dir>       use this save folder (else an empty one, removed at the end)\n"
+        "  --devices <dir>           the compiled devices of this folder too (Calc-U-1600)\n"
         "  --output-folder <dir>     traces and screenshots go here (else the save folder)\n"
         "  --app-log-level <level>   error, warn (the default), info or debug: the app log's\n"
         "                            lines at that level and above go to standard error\n"
@@ -87,6 +88,10 @@ int run(const std::vector<std::string>& args, const Io& io, std::vector<std::uni
             if (!(options.saveFolder = value("--save-folder"))) return 2;
         } else if (a == "--output-folder") {
             if (!(options.outputFolder = value("--output-folder"))) return 2;
+        } else if (a == "--devices") {
+            auto v = value("--devices");
+            if (!v) return 2;
+            options.devices = *v;
         } else if (a == "--app-log-level") {
             auto v = value("--app-log-level");
             if (!v) return 2;
@@ -131,6 +136,10 @@ int run(const std::vector<std::string>& args, const Io& io, std::vector<std::uni
     HarnessProduct* product = findProduct(products, *productName, &options.startModel);
     if (!product) {
         io.err("There is no product " + *productName + " in this build.\n" + productList(products));
+        return 2;
+    }
+    if (!options.devices.empty() && !product->takesDevices()) {
+        io.err(std::string(product->name()) + " has no option --devices.\n");
         return 2;
     }
     const bool serve = words.size() == 1 && words[0] == "serve";

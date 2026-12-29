@@ -27,8 +27,9 @@ inline int sBlockIndex(uint16_t addr) {
     return 1 + int((addr - 0x4800) >> 11); // 0x800 (2KB) per S-block
 }
 
-// The address/forWrite plus the PU/PV (pin 2/3) and Y0/Y2 (pin 4/19)
-// portion of a 40-pin PinState; the S-block strobe is left to
+// The address/forWrite plus the PU/PV (pin 2/3), Y0/Y2 (pin 4/19) and DME0
+// (pin 6) portion of a 40-pin PinState of an ME0 cycle, the only kind the
+// connector is offered; the S-block strobe is left to
 // ExpansionConnector::decode().
 // PU/PV as measured on a real PC-1500: contact 2 = PU, 3 = PV (both PC-1500
 // TRM tables print them swapped; Ref/Expansion/PC-1500-Connectors.md §2.2b).
@@ -39,6 +40,7 @@ inline PinState basePinState(uint16_t addr, bool forWrite, bool pu, bool pv) {
     pins.pin[2] = pu;          // PU
     pins.pin[3] = pv;          // PV
     pins.pin[4] = isY0(addr);  // Y0 chip select, &0000-&3FFF
+    pins.pin[6] = true;        // DME0
     pins.pin[19] = isY2(addr); // Y2 chip select, &8000-&BFFF
     return pins;
 }

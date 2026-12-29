@@ -90,7 +90,7 @@ TEST(calcu_attach_json_refused_by_the_app) {
 }
 
 TEST(options_that_do_not_apply_are_refused) {
-    for (const char* o : {"--product", "--settings", "--save-folder", "--output-folder"}) {
+    for (const char* o : {"--product", "--settings", "--save-folder", "--devices", "--output-folder"}) {
         std::string out, err;
         const int status = runAttach({o, "x"}, input({}), [&](const std::string& s) { out += s; },
                                      [&](const std::string& s) { err += s; });

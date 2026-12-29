@@ -27,7 +27,8 @@ namespace calcu::media {
 // `mount-host-drive {dir}` (an operation for a plug): the host drive with
 // the folder `dir`, plugged in when it is not (with what the machine's
 // pin-out has follow an attach); when it is, a media swap (the machine goes
-// on). An empty `dir` unplugs it.
+// on). An empty `dir` unplugs it from the place kHostDrivePlace; a module
+// (drivePlace) only loses the folder, since it may hold a program.
 inline const sessions::CommandName kMountHostDriveCommand{"mount-host-drive"};
 
 // The control state's entries: {available, reason} for Host Drive…, and
@@ -45,21 +46,28 @@ inline constexpr const char* kNoFolderMounted = "No folder is mounted.";
 
 // Whether a model of the catalogue has the host drive.
 bool hasHostDrive(const machine::Catalogue&);
-// "The PC-1500 has no host drive.", or none when the model has one.
-std::optional<std::string> noHostDrive(const machine::Machine&);
+// Where the model has its host drive: the place kHostDrivePlace, else a place
+// that a peripheral working with a folder fits (takesHostFolder: a module of
+// the PC-1500). None: the model has none.
+struct DrivePlace {
+    machine::PlacePath place;
+    machine::PeripheralId peripheral;
+};
+std::optional<DrivePlace> drivePlace(const machine::Catalogue&, const machine::MachineDescriptor&);
 
 // The product's control rules with the host drive's entries in front of its
 // own, and the place unavailable where no folder can be mounted.
 class HostDriveRules final : public control::ControlRules {
 public:
-    HostDriveRules(const control::ControlRules* product, bool hostFolders)
-        : product_(product), hostFolders_(hostFolders) {}
+    HostDriveRules(const control::ControlRules* product, const machine::Catalogue& catalogue, bool hostFolders)
+        : product_(product), catalogue_(catalogue), hostFolders_(hostFolders) {}
     std::optional<std::string> unavailable(const control::EntryKey&, const machine::Machine&) const override;
     void productEntries(const machine::Machine&, const control::ControlState&,
                         std::vector<control::ProductEntry>&) const override;
 
 private:
     const control::ControlRules* product_;
+    const machine::Catalogue& catalogue_;
     bool hostFolders_;
 };
 

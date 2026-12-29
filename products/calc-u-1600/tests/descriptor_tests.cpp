@@ -101,7 +101,7 @@ TEST(connectors_pinouts_places_debug_targets) {
         CHECK(pinOutOf(d, "bus-rom") && pinOutOf(d, "bus-rom")->takes == Takes::Chain);
         CHECK(d.place(PlaceName{"slot-2"}) == nullptr);
         CHECK(d.place(PlaceName{"host-drive"}) == nullptr);
-        CHECK_EQ(d.places.size(), std::size_t{4});   // and bus-rom
+        CHECK_EQ(d.places.size(), std::size_t{5});   // and bus-rom, bus-device
         CHECK(d.place(PlaceName{"bus-rom"}) && d.place(PlaceName{"bus-rom"})->connector.value == "60-pin");
         CHECK(d.debugTargets == (std::vector<DebugTargetId>{DebugTargetId{"LH5801"}}));
     }
@@ -117,7 +117,7 @@ TEST(connectors_pinouts_places_debug_targets) {
         CHECK(d.place(PlaceName{p})->connector.value == "60-pin");
     }
     CHECK(pinOutOf(d, "bus-rom") && pinOutOf(d, "bus-rom")->takes == Takes::Chain);
-    CHECK_EQ(d.places.size(), std::size_t{6});   // and bus-rom
+    CHECK_EQ(d.places.size(), std::size_t{7});   // and bus-rom, bus-device
     CHECK(d.place(PlaceName{"bus-rom"}) && d.place(PlaceName{"bus-rom"})->connector.value == "60-pin");
     CHECK(d.connector(ConnectorId{"rs232c"}) != nullptr);
     CHECK(d.debugTargets == (std::vector<DebugTargetId>{DebugTargetId{"SC7852"}, DebugTargetId{"LH5803"}}));

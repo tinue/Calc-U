@@ -59,7 +59,7 @@ add_subdirectory(sc61860)
 # ---- calcu1600_core
 file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS ${CORE_ROOT}/*.cpp)
 add_library(calcu1600_core STATIC ${CORE_SOURCES})
-target_include_directories(calcu1600_core PUBLIC ${CORE_ROOT})
+target_include_directories(calcu1600_core PUBLIC ${CORE_ROOT} ${CMAKE_CURRENT_SOURCE_DIR}/device)
 target_compile_features(calcu1600_core PUBLIC cxx_std_20)
 target_link_libraries(calcu1600_core PRIVATE calcu_warnings)
 # The sources are UTF-8 without a BOM (U'á' literals, PC1600TypedInput.hpp);
@@ -131,6 +131,9 @@ if(EMSCRIPTEN)
   return()
 endif()
 
+# The compiled devices (not in the Web client, which cannot load any).
+include(devices/devices.cmake)
+
 # -----------------------------------------------------------------------------
 # Qt6 GUI Application target
 # -----------------------------------------------------------------------------
@@ -145,7 +148,9 @@ add_library(calcu1600_harness STATIC ${CMAKE_CURRENT_SOURCE_DIR}/app/HarnessProd
 target_link_libraries(calcu1600_harness PUBLIC calcu1600_shared)
 target_link_libraries(calcu1600_harness PRIVATE calcu_warnings)
 target_compile_definitions(calcu1600_harness PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\""
+                                                     "CALCU1600_DEVICES_DIR=\"${CALCU1600_DEVICES_DIR}\""
                                                      "CALCU1600_VERSION=\"${CALCU1600_VERSION}\"")
+add_dependencies(calcu1600_harness ${CALCU1600_DEVICES})
 calcu_harness_add_product(calcu1600_harness cu1600::makeHarnessProduct)
 # The same version in the DAP server's hello (app/SharpDapProduct.cpp).
 set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/app/SharpDapProduct.cpp PROPERTIES
@@ -201,7 +206,8 @@ if(CALCU_TESTS)
   calcu1600_test_program(CalcU1600CoreTests ${TEST_SOURCES})
   target_link_libraries(CalcU1600CoreTests PRIVATE ZLIB::ZLIB)
   # The SDK's ROM sources (rom_source_agreement_tests.cpp; skipped without it).
-  target_compile_definitions(CalcU1600CoreTests PRIVATE "CALCU_SDK_DIR=\"${CALCU_SDK_DIR}\"")
+  target_compile_definitions(CalcU1600CoreTests PRIVATE "CALCU_SDK_DIR=\"${CALCU_SDK_DIR}\""
+                             "CALCU1600_DEVICES_DIR=\"${CALCU1600_DEVICES_DIR}\"")
   calcu1600_test_program(CalcU1600SessionTests ${SESSION_TEST_SOURCES} ${SUPPORT_TEST_SOURCES})
   calcu1600_test_program(CalcU1600AppSessionTests ${APP_SESSION_TEST_SOURCES} ${SUPPORT_TEST_SOURCES})
 
@@ -285,6 +291,22 @@ if(CALCU_TESTS)
                    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/dap_smoke.py --product c1403 --port 32171 --harness $<TARGET_FILE:calcu>
                    PROPERTIES RUN_SERIAL TRUE)
   endif()
+
+  # The devices (tests/devices/): the loader, the test device on each plug and
+  # the PC-1500's host drive, through the loader as the app uses them. A
+  # program of its own, for the libraries it needs.
+  set(probes ${CMAKE_CURRENT_BINARY_DIR}/test-devices)
+  set(probe ${CMAKE_CURRENT_SOURCE_DIR}/tests/devices/probe)
+  calcu1600_device(CalcU1600Probe NAME probe FOLDER ${probes}/good SOURCES ${probe}/probe.cpp)
+  calcu1600_device(CalcU1600ProbeAgain NAME same-name FOLDER ${probes}/bad SOURCES ${probe}/probe.cpp)
+  calcu1600_device(CalcU1600ProbeLater NAME later-version FOLDER ${probes}/bad SOURCES ${probe}/probe.cpp
+                   DEFINITIONS PROBE_VERSION=99)
+  calcu1600_device(CalcU1600ProbeNoEntry NAME no-entry FOLDER ${probes}/bad SOURCES ${probe}/no_entry.cpp)
+  calcu1600_test_program(CalcU1600DeviceTests ${CMAKE_CURRENT_SOURCE_DIR}/tests/devices/device_tests.cpp)
+  add_dependencies(CalcU1600DeviceTests ${CALCU1600_DEVICES} CalcU1600Probe CalcU1600ProbeAgain CalcU1600ProbeLater
+                   CalcU1600ProbeNoEntry)
+  target_compile_definitions(CalcU1600DeviceTests PRIVATE "PROBES_DIR=\"${probes}\"")
+  calcu_add_test(CalcU1600DeviceTests frequent COMMAND CalcU1600DeviceTests)
 
   # The help. CalcU1600HelpTests compares
   # help/settings-keys.txt with the declaration and help.yaml's names with

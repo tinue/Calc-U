@@ -168,8 +168,8 @@ TEST(qt_menus_in_family_order) {
     CHECK(checkList("Help", labels(f.find<QMenu>(names::menu("help"))), {"Calc-U-1600 Help", "Show App Log", "About Calc-U-1600…"}));
     CHECK(checkList("ROM Revision", labels(f.find<QMenu>(names::item("variants-model"))), {"A01", "A03", "A04"}));
     CHECK(checkList("Peripherals", labels(f.find<QMenu>(names::item("peripherals"))), {"CE-150", "-", "CE-158"}));
-    // Host Drive… is the PC-1600's (its product entry); Resume while paused.
-    CHECK(f.action(calcu::media::kItemHostDrive) && !f.action(calcu::media::kItemHostDrive)->isEnabled());
+    // Host Drive… with the PC-1500's module (its product entry); Resume while paused.
+    CHECK(f.action(calcu::media::kItemHostDrive) && f.action(calcu::media::kItemHostDrive)->isEnabled());
     CHECK(f.action("resume") && !f.action("resume")->isEnabled());
     // The platform's places.
     CHECK(f.action("settings")->menuRole() == QAction::PreferencesRole);
@@ -373,7 +373,8 @@ TEST(settings_pages_and_rows) {
         "General/Start: Startup model,",
         "General/Sound: Volume,",
         "Folders/Calc-U folder: Calc-U folder,",
-        "Folders/Where file dialogs start: Presets, Programs, Host drive,",
+        "Folders/Where file dialogs start: Presets, Programs,",
+        "Folders/Host drive: PC-1600, PC-1500, PC-1403,",
 #ifndef Q_OS_WIN
         "Developer/Serial ports: PC-1600 RS-232C, CE-158 port,",
 #endif
@@ -442,6 +443,31 @@ TEST(settings_calcu_folder) {
     send(before);
     CHECK(line->text().startsWith("Changing the folder"));
     d->close();
+}
+
+// File ▸ Host Drive… starts in the folder of the running model's files, and a
+// pick is remembered for those models only.
+TEST(host_drive_folder_by_model) {
+    SKIP_UNLESS_WINDOW();
+    QTemporaryDir dir;
+    for (const auto& [model, key] : {std::pair{"PC-1600", "host-drive-1600"}, std::pair{"PC-1500A", "host-drive-1500"},
+                                     std::pair{"PC-1403H", "host-drive-1403"}}) {
+        Fixture f(model);
+        const QString folder = dir.filePath(QString::fromLatin1(key));
+        QDir().mkpath(folder);
+        QAction* mount = f.action(calcu::media::kItemHostDrive);
+        CHECK(mount && mount->isEnabled());
+        if (!mount) continue;
+        f.folderAnswer = folder;
+        mount->trigger();
+        f.run(300);
+        CHECK_EQ(AppPaths::folders().file().text("folders", key), folder.toStdString());
+        f.folderAnswer.clear();
+        mount = f.action(calcu::media::kItemHostDrive);   // mounting built the menu again
+        CHECK(mount != nullptr);
+        if (mount) mount->trigger();
+        CHECK(f.folderStarts.size() == 2 && f.folderStarts.back() == folder);
+    }
 }
 
 // The table of models: a row per group, its header above the rows, the

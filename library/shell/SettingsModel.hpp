@@ -33,7 +33,7 @@ struct DialogRow {
     // every declared value as written. FolderList: the names, with their words.
     std::vector<std::pair<std::string, std::string>> choices = {};
     // On pages only.
-    std::string hint = {};          // a line below the control; StartFolder: the menu entry
+    std::string hint = {};          // a line below the control; StartFolder: what opens there
     std::string beside = {};        // Checkbox: its words; Integer: its unit, else its range is shown
     std::string defaultName = {};   // the default in the reset's tooltip; empty: as the row shows it
     std::string action = {};        // Status: its button's label

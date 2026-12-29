@@ -36,6 +36,7 @@ void MachineStatePart::attach(SessionSetup& s) {
         if (!m) return Refused{kNoMachine};
         MachineState* st = stateOf(*m);
         if (!st) return Refused{kNoKind};
+        if (auto why = st->cannotSave()) return Refused{*why};
         const std::string h = header(*m);
         std::vector<std::uint8_t> bytes(h.begin(), h.end());
         const std::vector<std::uint8_t> body = st->save();

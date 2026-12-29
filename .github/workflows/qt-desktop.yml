@@ -56,6 +56,10 @@ on:
           macos-aarch64, windows-x86_64, windows-aarch64)
         type: string
         default: ''
+      mac-entitlements:
+        description: an entitlements file for the macOS app, relative to the workspace
+        type: string
+        default: ''
     # docs/macos-signing.md: what they hold and how they are rotated.
     secrets:
       APPLE_CERT_APPLICATION_P12_BASE64:
@@ -285,6 +289,7 @@ jobs:
           app: build/release/install/${{ inputs.app }}.app
           dmg: build/release/${{ inputs.app }}.dmg
           volume-name: ${{ inputs.app }}
+          entitlements: ${{ inputs.mac-entitlements }}
           certificate-p12-base64: ${{ secrets.APPLE_CERT_APPLICATION_P12_BASE64 }}
           certificate-password: ${{ secrets.APPLE_CERT_P12_PASSWORD }}
           api-key-p8-base64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}

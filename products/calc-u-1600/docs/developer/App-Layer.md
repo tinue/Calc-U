@@ -115,7 +115,11 @@ file in `app/`, `frontends/`, `tools/` or `dev/` includes or names one.
   the generic kind `typing-support` (its SHIFT and KBII latches).
 - **Peripherals** are `attach`/`detach`/`replace` in the places `slot-1`,
   `slot-2`, `printer`, `interface`, `host-drive` and `bus-rom` (a ROM on
-  the 60-pin connector that only a preset plugs in, any number); a change on a running
+  the 60-pin connector that only a preset plugs in, any number), and
+  `bus-device`. A compiled device (`docs/formats/device.md`) is a peripheral
+  like the others: `app/devices/DeviceLibrary` loads its library and adds the
+  descriptor, whose product data (`sharp::DeviceData`) makes the card in the
+  core (`core/Connector/DeviceCard`), which loads nothing itself. A change on a running
   machine reaches the bus at the off point of the power cycle that follows.
   The CE-1600P with the CE-158, or a second printer, is refused with a
   sentence.

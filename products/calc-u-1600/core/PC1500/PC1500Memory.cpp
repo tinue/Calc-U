@@ -59,9 +59,9 @@ void PC1500Memory::reset() {
 
 const uint8_t* PC1500Memory::resolve(uint16_t addr, bool forWrite) const {
     if (addr >= kRomBase) {
-        // ROM never accepts writes. No card drives INHIBIT, so the system
-        // ROM always answers its reads.
-        if (forWrite) return nullptr;
+        // ROM never accepts writes, and it is off the bus while a device
+        // drives INHIBIT.
+        if (forWrite || (m_devices.any() && m_devices.inhibited())) return nullptr;
         return &m_rom[addr - kRomBase];
     }
     if (addr >= kUserRamBase && addr < kUserRamBase + m_userRamSize) {
@@ -87,37 +87,47 @@ uint8_t* PC1500Memory::resolve(uint16_t addr, bool forWrite) {
     return const_cast<uint8_t*>(static_cast<const PC1500Memory*>(this)->resolve(addr, forWrite));
 }
 
-uint8_t PC1500Memory::readOpenBus(uint16_t addr) const {
+uint8_t PC1500Memory::readOpenBus(uint16_t addr, bool direct) const {
     // Called once resolve() has already returned nullptr: a module-slot
     // open-bus range (Y0, the variant's open S-range, Y2), where a card on
     // either connector gets first refusal before we fall back to the open-bus
     // 0xFF. Consulted on every access in these ranges, not a memory-map
     // shortcut.
     uint8_t v;
-    if (m_expansionConnector.read(addr, m_pu, m_pv, v)) return v;
-    if (busRead(addr, /*me1=*/false, v)) return v;
+    if (m_expansionConnector.read(addr, m_pu, m_pv, v, direct)) return v;
+    if (busRead(addr, /*me1=*/false, v, direct)) return v;
     return 0xFF;
 }
 
+void PC1500Memory::snoop(uint16_t addr, bool forWrite, bool me1, uint8_t value) {
+    if (const ExpansionCard* card = m_expansionConnector.attachedCard(); card && !me1)
+        if (sharp::DeviceInstance* d = card->device())
+            d->snoop(sharp::deviceCycle(m_expansionConnector.decode(addr, forWrite, m_pu, m_pv)), value);
+    for (const SystemBusCard* card : m_systemBus.chain())
+        if (sharp::DeviceInstance* d = card->device()) d->snoop(sharp::deviceCycle(busPins(addr, forWrite, me1)), value);
+}
+
 uint8_t PC1500Memory::readME0(uint16_t addr) {
-    if (const uint8_t* p = resolve(addr, /*forWrite=*/false)) return *p;
-    return readOpenBus(addr);
+    const uint8_t* p = resolve(addr, /*forWrite=*/false);
+    const uint8_t v = p ? *p : readOpenBus(addr, /*direct=*/false);
+    if (m_devices.snooping()) snoop(addr, /*forWrite=*/false, /*me1=*/false, v);
+    return v;
 }
 
 void PC1500Memory::writeME0(uint16_t addr, uint8_t value) {
-    if (uint8_t* p = resolve(addr, /*forWrite=*/true)) { *p = value; return; }
-    if (m_expansionConnector.write(addr, m_pu, m_pv, value)) return;
-    if (busWrite(addr, /*me1=*/false, value)) return;
+    if (uint8_t* p = resolve(addr, /*forWrite=*/true)) *p = value;
+    else if (!m_expansionConnector.write(addr, m_pu, m_pv, value)) busWrite(addr, /*me1=*/false, value);
+    if (m_devices.snooping()) snoop(addr, /*forWrite=*/true, /*me1=*/false, value);
 }
 
 uint8_t PC1500Memory::peek(uint16_t addr) const {
     if (const uint8_t* p = resolve(addr, /*forWrite=*/false)) return *p;
-    return readOpenBus(addr);
+    return readOpenBus(addr, /*direct=*/true);
 }
 
 bool PC1500Memory::debugSlotResponds(uint16_t addr) const {
     uint8_t v;
-    return m_expansionConnector.read(addr, m_pu, m_pv, v);
+    return m_expansionConnector.read(addr, m_pu, m_pv, v, /*direct=*/true);
 }
 
 bool PC1500Memory::poke(uint16_t addr, uint8_t value) {
@@ -131,17 +141,15 @@ bool PC1500Memory::poke(uint16_t addr, uint8_t value) {
     if (uint8_t* p = resolve(addr, /*forWrite=*/true)) { *p = value; return true; }
     if (const WriteResult r = m_expansionConnector.write(addr, m_pu, m_pv, value, /*direct=*/true))
         return r.stored;
-    // The 60-pin plug carries no lock-gating card, so a plain write is
-    // enough.
-    return busWrite(addr, /*me1=*/false, value).stored;
+    return busWrite(addr, /*me1=*/false, value, /*direct=*/true).stored;
 }
 
 PC1500Memory::DebugCell PC1500Memory::debugCellME0(uint16_t addr) const {
     if (resolve(addr, /*forWrite=*/true)) return DebugCell::Memory;
     uint8_t v;
-    if (m_expansionConnector.read(addr, m_pu, m_pv, v)) return DebugCell::Memory;
+    if (m_expansionConnector.read(addr, m_pu, m_pv, v, /*direct=*/true)) return DebugCell::Memory;
     if (!m_systemBus.empty()) {
-        const SystemBusPins pins = busPins(addr, /*forWrite=*/false, /*me1=*/false);
+        const SystemBusPins pins = busPins(addr, /*forWrite=*/false, /*me1=*/false, /*direct=*/true);
         if (m_systemBus.readHasSideEffects(pins) || m_systemBus.read(pins, v)) return DebugCell::Device;
     }
     return DebugCell::Fixed;
@@ -152,7 +160,7 @@ uint8_t PC1500Memory::debugPeekME1(uint16_t addr, bool* readable) const {
     // Same order as readME1(); a card register a read would disturb stays
     // unread (see SystemBusCard::readHasSideEffects).
     uint8_t v;
-    const SystemBusPins pins = busPins(addr, /*forWrite=*/false, /*me1=*/true);
+    const SystemBusPins pins = busPins(addr, /*forWrite=*/false, /*me1=*/true, /*direct=*/true);
     if (m_systemBus.readHasSideEffects(pins)) {
         *readable = false;
         return 0xFF;
@@ -173,6 +181,12 @@ uint8_t PC1500Memory::debugPeekME1(uint16_t addr, bool* readable) const {
 }
 
 uint8_t PC1500Memory::readME1(uint16_t addr) {
+    const uint8_t v = readME1Driven(addr);
+    if (m_devices.snooping()) snoop(addr, /*forWrite=*/false, /*me1=*/true, v);
+    return v;
+}
+
+uint8_t PC1500Memory::readME1Driven(uint16_t addr) {
     // Only the 60-pin plug carries ME1 (the 40-pin connector has no
     // equivalent), and a card there gets first refusal on every ME1
     // access. The host doesn't need to know which card sits where; with no
@@ -228,8 +242,10 @@ uint8_t PC1500Memory::readME1(uint16_t addr) {
 }
 
 void PC1500Memory::writeME1(uint16_t addr, uint8_t value) {
-    // See readME1(): a 60-pin card gets first refusal on every ME1 access.
-    if (busWrite(addr, /*me1=*/true, value)) return;
+    // See readME1Driven(): a 60-pin card gets first refusal on every ME1 access.
+    const bool taken = busWrite(addr, /*me1=*/true, value);
+    if (m_devices.snooping()) snoop(addr, /*forWrite=*/true, /*me1=*/true, value);
+    if (taken) return;
     if (isIoChipAddress(addr) && !isNoRegister(addr)) {
         switch (addr & 0xF) {
             case 0xC: m_dda = value; return;

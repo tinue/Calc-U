@@ -83,13 +83,45 @@ SharpAppPart::SharpAppPart(Settings& settings, AppPaths& paths, SharpAppPartOpti
       m_found(lookUp(paths, options.models)),
       m_hostDriveRom(hostDriveRomOf(paths, options.hostFolders ? &m_startProblems : nullptr)),
       m_catalogue(catalogueOf(paths, options.models, m_found.set.get(), m_startProblems)),
+      m_devices(m_catalogue, [this](const std::string& name) { return deviceDataFolder(name); }),
       m_font(c1403::displayFont(m_found.set.get())),
-      m_machines(m_catalogue, m_hostDriveRom),
+      m_machines(m_catalogue, m_hostDriveRom, &m_devices),
       m_bundle(calcu::files::toPath(paths.bundledExamplesDir())),
       m_controlRules(SharpControlRules::Inputs{[this] { return ce1600pVariant(); }}),
       m_lib(librarySetup()) {}
 
+// The bundled devices first: a file in the user's folder does not take their names.
+void SharpAppPart::findDevices() {
+    m_devices.addFolder(m_paths.bundledDevicesDir());
+    m_devices.addFolder(m_paths.moreDevicesDir());
+    if (const auto folder = m_paths.places().folder(calcu::settings::Folder::Devices)) m_devices.addFolder(*folder);
+}
+
+std::string SharpAppPart::deviceDataFolder(const std::string& name) const {
+    const auto folder = m_paths.places().folder(calcu::settings::Folder::Devices);
+    if (!folder || folder->empty()) return {};
+    const std::filesystem::path p = calcu::files::toPath(*folder) / calcu::files::toPath(name + " data");
+    std::error_code ec;
+    std::filesystem::create_directories(p, ec);
+    return ec ? std::string() : calcu::files::fromPath(p);
+}
+
+void SharpAppPart::logDevices() {
+    if (!m_ctx) return;
+    for (const auto& [level, text] : m_devices.takeLog()) {
+        switch (level) {
+            case calcu::device::LogLevel::Debug: m_ctx->appLog().debug(text); break;
+            case calcu::device::LogLevel::Info: m_ctx->appLog().info(text); break;
+            case calcu::device::LogLevel::Warning: m_ctx->appLog().warn(text); break;
+            default: m_ctx->appLog().error(text); break;
+        }
+    }
+}
+
 calcu::parts::LibraryPartsSetup SharpAppPart::librarySetup() {
+#ifndef __EMSCRIPTEN__
+    findDevices();
+#endif
     calcu::parts::LibraryPartsSetup s;
     s.machines = &m_machines;
     s.settings = &m_settings.file();
@@ -157,6 +189,7 @@ void SharpAppPart::attach(sessions::SessionSetup& setup) {
     m_ms = &m_ctx->machineSession();
     for (const std::string& p : m_startProblems) m_ctx->appLog().warn(p);
     m_startProblems.clear();
+    logDevices();
 
     m_serialTopic = &setup.stateTopic(topics::kSerialLinks);
 
@@ -219,7 +252,10 @@ sessions::CommandOutcome SharpAppPart::change(startup::PlugChange ch, std::funct
     }};
 }
 
-void SharpAppPart::afterCall(sessions::SessionContext&, calcu::pacing::WallTime) { refreshTopics(); }
+void SharpAppPart::afterCall(sessions::SessionContext&, calcu::pacing::WallTime) {
+    logDevices();
+    refreshTopics();
+}
 
 void SharpAppPart::machineChanged(sessions::SessionContext&) {
     if (!m_ms || m_ms->generation() == m_seenGeneration) return;

@@ -41,7 +41,8 @@ public:
     /// The card that answers this cycle, null for none -- debugger views
     /// only. A register a read would disturb is still the card's: it says
     /// so without being read.
-    const SystemBusCard* debugResponder(const SystemBusPins& pins) const {
+    const SystemBusCard* debugResponder(SystemBusPins pins) const {
+        pins.direct = true;
         for (const SystemBusCard* card : m_chain.cards()) {
             uint8_t v;
             if (card->readHasSideEffects(pins) || card->respondsToRead(pins, v)) return card;

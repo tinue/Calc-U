@@ -135,8 +135,15 @@ std::optional<ScreenSizeMm> screenSize(const ModelId& model) {
 
 // ── The machines ────────────────────────────────────────────────────────
 
-FamilyMachines::FamilyMachines(const Catalogue& catalogue, std::shared_ptr<const std::vector<std::uint8_t>> hostDriveRom)
-    : m_catalogue(catalogue), m_sharp(catalogue, std::move(hostDriveRom)), m_sc61860(catalogue) {}
+FamilyMachines::FamilyMachines(const Catalogue& catalogue, std::shared_ptr<const std::vector<std::uint8_t>> hostDriveRom,
+                               DeviceLibrary* devices)
+    : m_catalogue(catalogue), m_sharp(catalogue, std::move(hostDriveRom)), m_sc61860(catalogue), m_devices(devices) {}
+
+calcu::startup::ProductMachines::FromFile FamilyMachines::peripheralFromFile(const std::string& path) {
+    if (!m_devices) return ProductMachines::peripheralFromFile(path);
+    DeviceLibrary::Loaded l = m_devices->add(path);
+    return {std::move(l.id), std::move(l.problem)};
+}
 
 calcu::startup::ProductMachines& FamilyMachines::of(const ModelId& m) {
     if (isSc61860(m)) return m_sc61860;

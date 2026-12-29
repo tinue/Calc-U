@@ -168,15 +168,18 @@ target_link_libraries(calcu_qt6_serve PUBLIC calcu_qt6 calcu_harness_cli PRIVATE
 #                 build tree              cmake --install, under the prefix
 #   macOS         <App>.app/Contents/     <App>.app as a whole
 #     data        Resources/
+#     devices     PlugIns/devices/
 #     licenses    Resources/licenses/
 #   Linux         <program's folder>/     bin/<App>
 #     data        resources/              share/<app>/
+#     devices     resources/devices/      share/<app>/devices/
 #     licenses    licenses/               share/doc/<app>/
 #                                         share/applications/<app>.desktop,
 #                                         share/icons/hicolor/<n>x<n>/apps/<app>.png,
 #                                         share/mime/packages/<app>.xml
 #   Windows       <program's folder>\     <App>\<App>.exe with Qt's DLLs (windeployqt)
 #     data        resources\              <App>\resources\
+#     devices     resources\devices\      <App>\resources\devices\
 #     licenses    licenses\               <App>\licenses\
 #
 # The program finds its data through calcu::qt6::bundledDataDir
@@ -187,8 +190,8 @@ target_link_libraries(calcu_qt6_serve PUBLIC calcu_qt6 calcu_harness_cli PRIVATE
 # beside the program.
 function(calcu_qt6_bundle_files target place)
   string(REGEX REPLACE "/+$" "" place "${place}")   # "data/examples/" of a file at the top
-  if(NOT place MATCHES "^(data(/.+)?|licenses)$")
-    message(FATAL_ERROR "calcu_qt6_bundle_files(${target}): the place ${place} is not data[/<folder>] or licenses")
+  if(NOT place MATCHES "^(data(/.+)?|devices|licenses)$")
+    message(FATAL_ERROR "calcu_qt6_bundle_files(${target}): the place ${place} is not data[/<folder>], devices or licenses")
   endif()
   foreach(f IN LISTS ARGN)
     get_filename_component(f "${f}" ABSOLUTE)
@@ -282,6 +285,13 @@ function(calcu_qt6_app target)
     if(place STREQUAL "licenses")
       set(build_place ${build_licenses})
       set(install_place ${install_licenses})
+    elseif(place STREQUAL "devices")   # code: in a Mac app beside Qt's plugins, signed with them
+      if(APPLE)
+        set(build_place PlugIns/devices)
+      else()
+        set(build_place ${build_data}/devices)
+      endif()
+      set(install_place ${install_data}/devices)
     else()
       string(REGEX REPLACE "^data" "" sub "${place}")
       set(build_place ${build_data}${sub})

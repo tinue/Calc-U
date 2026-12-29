@@ -308,7 +308,12 @@ void StartupPart::attach(sessions::SessionSetup& setup) {
         if (!m) return Refused{sessions::kNoMachine};
         const PlacePath place = placeFrom(sessions::textArg(args, "place"));
         // Names in any case; the catalogue's spelling; an unknown name as written, which the machine refuses.
-        const std::string written = sessions::textArg(args, "peripheral");
+        std::string written = sessions::textArg(args, "peripheral");
+        if (const std::string file = sessions::textArg(args, "file"); !file.empty()) {   // a peripheral in a file of its own
+            ProductMachines::FromFile f = setup_.control.product().peripheralFromFile(file);
+            if (!f.id) return Refused{std::move(f.problem)};
+            written = f.id->value;
+        }
         const machine::PeripheralDescriptor* d = machine::peripheralNamed(cat, written);
         const machine::PeripheralId id = d ? d->id : machine::PeripheralId{written};
         std::optional<VariantId> variant;

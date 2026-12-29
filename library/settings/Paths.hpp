@@ -22,6 +22,7 @@
 //   screenshots    as the modules; Web: none, a download; Given:
 //                  the folder passed
 //   serial links   the save folder
+//   devices        their folder in the save folder; Web: none
 //   files          at the save folder's root (`ti58c.memory.yaml`)
 
 namespace calcu::settings {

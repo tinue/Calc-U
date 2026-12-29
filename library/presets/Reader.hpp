@@ -97,6 +97,7 @@ public:
     // request of the machine plan after the place keys', in the order of the
     // model's places, those of one place in the order added.
     void addPeripheral(machine::PeripheralRequest);
+    const std::vector<machine::PeripheralRequest>& headerPeripherals() const { return peripherals_; }
     // The content of what a place key plugs into `place` (Calc-U-1600's
     // slot-N-rom), unless its reference gave one; set once the header is read.
     void setContentAt(const machine::PlaceName&, std::shared_ptr<const machine::ProductData>);

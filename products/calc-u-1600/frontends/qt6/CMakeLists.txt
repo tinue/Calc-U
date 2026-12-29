@@ -129,6 +129,11 @@ set(BUNDLED_RESOURCE_FILES ${CARD_FILES} ${BUNDLED_ROM_FILES})
 # installed on Linux (AppPaths::bundledResourcesDir(), the library's
 # calcu::qt6::bundledDataDir).
 calcu_qt6_bundle_files(CalcU1600Qt data ${BUNDLED_RESOURCE_FILES})
+# The compiled devices (devices/devices.cmake), read by AppPaths::bundledDevicesDir().
+foreach(device IN LISTS CALCU1600_DEVICES)
+  get_target_property(file ${device} CALCU_DEVICE_FILE)
+  calcu_qt6_bundle_files(CalcU1600Qt devices ${file})
+endforeach()
 # The bundled floppy disks, Blank and Formatted (the library's, media/Floppy;
 # data/floppies) -- listed in the disk picker ahead of the user's saved ones.
 calcu_qt6_bundle_library_media(CalcU1600Qt)
@@ -144,6 +149,7 @@ calcu_qt6_bundle_library_media(CalcU1600Qt)
 #     --app-icon AppIcon --platform macosx --minimum-deployment-target 15.8
 #     --target-device mac --output-partial-info-plist /dev/null
 calcu_qt6_app(CalcU1600Qt NAME Calc-U-1600 VERSION ${APP_VERSION})
+add_dependencies(CalcU1600Qt_bundle ${CALCU1600_DEVICES})
 
 # CalcU1600QtTests, the window put together from the shell, its session on
 # the real ROMs (a bundle folder of the tests' own), offscreen; the
@@ -183,7 +189,9 @@ if(CALCU_TESTS)
     target_link_libraries(CalcU1600QtTests PRIVATE Qt6::Test)
     target_compile_definitions(CalcU1600QtTests PRIVATE CALCU_QT_TEST=1)
   endif()
-  target_compile_definitions(CalcU1600QtTests PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../..\"")
+  target_compile_definitions(CalcU1600QtTests PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../..\""
+                             "CALCU1600_DEVICES_DIR=\"${CALCU1600_DEVICES_DIR}\"")
+  add_dependencies(CalcU1600QtTests ${CALCU1600_DEVICES})
   calcu_add_test(CalcU1600QtTests longer COMMAND CalcU1600QtTests
                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
                  PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

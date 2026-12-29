@@ -48,13 +48,15 @@ public:
     /// sits on PC1600Memory's per-access path.
     bool selected(uint16_t addr) const { return !m_card.empty() && chipSelect(addr); }
 
-    bool read(uint16_t addr, uint8_t& out) const {
+    bool read(uint16_t addr, uint8_t& out, bool direct = false) const {
         if (!selected(addr)) return false;
-        return m_card.read(decode(addr, /*forWrite=*/false), out);
+        PinState pins = decode(addr, /*forWrite=*/false);
+        pins.direct = direct;
+        return m_card.read(pins, out);
     }
 
-    /// `direct` = true for a host poke() (debug / preset loader) rather than
-    /// a guest-CPU store -- forwarded via PinState::direct so a lock-gating
+    /// `direct` = true for a host poke() or peek() (debug / preset loader)
+    /// rather than a guest-CPU access -- forwarded via PinState::direct so a lock-gating
     /// card can bypass its runtime write protocol.
     WriteResult write(uint16_t addr, uint8_t value, bool direct = false) {
         if (!selected(addr)) return WriteResult::ignored();
@@ -77,7 +79,9 @@ public:
     }
     bool readInBank(int bank, uint16_t addr, uint8_t& out) const {
         if (!servesBank(bank, addr)) return false;
-        return m_card.read(decode(addr, /*forWrite=*/false, bank), out);
+        PinState pins = decode(addr, /*forWrite=*/false, bank);
+        pins.direct = true;
+        return m_card.read(pins, out);
     }
 
     /// A SLOT2MAP (or SLOT1MAP) gate-array remap access -- see
@@ -89,9 +93,11 @@ public:
     /// within that 16 KB half. A CE-1601M-class card's own Port 28H
     /// vertical-bank latch still applies -- that's internal card state, not
     /// derived here.
-    bool readRemapped(uint16_t offset, bool pvoutHigh, uint8_t& out) const {
+    bool readRemapped(uint16_t offset, bool pvoutHigh, uint8_t& out, bool direct = false) const {
         if (m_card.empty()) return false;
-        return m_card.read(remapPins(offset, pvoutHigh, /*forWrite=*/false), out);
+        PinState p = remapPins(offset, pvoutHigh, /*forWrite=*/false);
+        p.direct = direct;
+        return m_card.read(p, out);
     }
     WriteResult writeRemapped(uint16_t offset, bool pvoutHigh, uint8_t value, bool direct) {
         if (m_card.empty()) return WriteResult::ignored();
@@ -139,9 +145,9 @@ private:
         return !m_card.empty() && ownsBank(bank) && addr >= 0x8000 && addr < 0xC000;
     }
     // PinState for a gate-array remap access (readRemapped/writeRemapped):
-    // only the two pins a Slot-2 RAM module actually decodes -- pin 4
-    // (RAM1# chip select) and pin 5 (PVOUT / A14 half-select) -- plus the
-    // 14-bit offset. The Port-31H-derived PT/PU pins and Slot-1 S1/S2/S3
+    // only the pins a Slot-2 RAM module actually decodes -- pin 4
+    // (RAM1# chip select), pin 5 (PVOUT / A14 half-select) and pin 6 (MREQ)
+    // -- plus the 14-bit offset. The Port-31H-derived PT/PU pins and Slot-1 S1/S2/S3
     // sub-selects don't apply when the mainboard has forced the select.
     static PinState remapPins(uint16_t offset, bool pvoutHigh, bool forWrite) {
         PinState p;
@@ -149,6 +155,7 @@ private:
         p.forWrite = forWrite;
         p.pin[4] = true;        // RAM1#/RAM2# chip select asserted
         p.pin[5] = pvoutHigh;   // PVOUT / SRAM A14
+        p.pin[6] = true;        // MREQ
         return p;
     }
 
@@ -170,6 +177,7 @@ private:
         // Only reached via selected() (read()/write() gate on it), so this
         // slot's chip select is asserted by definition.
         p.pin[4] = true; // RAM2# (Slot 1) / RAM1# (Slot 2) chip select
+        p.pin[6] = true; // MREQ
 
         if (m_slot == Slot::Slot1 && bank == 0) {
             // Pins 16/17/18 carry S1/S2/S3, the gate array's buffered copies

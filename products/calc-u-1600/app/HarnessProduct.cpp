@@ -28,6 +28,10 @@
 #ifndef CALCU1600_DIR
 #define CALCU1600_DIR "."
 #endif
+// The bundled devices of this build, set by CMake.
+#ifndef CALCU1600_DEVICES_DIR
+#define CALCU1600_DEVICES_DIR ""
+#endif
 
 namespace cu1600 {
 
@@ -45,6 +49,7 @@ public:
     std::string_view name() const override { return "Calc-U-1600"; }
     std::string_view shortName() const override { return "c1600"; }
     std::vector<Alias> aliases() const override { return {{"c1403", machine::ModelId{c1403::kPc1403H}}}; }
+    bool takesDevices() const override { return true; }
     std::string_view version() const override { return CALCU1600_VERSION; }   // APP_VERSION of the Qt build (CMake)
     const settings::ProductDecl& settingsDecl() const override { return cu1600::settingsDecl(); }
 
@@ -66,9 +71,11 @@ public:
             bundle.roms = kDir + "/roms";
             bundle.modules = kModules;
             bundle.hostDriveRom = kDir + "/firmware/pc1600-hostdrive";
+            bundle.devices = CALCU1600_DEVICES_DIR;
             bundle.floppies = calcu::media::sourceTreeFloppies();
             bundle.cassettes = calcu::media::sourceTreeCassettes();
         }
+        bundle.moreDevices = r.options().devices;
         if (const char* roms = std::getenv("CALCU1600_ROMS_DIR"); roms && *roms) bundle.roms = roms;
         paths_ = std::make_unique<AppPaths>(*settings_, r.hostDirs(), bundle);
         SharpAppPartOptions o;

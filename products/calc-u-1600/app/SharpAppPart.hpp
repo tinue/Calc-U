@@ -212,6 +212,9 @@ private:
     // A plug change of a product command as an operation.
     CommandOutcome change(calcu::startup::PlugChange ch, std::function<void()> after = {});
     void refreshTopics();
+    void logDevices();   // what the devices wrote, into the app log
+    void findDevices();
+    std::string deviceDataFolder(const std::string& name) const;
     void notice(const std::string& sentence);
     // The model and the counters of the machine topic follow a new machine.
     void followNewMachine();
@@ -237,6 +240,7 @@ private:
     // The catalogue with the module definitions (the bundled ones and the
     // set's CE-502B) and the bundled RAM cards.
     calcu::machine::Catalogue m_catalogue;
+    DeviceLibrary m_devices;   // puts the compiled devices into it
 
     calcu::sessions::SessionContext* m_ctx = nullptr;
     calcu::sessions::MachineSession* m_ms = nullptr;

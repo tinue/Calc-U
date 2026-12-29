@@ -200,7 +200,7 @@ std::optional<std::string> PC1600Machine::modelRefusal(const PeripheralRequest& 
 void PC1600Machine::corePlug(const PeripheralRequest& req, const PeripheralDescriptor& d) {
     const std::string& place = req.place.steps.at(0).value;
     if (place == sharp::kSlot1 || place == sharp::kSlot2) {
-        auto card = sharp::moduleCardOf(req, d);
+        auto card = sharp::moduleCardOf(req, d, static_cast<std::uint32_t>(kPC1600TStateHz));
         if (!card) return;
         if (place == sharp::kSlot1) attachSlot1Card(std::move(card));
         else attachSlot2Card(std::move(card));
@@ -293,6 +293,7 @@ void PC1600Machine::resetLocked() {
     m_ce158.reset();
     // Any reset happens with power present.
     m_z80Mem.subCpu().markSystemOn();
+    m_z80Mem.devices().power(true);
 }
 
 void PC1600Machine::powerOnLocked() {
@@ -715,6 +716,7 @@ void PC1600Machine::advanceSharedClocks(int tstates) {
     m_z80Mem.subCpu().tickByTStates(tstates);
     m_z80Mem.display().tick(tstates);
     m_ce158.tick(static_cast<uint64_t>(tstates)); // the CE-158's own UART clock
+    if (m_z80Mem.devices().any()) m_z80Mem.devices().elapsed(static_cast<uint32_t>(tstates), m_z80Mem.subCpu().systemOn());
 }
 
 uint64_t PC1600Machine::runCycles(uint64_t maxCycles) {
