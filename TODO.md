@@ -54,9 +54,7 @@ Stricter checks: they break existing files that rely on the lax reading, so they
 
 ## Tools, tests and Web
 
-- **`tools/run_tests.sh`** configures `build/tests` as Debug; the documents' recipe is RelWithDebInfo.
 - **Swift `xcodebuild`** fails from a worktree under `.claude/worktrees/`; it works from the main checkout.
 - **The Playwright drag test** is flaky locally.
 - **web-1600 Playwright `sc61860-paper.spec.js`** "the INSPECTOR and the CE-126P" fails now and then when the whole suite runs (LPRINT prints nothing within 30 s; 1 run in 7 on 2026-12-14), never alone.
-- **`tools/run_tests.sh … --group longer`** needs the full product name (`calc-u-1600`).
 - **Flaky under load**: the CalcU1600QtTests SHIFT test (`sc61860_window_tests.cpp`, fixed waits `run(1000/500/150)`; ~1 in 3 under `-j8`); `library/shell/tests/session_thread_tests.cpp` `ordered` (once under `-j8`); `CalcU59RomMissingBuild`; the Qt DAP smokes (lose the window focus while typing).

@@ -189,9 +189,10 @@ if(CALCU_TESTS)
   # No test aid in the Swift app.
   calcu_add_test(CalcU59NoTestAids frequent COMMAND sh frontends/swift/check_no_test_aids.sh)
 
-  # Longer: run locally before merging into main and at the end of a part.
+  # Longer: what a big change reaches (tools/test change).
   # Against frontends/web/dist/ (frontends/web/build.sh first).
   calcu_add_test(CalcU59WebPlaywright longer COMMAND frontends/web/run-tests.sh)
+  calcu_test_locks(CalcU59WebPlaywright calcu59-web)   # its ports
   # The runner's Longer TESTs (TEST_IN(longer, …)): each example through
   # the harness entry against its recorded reference run; a difference is a
   # finding (tests/reference_runs_tests.cpp).
@@ -201,6 +202,7 @@ if(CALCU_TESTS)
   if(NOT WIN32)
     calcu_add_test(CalcU59RomMissingBuild longer COMMAND sh tests/rom_missing_build.sh
                    PROPERTIES ENVIRONMENT CALCU=$<TARGET_FILE:calcu>)
+    calcu_test_locks(CalcU59RomMissingBuild calcu59-web web-build)   # build/web
   endif()
   if(APPLE)
     set(iphone "platform=iOS Simulator,id=$(bin/simulators resolve --role iphone)")   # bin/simulators.yaml
@@ -211,33 +213,34 @@ if(CALCU_TESTS)
     calcu_add_test(CalcU59UIRegression longer
                    COMMAND sh -c "${reset_iphone} && xcodebuild test -project frontends/swift/Calc-U-59.xcodeproj -scheme Calc-U-59 \
 -testPlan UIRegressionTests -destination \"${iphone}\"")
+    calcu_test_locks(CalcU59UIRegression iphone)
     # The Swift unit tests through the real
     # bridge, in the app on the same simulator.
     calcu_add_test(CalcU59SwiftUnitTests longer
                    COMMAND sh -c "${reset_iphone} && xcodebuild test -project frontends/swift/Calc-U-59.xcodeproj -scheme Calc-U-59 \
--testPlan UnitTests -destination \"${iphone}\""
-                   PROPERTIES RUN_SERIAL TRUE)
+-testPlan UnitTests -destination \"${iphone}\"")
+    calcu_test_locks(CalcU59SwiftUnitTests iphone)
     # The Release iOS device app, the Release XCFramework and the
     # Debug iOS device app have no attach.
-    calcu_add_test(CalcU59NoAttachInRelease longer COMMAND sh frontends/swift/check_no_attach.sh
-                   PROPERTIES RUN_SERIAL TRUE)
+    calcu_add_test(CalcU59NoAttachInRelease checkpoint COMMAND sh frontends/swift/check_no_attach.sh)
+    calcu_test_locks(CalcU59NoAttachInRelease iphone)   # the XCFramework all three build
   endif()
 
-  # Checkpoint: run before a release.
+  # On request: pacing on the real clock, pictures.
   # Pacing on the Web: one minute, against frontends/web/dist/.
   if(NOT WIN32)
-    calcu_add_test(CalcU59WebPacing checkpoint COMMAND frontends/web/run-tests.sh tests/pacing.spec.js --project root
+    calcu_add_test(CalcU59WebPacing request COMMAND frontends/web/run-tests.sh tests/pacing.spec.js --project root
                    PROPERTIES ENVIRONMENT CALCU59_WEB_PACING=1 TIMEOUT 300)
   endif()
   # The runner's Checkpoint TESTs: 200 s per model on the real clock, ten
   # minutes for the three.
-  calcu_add_test(CalcU59Tests.checkpoint checkpoint COMMAND CalcU59Tests --group checkpoint PROPERTIES TIMEOUT 900)
+  calcu_add_test(CalcU59Tests.checkpoint request COMMAND CalcU59Tests --group checkpoint PROPERTIES TIMEOUT 900)
   if(APPLE)
     # The App Store set into appstore/screenshots (the iPhone Duo is opened
     # flat by hand).
-    calcu_add_test(CalcU59AppStoreScreenshots checkpoint COMMAND bin/run-screenshots)
+    calcu_add_test(CalcU59AppStoreScreenshots request COMMAND bin/run-screenshots)
     # Pacing on the iOS simulator: one minute over attach.
-    calcu_add_test(CalcU59PacingIOS checkpoint
+    calcu_add_test(CalcU59PacingIOS request
                    COMMAND sh -c "${reset_iphone} && xcodebuild test -project frontends/swift/Calc-U-59.xcodeproj -scheme Calc-U-59 \
 -testPlan PacingCheckpoint -destination \"${iphone}\""
                    PROPERTIES RUN_SERIAL TRUE TIMEOUT 1200)

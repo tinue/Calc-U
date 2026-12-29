@@ -3,7 +3,7 @@
 // against the listing typed through the typing engine. ROM-gated: SKIPs
 // (not fails) when the confirmed PC-1600 ROM set is absent.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <algorithm>
 #include <cstdint>

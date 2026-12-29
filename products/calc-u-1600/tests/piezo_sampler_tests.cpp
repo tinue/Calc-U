@@ -9,7 +9,7 @@
 // own bit-banging loop -- they SKIP (not fail) when the ROM images are
 // absent from their repo-root paths.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <algorithm>
 #include <cmath>

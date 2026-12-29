@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""The repository's one test command (docs/test-groups.md says when to use which).
+
+  tools/test <text>          while working: the TESTs whose name contains <text>, building only their
+                             programs; else the CTest entries whose name contains it
+  tools/test failed          again the entries that failed in the last run
+  tools/test change          once, at the end of a big change: the merge set and the longer suites
+                             the changed files reach
+  tools/test merge           once, at a merge into main: the merge set, at most a minute
+  tools/test release         before a release: everything but the tests on request
+
+  --list    show what would run      --again   run a merge set that passed on the same files
+  --base R  what `change` compares with (main; on main itself, the last commit's first parent)
+
+It builds and tests in build/tests, optimized with the asserts on. For stepping through a test build
+a debug tree (docs/Building.md). Exit status: 0 when all passed. Python 3, standard library only.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TREE = ROOT / "build/tests"
+SDK = ROOT.parent / "Calc-U-SDK"
+JOBS = max(2, (os.cpu_count() or 4) * 3 // 4)   # the rest is for whoever works on the machine
+MERGE_WARN_S = 45
+OPTIONS = {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "CALCU_ASSERTS": "ON", "CALCU_TESTS_LONGER": "ON",
+           "CALCU_TESTS_CHECKPOINT": "ON", "CALCU_FRONTEND_QT": "ON", "CALCU_TESTS_DEBUG": "OFF"}
+
+# What a changed path reaches beyond the merge set: a path pattern and the longer entries (CTest names).
+# The iOS UI tests are left to a release unless the Swift app itself changed.
+WEB = "LibraryWebPlaywright|CalcU59WebPlaywright|CalcU1600WebPlaywright"
+REACH = [
+    (r"library/web/", WEB),
+    (r"library/(shell|sessions|control|settings|media|paper|opening|startup)/(?!tests/)",
+     WEB + "|CalcU1600QtTests|CalcU59SwiftUnitTests"),
+    (r"library/qt6/", "CalcU1600QtTests|CalcU1600DapSmokeQt"),
+    (r"(library/dap/|tools/dap_)", "CalcU1600DapSmokeQt|CalcU1600Sc61860DapSmokeQt"),
+    (r"library/(machine|pacing|presets|typing|peripherals|harness|paper|roms)/(?!tests/)",
+     r"CalcU59Tests\.longer|CalcU1600CoreTests\.longer|CalcU1600SessionTests\.longer|CalcU1600WasmSmoke"),
+    (r"library/harness/", r"calcu_library_tests\.longer|CalcU59Scripts"),
+    (r"products/calc-u-59/(core|app|examples|tests/references)/", r"CalcU59Tests\.longer|CalcU59Scripts"),
+    (r"products/calc-u-59/(core|app|frontends/web)/", "CalcU59WebPlaywright"),
+    (r"products/calc-u-59/app/", "CalcU59SwiftUnitTests"),
+    (r"products/calc-u-59/frontends/swift/", "CalcU59UIRegression|CalcU59SwiftUnitTests"),
+    (r"products/calc-u-1600/(core|app|sc61860|examples|tests/references)/",
+     r"CalcU1600CoreTests\.longer|CalcU1600SessionTests\.longer|CalcU1600WasmSmoke"),
+    (r"products/calc-u-1600/(core|app|sc61860|frontends/web)/", "CalcU1600WebPlaywright"),
+    (r"products/calc-u-1600/(app|sc61860/app|frontends/qt6)/", "CalcU1600QtTests"),
+    (r"(library/roms/|products/[^/]+/roms/|products/[^/]+/app/.*Roms)", "RomMissingBuild"),
+    (r"vendor/sharpdx/", r"CalcU1600CoreTests\.longer|CalcU1600WasmSmoke|CalcU1600WebPlaywright"),
+]
+# Files no program and no check but the light ones reads.
+TEXTS = re.compile(r"^(docs/|\.claude/|\.github/|[^/]*\.md$|products/[^/]+/(docs|\.claude)/|products/[^/]+/[^/]*\.md$)")
+LIGHT = r"^(LibraryToolchainVersions|LibraryHelpTool|CalcU.*(HelpCheck|OpenWithTypes|ModelLists))$"
+
+
+def git(*args, cwd=ROOT, env=None):
+    return subprocess.run(["git", *args], cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def changed(base):
+    if not base:
+        base = "HEAD^1" if git("branch", "--show-current") == "main" else git("merge-base", "main", "HEAD")
+    files = git("diff", "--name-only", base).split("\n") + git("ls-files", "-o", "--exclude-standard").split("\n")
+    return sorted({f for f in files if f})
+
+
+def fingerprint(cwd):
+    """The tree of all files as they are, committed or not."""
+    with tempfile.TemporaryDirectory() as tmp:
+        env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index"}
+        git("read-tree", "HEAD", cwd=cwd, env=env)
+        git("add", "-A", cwd=cwd, env=env)
+        return git("write-tree", cwd=cwd, env=env)
+
+
+def state():
+    parts = [fingerprint(ROOT)] + ([fingerprint(SDK)] if (SDK / ".git").exists() else [])
+    return hashlib.sha256(" ".join(parts).encode()).hexdigest()
+
+
+def configure():
+    cache = TREE / "CMakeCache.txt"
+    text = cache.read_text(errors="replace") if cache.exists() else ""
+    wrong = [f"-D{k}={v}" for k, v in OPTIONS.items() if not re.search(rf"^{k}:\w+={v}$", text, re.M)]
+    if wrong or not (TREE / "build.ninja").exists():
+        run(["cmake", "-S", ROOT, "-B", TREE, "-G", "Ninja", *wrong], quiet=True)
+
+
+def run(cmd, quiet=False):
+    r = subprocess.run([str(c) for c in cmd], cwd=ROOT, text=True, stdout=subprocess.PIPE if quiet else None,
+                       stderr=subprocess.STDOUT if quiet else None)
+    if r.returncode:
+        if quiet:
+            print("\n".join(r.stdout.strip().split("\n")[-60:]))
+        sys.exit(f"failed: {' '.join(str(c) for c in cmd)}")
+
+
+def build(*targets):
+    start = time.time()
+    configure()
+    run(["cmake", "--build", TREE, *(["--target", *targets] if targets else [])], quiet=True)
+    print(f"built in {time.time() - start:.0f} s", flush=True)
+
+
+def ctest(*args, jobs=JOBS):
+    """Runs CTest, showing failures and the summary; its wall time and exit status."""
+    start = time.time()
+    r = subprocess.run(["ctest", "--test-dir", str(TREE), "-j", str(jobs), "--output-on-failure", *args],
+                       cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    times = re.findall(r"Test +#\d+: (\S+) \.*\s*(?:Passed|\*\*\*\S+(?: \w+)?)\s+([\d.]+) sec", r.stdout)
+    for line in r.stdout.split("\n"):
+        if not re.search(r"^\s+Start\s+\d+:|\.\.+\s+Passed|^Internal ctest|^Test project|sec\*proc|^Label Time", line) and line.strip():
+            print(line)
+    wall = time.time() - start
+    slowest = sorted(times, key=lambda t: -float(t[1]))[:5]
+    print(f"{len(times)} entries in {wall:.0f} s; the longest: " + ", ".join(f"{n} {float(s):.0f} s" for n, s in slowest))
+    log = TREE / "Testing/Temporary/LastTest.log"
+    if log.exists():
+        for line in sorted(set(re.findall(r"^SLOW .*", log.read_text(errors="replace"), re.M))):
+            print(line)
+    return wall, r.returncode
+
+
+def entries(*args):
+    out = subprocess.run(["ctest", "--test-dir", str(TREE), "--show-only=json-v1", *args], capture_output=True, text=True, check=True)
+    return [t["name"] for t in json.loads(out.stdout)["tests"]]
+
+
+def by_name(text):
+    """The programs whose sources have a TEST named like `text`, else the CTest entries."""
+    files = subprocess.run(["git", "grep", "--untracked", "-lE", rf"^TEST(_IN|_PARTS)?\(([a-z]+, )?[A-Za-z0-9_]*{re.escape(text)}[A-Za-z0-9_]*\)", "--", "*.cpp"],
+                           cwd=ROOT, capture_output=True, text=True).stdout.split()
+    configure()
+    programs = {}
+    if files:
+        run(["ninja", "-C", TREE, "build.ninja"], quiet=True)
+        for c in json.loads((TREE / "compile_commands.json").read_text()):
+            m = re.search(r"-o (?:(\S*)/)?CMakeFiles/([^/]+)\.dir/", c["command"])
+            if m and str(Path(c["file"]).relative_to(ROOT) if c["file"].startswith(f"{ROOT}/") else "") in files:
+                programs[m[2]] = m[1] or ""
+    if not programs:
+        build()
+        if not entries("-R", text):
+            sys.exit(f"no TEST and no CTest entry has {text} in its name")
+        return ctest("-R", text)[1]
+    build(*programs)
+    status = 0
+    for name, folder in sorted(programs.items()):
+        product = re.match(r"products/[^/]+", folder)
+        print(f"-- {name}", flush=True)
+        status |= subprocess.run([str(TREE / folder / name), "--group", "all", text], cwd=ROOT / product[0] if product else TREE / folder,
+                                 env={**os.environ, "QT_QPA_PLATFORM": "offscreen"}).returncode
+    return 1 if status else 0
+
+
+def web_builds(names):
+    """The dist/ folders the Playwright entries test, built first: they share build/web."""
+    for product in ("calc-u-59", "calc-u-1600"):
+        if any(re.match(product.replace("calc-u-", "CalcU") + "Web", n) for n in names):
+            run([ROOT / f"products/{product}/frontends/web/build.sh"], quiet=True)
+            print(f"built the Web app of {product}", flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("what")
+    p.add_argument("--list", action="store_true")
+    p.add_argument("--again", action="store_true")
+    p.add_argument("--base")
+    a = p.parse_args()
+
+    if a.what == "failed":
+        build()
+        return ctest("--rerun-failed")[1]
+    if a.what not in ("merge", "change", "release"):
+        return by_name(a.what)
+
+    passed = TREE / "merge-passed.txt"
+    if a.what == "release":
+        select = ["-L", "^(frequent|longer|checkpoint)$"]
+    else:
+        files = changed(a.base)
+        light = bool(files) and all(TEXTS.match(f) for f in files)
+        select = ["-L", "^frequent$", *(["-R", LIGHT] if light else [])]
+        if light:
+            print("only texts changed: the checks that read them")
+    reach = ""
+    if a.what == "change" and not light:
+        found = sorted({n for pattern, names in REACH if any(re.match(pattern, f) for f in files) for n in names.split("|")})
+        reach = "|".join(found)
+
+    if a.list:
+        configure()
+        print("\n".join(entries(*select) + (entries("-L", "^longer$", "-R", reach) if reach else [])))
+        return 0
+
+    now = state()
+    if a.what == "merge" and not a.again and passed.exists() and passed.read_text() == now:
+        print("the merge set passed on these files already (--again runs it anyway)")
+        return 0
+    build()
+    wall, status = 0.0, 0
+    if a.what == "release":
+        web_builds(entries(*select))
+        return ctest(*select)[1]
+    wall, status = ctest(*select)
+    if status == 0:
+        if not light:
+            passed.write_text(now)
+        if wall > MERGE_WARN_S:
+            print(f"WARNING: the merge set took {wall:.0f} s, over {MERGE_WARN_S} s: shorten, split or move its longest tests")
+        if reach:
+            names = entries("-L", "^longer$", "-R", reach)
+            print(f"what the change reaches: {', '.join(names)}", flush=True)
+            web_builds(names)
+            status = ctest("-L", "^longer$", "-R", reach)[1]
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

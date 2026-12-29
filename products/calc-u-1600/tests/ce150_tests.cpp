@@ -4,7 +4,7 @@
 // 60-pin SystemBus (including the ME1 0xB00x shadow of the internal
 // LH5811). Same no-framework, assert-and-tally style as lh5801_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

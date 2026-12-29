@@ -3,7 +3,7 @@
 // running pass/fail tally (opcode-level tests, a boot smoke test,
 // trace-ring/breakpoint tests).
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cmath>
 #include <cstdio>

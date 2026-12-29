@@ -5,7 +5,7 @@
 // targets and the SC7852's I/O space. The expressions, conditions and
 // log messages are the DAP's (dap_layer_tests.cpp).
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

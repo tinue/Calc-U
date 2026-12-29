@@ -2,7 +2,7 @@
 // Synthetic only: the machine-level CSAVE/CLOAD tests drive the real ROMs in
 // pc1500_tape_tests.cpp / pc1600_tape_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 #include <cstdint>
 #include <utility>
 #include <vector>

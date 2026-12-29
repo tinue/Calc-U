@@ -53,14 +53,11 @@ frontends, Xcode for the Swift app):
 ```sh
 products/calc-u-59/roms/fetch_roms.sh
 products/calc-u-1600/roms/fetch_roms.sh
-cmake -S . -B build/tests -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCALCU_FRONTEND_QT=OFF
-cmake --build build/tests
-ctest --test-dir build/tests -j8
+tools/test merge
 ```
 
-`tools/run_tests.sh <product> [filter]` runs one product's Frequent tests
-(or the `TEST`s whose name contains the filter) in the same tree; it
-configures the tree as Debug only when it is missing.
+`tools/test merge` builds everything in `build/tests` and runs the tests of a
+merge; `tools/test <text>` runs the `TEST`s whose name contains the text.
 
 Options: `CALCU_PRODUCT_59`, `CALCU_PRODUCT_1600`, `CALCU_FRONTEND_QT`, `CALCU_TESTS`, `CALCU_TESTS_LONGER`, `CALCU_TESTS_CHECKPOINT`.
 [`docs/Building.md`](docs/Building.md) says how to build each product's
@@ -82,8 +79,8 @@ apps and web client.
   layer, harness commands, INSPECTOR, debug target). The DAP server:
   [`docs/DAP.md`](docs/DAP.md).
 - **Terms:** [`docs/GLOSSARY.md`](docs/GLOSSARY.md).
-- **Tests:** [`docs/test-groups.md`](docs/test-groups.md) — the Frequent,
-  Longer and Checkpoint groups and the local Linux CI.
+- **Tests:** [`docs/test-groups.md`](docs/test-groups.md) — when
+  which tests run, every test and its group, and the local Linux CI.
 - **Development and releases:** [`docs/Process.md`](docs/Process.md).
 - **Changes:** each product's `CHANGELOG.md`.
 - **Backlog:** [`TODO.md`](TODO.md) for the library and tools, each product's

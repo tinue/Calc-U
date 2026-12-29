@@ -6,7 +6,7 @@
 // PC-1600 bay's pins. Same no-framework,
 // assert-and-tally style as lh5801_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

@@ -5,7 +5,7 @@
 // and chained with a CE-150. Same no-framework, assert-and-tally style as
 // ce150_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

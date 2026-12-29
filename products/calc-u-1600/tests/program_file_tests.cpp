@@ -2,7 +2,7 @@
 // says a program file is, as the loaders see it. Same no-framework,
 // assert-and-tally style as the other Core test files.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

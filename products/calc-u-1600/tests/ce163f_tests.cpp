@@ -3,7 +3,7 @@
 // (SoftwareDefinedCard) -- the flash quirks the real CE-163F firmware relies
 // on. Same no-framework, assert-and-tally style as the other Core tests.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

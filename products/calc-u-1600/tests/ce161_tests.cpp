@@ -4,7 +4,7 @@
 // other Core tests. The PC-1600 slot cases are in
 // pc1600_slot_module_tests.cpp.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

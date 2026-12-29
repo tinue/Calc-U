@@ -94,16 +94,10 @@ landscape on a large screen) — its column in
   outside the web's scope need no web change (its column says so). Update
   that table either way. `tools/check_parity.sh` flags a branch that touches
   one GUI only.
-- **Every change to `core/` or `app/` must pass all builds before committing:**
-  `../../tools/run_tests.sh calc-u-59` (the repository's one test script:
-  every Frequent CTest entry of the product, `-O1`, in the root CMake
-  project's `build/tests` tree; `docs/test-groups.md` at the root lists
-  every test and its group; `../../tools/run_tests.sh calc-u-59 <substring>`
-  runs the matching `TEST`s of the one runner `CalcU59Tests`,
-  `library/testing/`),
-  `xcodebuild -project frontends/swift/Calc-U-59.xcodeproj -scheme Calc-U-59 -destination 'generic/platform=iOS Simulator' build`,
-  and the web client, which compiles both layers too:
-  `frontends/web/build.sh && frontends/web/run-tests.sh` (`frontends/web/dist/` is gitignored; CI builds it).
+- **Tests** run by the root's `docs/test-groups.md` (`../../tools/test`). `core/` and
+  `app/` compile in every frontend: a big change there ends with
+  `../../tools/test change`, which also builds and tests the Web client, and with
+  `xcodebuild -project frontends/swift/Calc-U-59.xcodeproj -scheme Calc-U-59 -destination 'generic/platform=iOS Simulator' build`.
   `app/` is C++20 and standard-library-only, and runs on one
   thread: the app session's (Qt6's GUI thread, the library's
   `shell/SessionThread` for the Swift frontend, the Web's Worker).

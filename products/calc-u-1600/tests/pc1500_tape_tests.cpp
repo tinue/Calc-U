@@ -10,7 +10,7 @@
 // (-s 3: a 3 s leader -- the ROM needs more than bin2wav's 0.5 s default
 // once the remote has started the motor. The ROM's own CSAVE writes ~8 s.)
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdlib>

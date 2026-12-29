@@ -8,7 +8,7 @@
 // transfer file, load that the fast way on a fresh machine, and require a
 // byte-identical program area + identical pointers.
 //
-// Build & run: see tools/run_tests.sh
+// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

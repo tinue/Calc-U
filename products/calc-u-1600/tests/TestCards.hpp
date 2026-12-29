@@ -10,7 +10,7 @@
 
 // Memory modules for the tests, built from definition files the same way
 // the app builds them (SoftwareDefinedCard). Run from the repo root
-// (tools/run_tests.sh): the bundled definitions live in
+// (tools/test): the bundled definitions live in
 // Qt6/resources/cards/.
 
 // A bundled module, e.g. bundledCard("ce163f.module.yaml", CardHost::PC1500A).
