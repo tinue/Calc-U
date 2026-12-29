@@ -60,7 +60,7 @@ test('CalcU59 props, layout and settings', async ({ page }) => {
 
 // The component is CalcU59, the one global of calc.js, with its
 // `portraitWidth`; the shared props have layout among them.
-test('CalcU59 is the component', async ({ page }) => {
+test('CalcU59 is the component', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page, 'layout=portrait');
   expect(await page.evaluate(() => [typeof window.CalcU59,
     typeof (window.CalcU59 && window.CalcU59.portraitWidth)])).toEqual(['function', 'function']);
@@ -69,7 +69,7 @@ test('CalcU59 is the component', async ({ page }) => {
 
 // The `preset` prop is a path of bundle.yaml, with or without `examples:`,
 // which the page hands the session's start as its bundle path.
-test('preset prop takes a path of bundle.yaml', async ({ page }) => {
+test('preset prop takes a path of bundle.yaml', { tag: '@subpath' }, async ({ page }) => {
   for (const preset of ['sum.ti59', 'examples:sum.ti59']) {
     await gotoReady(page, `layout=wide&preset=${preset}`);
     await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /Sum 1\.\.N/, { timeout: 10000 });

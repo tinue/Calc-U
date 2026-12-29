@@ -333,7 +333,7 @@ if(CALCU_TESTS)
   # Against frontends/web/dist/ (frontends/web/build.sh first); the WASM
   # smoke builds in build/web itself (Emscripten).
   # What builds in build/web (web-build): never at the same time.
-  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh)
+  calcu_add_test(CalcU1600WebPlaywright longer COMMAND frontends/web/run-tests.sh PROPERTIES PROCESSORS 6)
   calcu_test_locks(CalcU1600WebPlaywright calcu1600-web)   # its ports
   calcu_add_test(CalcU1600WasmSmoke longer COMMAND tools/build_wasm_check.sh)
   calcu_test_locks(CalcU1600WasmSmoke web-build)

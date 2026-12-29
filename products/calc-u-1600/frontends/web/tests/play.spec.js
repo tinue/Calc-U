@@ -35,7 +35,7 @@ async function shot(locator, name) {
 // A window tall enough that the panels fit below the full-width faceplate.
 const TALL = { width: 1280, height: 1000 };
 
-test('boots, and each model comes up', async ({ page }) => {
+test('boots, and each model comes up', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await expect(page.locator('.calcu-face[data-model="PC-1500A"]')).toHaveCount(1);  // the default
   await waitForScreen(page, /NEW0\?/);
@@ -48,7 +48,7 @@ test('boots, and each model comes up', async ({ page }) => {
 
 // ?model= by the model's name only (an
 // index is no model); ?preset= a path of the bundle with or without `examples:`.
-test('?model= and ?preset= start with them', async ({ page }) => {
+test('?model= and ?preset= start with them', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page, '?model=PC-1600');
   await expect(page.locator('.calcu-face[data-model="PC-1600"]')).toHaveCount(1, { timeout: 30000 });
   await expect(page.locator(c('notice'))).toHaveCount(0);
@@ -70,7 +70,7 @@ test('?model= and ?preset= start with them', async ({ page }) => {
 // Settings > Models (the startup presets of
 // examples/bundle.yaml), each shown with its name and description; the
 // Examples ▸ menu does not offer them.
-test('a startup preset is picked by its name and description', async ({ page }) => {
+test('a startup preset is picked by its name and description', { tag: '@subpath' }, async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);
   await menu(page, 'file', 'settings');
@@ -269,7 +269,7 @@ test('plotter example shows the paper panel with marks', async ({ page }) => {
 
 // A bundled example is loaded by its bundle path,
 // and its result shows.
-test('bundled example loads and its result shows', async ({ page }) => {
+test('bundled example loads and its result shows', { tag: '@subpath' }, async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page, '?model=PC-1600');
   await example(page, 'examples:pc1600/basic/hanoi.pc1600');
@@ -359,7 +359,7 @@ test('Name & Save can write-protect a CE-161, and only a card with the switch', 
 
 // A module template is saved under a name and is an
 // instance afterwards (it offers no Name & Save) ...
-test('module template saved under a name is an instance', async ({ page }) => {
+test('module template saved under a name is an instance', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   await saveModule(page, 'CE-1600M', `Work ${Date.now()}`);
@@ -381,7 +381,7 @@ test('the slot picker lists a saved module among the instances', async ({ page }
   await expect(page.locator(c('media-picker-slot-2')).locator('option', { hasText: name })).toHaveCount(1);
 });
 
-test('Name & Save keeps a card across a reload', async ({ page }) => {
+test('Name & Save keeps a card across a reload', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
   const name = `Work ${Date.now()}`;
@@ -615,7 +615,7 @@ test('a header without a start: the advice in the INSPECTOR, nothing typed', asy
 // An assembly source: assembled in the page's engine into its PC-1600 file,
 // which then loads as that file does; one that does not assemble, or that
 // includes a file the Web cannot read beside it, is refused as a notice.
-test('an assembly source loads as its PC-1600 file', async ({ page }) => {
+test('an assembly source loads as its PC-1600 file', { tag: '@subpath' }, async ({ page }) => {
   await page.setViewportSize(TALL);
   await gotoReady(page);
   await pickModel(page, 'PC-1600');
@@ -671,7 +671,7 @@ test('a second tab says its changes are not saved', async ({ page, context }) =>
     'Calc-U-1600 is open in another tab or window: what you save here is not kept.');
 });
 
-test('the installed app shell starts', async ({ page }) => {
+test('the installed app shell starts', { tag: '@subpath' }, async ({ page }) => {
   await page.goto('./app/');
   await expect(page.locator('.calcu-client[data-ready=true]')).toHaveCount(1, { timeout: 30000 });
   await expect(page.locator(c('menu-bar'))).toBeVisible();

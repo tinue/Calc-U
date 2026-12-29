@@ -4,7 +4,7 @@ const { open } = require('./helpers');
 // The embedding interface on a host page (the
 // test product's index.html: React 18 as a global, calc.css, calc.js).
 
-test('host page with React 18 global mounts CalcUTest', async ({ page }) => {
+test('host page with React 18 global mounts CalcUTest', { tag: '@subpath' }, async ({ page }) => {
   await open(page);
   await expect(page.locator('.calcu-client')).toHaveCount(1);
   await expect(page.locator('.calcu-test-title')).toHaveText('Test-A 1.0.0');
@@ -66,7 +66,7 @@ test('fills its parent', async ({ page }) => {
   expect(await client.boundingBox()).toMatchObject({ width: 400, height: 300 });
 });
 
-test('unknown model and preset give a notice', async ({ page }) => {
+test('unknown model and preset give a notice', { tag: '@subpath' }, async ({ page }) => {
   await open(page, 'Test-A', 'model=TI-99');
   await expect(page.locator('.calcu-test-notices')).toContainText('There is no model TI-99.');
   await expect(page.locator('.calcu-client')).toHaveAttribute('data-model', 'test-seg');

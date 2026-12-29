@@ -154,9 +154,9 @@ add_dependencies(CalcU1600Qt_bundle ${CALCU1600_DEVICES})
 # CalcU1600QtTests, the window put together from the shell, its session on
 # the real ROMs (a bundle folder of the tests' own), offscreen; the
 # repository's one runner with a QApplication
-# (library/qt6/tests/QtTestMain.cpp). Longer: on the real clock it takes
-# about a minute, too long for the Frequent budget; its ROMs-missing case and
-# the attach check are Frequent.
+# (library/qt6/tests/QtTestMain.cpp). Longer: on the real clock its parts
+# take too long for the Frequent budget; its ROMs-missing case and the attach
+# check are Frequent.
 if(CALCU_TESTS)
   # `--serve` gives the replies of `calcu --json serve` (library/qt6/tests/check_serve.cmake).
   calcu_add_test(CalcU1600QtServe frequent
@@ -192,7 +192,7 @@ if(CALCU_TESTS)
   target_compile_definitions(CalcU1600QtTests PRIVATE "CALCU1600_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../..\""
                              "CALCU1600_DEVICES_DIR=\"${CALCU1600_DEVICES_DIR}\"")
   add_dependencies(CalcU1600QtTests ${CALCU1600_DEVICES})
-  calcu_add_test(CalcU1600QtTests longer COMMAND CalcU1600QtTests
+  calcu_add_test_parts(CalcU1600QtTests longer 4 COMMAND CalcU1600QtTests
                  WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
                  PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
   # An empty ROM folder, in a process of its own (the bundle

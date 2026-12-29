@@ -7,7 +7,7 @@ const { SENTENCES, consoleLines, open, send, request, files } = require('./helpe
 
 const settingsPath = '/persist-test-a/settings/Test-A/Test-A.ini';
 
-test('settings and save folder survive close and open', async ({ page, context }) => {
+test('settings and save folder survive close and open', { tag: '@subpath' }, async ({ page, context }) => {
   await open(page);
   expect((await send(page, 'tp.write', { name: 'card.txt', text: 'hello' })).done).toBe(true);
   expect((await send(page, 'tp.set-model', { model: 'test-dot' })).done).toBe(true);
@@ -44,7 +44,7 @@ test('write rename delete found after one second', async ({ page }) => {
   expect((await request(page, 'tp.read', { name: 'c.txt' })).value.text).toBe('changed');
 });
 
-test('Test-A and Test-B on one origin see only their own', async ({ page, context }) => {
+test('Test-A and Test-B on one origin see only their own', { tag: '@subpath' }, async ({ page, context }) => {
   await open(page, 'Test-A');
   await send(page, 'tp.write', { name: 'only-a.txt', text: 'a' });
   await page.waitForTimeout(1000);

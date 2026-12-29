@@ -72,7 +72,7 @@ if(CALCU_TESTS)
     calcu_add_test(LibraryToolchainVersions frequent
                    COMMAND bash ${CMAKE_SOURCE_DIR}/tools/check_toolchain_versions.sh ${CMAKE_SOURCE_DIR})
     calcu_add_test(LibraryWebPlaywright longer COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/tests/run-tests.sh --reporter=line
-                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES TIMEOUT 900)
+                   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR} PROPERTIES TIMEOUT 900 PROCESSORS 6)
     calcu_test_locks(LibraryWebPlaywright web-build)
   endif()
 endif()

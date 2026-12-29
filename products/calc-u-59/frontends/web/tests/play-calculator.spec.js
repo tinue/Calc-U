@@ -119,7 +119,7 @@ async function connectPrinter(page) {
 
 // ── Start-up ─────────────────────────────────────────────────────────────
 
-test('both layouts load the engine with no console errors', async ({ page }) => {
+test('both layouts load the engine with no console errors', { tag: '@subpath' }, async ({ page }) => {
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
   page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()); });
@@ -134,7 +134,7 @@ test('both layouts load the engine with no console errors', async ({ page }) => 
 
 // ── Keys ─────────────────────────────────────────────────────────────────
 
-test('2 + 3 = computes through the real emulation core', async ({ page }) => {
+test('2 + 3 = computes through the real emulation core', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page, 'layout=portrait');
   // Results against results: an entry shows no decimal point, a result does.
   const five = await showing(page, ['5', '=']);
@@ -270,7 +270,7 @@ test('a click shorter than the debounce still types the key', async ({ page }) =
 
 // ── Models, modules, cue cards ───────────────────────────────────────────
 
-test('2nd Pgm 01 shows the Master Library diagnostic cue card', async ({ page }) => {
+test('2nd Pgm 01 shows the Master Library diagnostic cue card', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await pressKeys(page, ['2nd', 'LRN', '0', '1']);  // LRN's 2nd function is Pgm
   await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /MASTER LIBRARY DIAGNOSTIC/);
@@ -306,7 +306,7 @@ test('settings_in_the_ini_file_survive_a_reload', async ({ page }) => {
 // ── Presets ──────────────────────────────────────────────────────────────
 
 // A bundled example, loaded by its bundle path, fits its cue card.
-test('bundled example sum shows its cue card', async ({ page }) => {
+test('bundled example sum shows its cue card', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await fileItem(page, 'examples', 'examples-Programs', 'example-examples:sum.ti59');   // File ▸ Examples ▸
   await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /Sum 1\.\.N/, { timeout: 5000 });
@@ -824,7 +824,7 @@ test('a preset screenshot is offered as a download, not listed as a trace', asyn
 
 // A fresh install starts the TI-59 with its startup preset: the Master
 // Library and the PC-100C (the demo page starts bare).
-test('the installed app starts with the startup preset', async ({ page }) => {
+test('the installed app starts with the startup preset', { tag: '@subpath' }, async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 1000 });
   await page.goto('app/');
   await expect(el(page, 'paper-owner')).toHaveText('PC-100C', { timeout: 15000 });
@@ -878,7 +878,7 @@ test('the standalone app follows the window as it rotates', async ({ page }) => 
   await expect(page.locator('[data-panel=debug]')).toHaveCount(0);
 });
 
-test('the standalone app precaches all three models', async ({ page }) => {
+test('the standalone app precaches all three models', { tag: '@subpath' }, async ({ page }) => {
   await page.goto('app/');
   await expect(page.locator('.calcu-key')).toHaveCount(45, { timeout: 15000 });
 
