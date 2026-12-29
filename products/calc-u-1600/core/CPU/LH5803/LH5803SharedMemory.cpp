@@ -29,7 +29,9 @@ void LH5803SharedMemory::writeME0(uint16_t addr, uint8_t value) {
         mirrorPc1500Display(addr);
         return;
     }
-    // CE-158/150 ROM window and the LH5803-private ROM: writes ignored.
+    // The peripheral window: a card with RAM there takes the write (the
+    // CE-150 and CE-158 have ROM only). The LH5803-private ROM ignores it.
+    if (addr < kRomBase) cardWrite(addr, /*me1=*/false, value);
 }
 
 void LH5803SharedMemory::mirrorPc1500Display(uint16_t addr) {
@@ -59,9 +61,9 @@ bool LH5803SharedMemory::isUartShadow(uint16_t addr, uint8_t* reg, bool* isSubCp
     return false;
 }
 
-bool LH5803SharedMemory::cardRead(uint16_t addr, bool me1, uint8_t* value) const {
+bool LH5803SharedMemory::cardRead(uint16_t addr, bool me1, uint8_t* value, bool direct) const {
     const auto& bus = m_shared.systemBus();
-    return !bus.empty() && bus.read(busPins(addr, /*forWrite=*/false, me1), *value);
+    return !bus.empty() && bus.read(busPins(addr, /*forWrite=*/false, me1, direct), *value);
 }
 
 bool LH5803SharedMemory::cardWrite(uint16_t addr, bool me1, uint8_t value) {
@@ -86,7 +88,7 @@ uint8_t LH5803SharedMemory::debugPeek(uint16_t addr, bool me1, bool* readable) c
             // Same order as readME1(): a card gets the rest of the ME1
             // upper half; one whose register a read would disturb stays
             // unread.
-            const SystemBusPins p = busPins(addr, /*forWrite=*/false, /*me1=*/true);
+            const SystemBusPins p = busPins(addr, /*forWrite=*/false, /*me1=*/true, /*direct=*/true);
             const auto& bus = m_shared.systemBus();
             if (bus.readHasSideEffects(p)) {
                 *readable = false;
@@ -103,7 +105,7 @@ uint8_t LH5803SharedMemory::debugPeek(uint16_t addr, bool me1, bool* readable) c
     uint16_t z80 = 0;
     if (toZ80Address(lha90(addr), &z80)) return m_shared.peek(z80);
     uint8_t v;
-    if (addr < kRomBase) return cardRead(addr, /*me1=*/false, &v) ? v : 0xFF;
+    if (addr < kRomBase) return cardRead(addr, /*me1=*/false, &v, /*direct=*/true) ? v : 0xFF;
     return m_rom.read(addr);
 }
 

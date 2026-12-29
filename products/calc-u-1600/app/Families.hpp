@@ -7,6 +7,7 @@
 #include "DisplayFont1403.hpp"
 #include "PresetRules1403.hpp"
 #include "Product1403.hpp"
+#include "app/devices/DeviceLibrary.hpp"
 #include "app/SharpPresetRules.hpp"
 #include "app/SharpProductMachines.hpp"
 #include "debugger/AttachKeys.hpp"
@@ -78,7 +79,7 @@ class FamilyMachines final : public calcu::startup::ProductMachines {
 public:
     // `catalogue` outlives this; `hostDriveRom` may be null.
     FamilyMachines(const calcu::machine::Catalogue& catalogue,
-                   std::shared_ptr<const std::vector<std::uint8_t>> hostDriveRom);
+                   std::shared_ptr<const std::vector<std::uint8_t>> hostDriveRom, DeviceLibrary* devices = nullptr);
 
     const calcu::machine::Catalogue& catalogue() const override { return m_catalogue; }
     calcu::machine::MachineBuilder& builder() override { return m_builder; }
@@ -88,6 +89,8 @@ public:
     calcu::machine::Seconds readinessBound(const calcu::machine::ModelId&) const override;
     calcu::machine::PeripheralRequest carried(const calcu::machine::PlugEntry&, calcu::machine::Machine&) override;
     void addRoms(calcu::machine::PeripheralRequest&) const override;
+    bool isPeripheralFile(const std::string& path) const override { return m_devices && isDeviceFile(path); }
+    FromFile peripheralFromFile(const std::string& path) override;
 
 private:
     class Builder final : public calcu::machine::MachineBuilder {
@@ -104,6 +107,7 @@ private:
     const calcu::machine::Catalogue& m_catalogue;
     SharpProductMachines m_sharp;
     c1403::Machines1403 m_sc61860;
+    DeviceLibrary* m_devices;   // may be null
     Builder m_builder{*this};
 };
 

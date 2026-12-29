@@ -65,12 +65,13 @@ Without a `cue-card:` section, no cue card is fitted.
 | `timeout` | [all] | The longest the preset waits between two items for the machine to become idle, in seconds of emulated time, a whole number from 1 ([§6.3](#63-timeout)). Optional; default `3600` |
 | `printer` | [all] | `PC-100C` [59]; `CE-150` [1600]; `CE-1600P[:new\|old]` (default `new`) [1600: PC-1600]; `CE-126P` [1403] (on the 11-pin port, on the PC-1403H and PC-1403 also beside `disk-drive` and `host-drive`). Any case |
 | `interface` | [1600] | `CE-158`. Not together with `printer: CE-1600P` |
-| `slot-1` | [59], [1600], [1403: PC-1360, PC-1475, PC-1460, PC-1350, PC-1350J] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`. [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`, on the PC-1475 also `RAM card 64 KB`; the PC-1350 takes 8 and 16 KB). Absent: none (the PC-1360, the PC-1475 and the PC-1460 have no RAM of their own and do not start without a card; the PC-1350 has 4 KB) |
+| `slot-1` | [59], [1600], [1403: PC-1360, PC-1475, PC-1460, PC-1350, PC-1350J] | A module, as a reference. [59]: a Solid State ROM module ([modules.md §2](modules.md#2-solid-state-rom-module)), by `name:` only, its catalogue ID. [1600]: a module definition ([modules.md §1](modules.md#1-module-definition)), by `file:` or `name:`, its `module-name`, or a device (§3.6). [1403]: a RAM card ([media.md §5](media.md#5-ram-card)), by `file:` or `name:`, its `card-name` or a fresh card's name (`RAM card 2 KB` … `RAM card 32 KB`, on the PC-1475 also `RAM card 64 KB`; the PC-1350 takes 8 and 16 KB). Absent: none (the PC-1360, the PC-1475 and the PC-1460 have no RAM of their own and do not start without a card; the PC-1350 has 4 KB) |
 | `slot-2` | [1600: PC-1600], [1403: PC-1360, PC-1475] | As `slot-1`. Absent: none |
 | `slot-1-rom`, `slot-2-rom` | [1600] | A ROM file, by `file:` only, whose bytes replace the ROM of the module in that slot (§3.2) |
 | `disk-drive` | [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | `CE-140F`: the pocket disk drive on the 11-pin port, its drives X: and Y: (`floppy:` with `place: floppy-y`) |
-| `host-drive` | [1600: PC-1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
+| `host-drive` | [1600], [1403: the models with a disk drive port (`diskDrive` in `products/calc-u-1600/models.json`)] | The folder that backs drive `S3:` ([1403]: the CE-140F's `X:`, with `disk-drive` its `Y:`; the PC-1500 models: `CSAVE` and `CLOAD` of the host drive module, which takes `slot-1`, so not together with `slot-1:`), by `folder:`. The folder must exist. An error in a frontend that has no host folders (the Web) |
 | `bus-rom` | [1600] | ROMs on the 60-pin connector (§3.3) |
+| `bus-device` | [1600] | A device on the 60-pin connector (§3.6). Absent: none |
 | `debug` | [1600], [1403] | The debugger configuration of a project preset (§3.4) |
 | `magnetic-cards` | [59: TI-59] | Magnetic cards defined inside the preset (§3.1) |
 
@@ -83,7 +84,8 @@ slot-2: { file: cards/my.module.yaml }
 ```
 
 The header holds what is installed before the machine starts: the
-printer, the interface, the modules, the ROMs, the host drive.
+printer, the interface, the modules, the devices, the ROMs, the host
+drive.
 Removable media, which are changed while the machine runs (a magnetic
 card, a floppy disk, a cassette), are steps (§5.2).
 
@@ -234,6 +236,24 @@ format-version: 2
 family: PC-1500        # the PC-1500, PC-1500A, PC-1500D and PC-1501
 printer: CE-150
 ```
+
+### 3.6 Devices [1600]
+
+`slot-1`, `slot-2` and `bus-device` take a compiled device
+([device.md](device.md)), as a reference:
+
+```yaml
+slot-1: { name: Host drive }          # bundled, or in the folder Devices
+bus-device: { file: my-card.device }  # my-card.device.dylib, .so or .dll
+```
+
+- `name` is the device's name; `file` a path, resolved as every `file:`
+  reference is. A name that ends in `.device`, with or without a
+  platform's suffix, means a device; the running platform's suffix is put
+  in its place, so a preset is the same on every platform.
+- The device must fit the place, as any peripheral.
+- A preset that was handed over without its folder, and every frontend that
+  loads no devices (the Web), refuses `file:`.
 
 ## 4. Sections
 
@@ -790,10 +810,10 @@ then fails, and so ends the preset ([README.md §4](README.md#4-errors)).
 | `format-version`, `model`, `family`, `preset-name`, `description`, `timeout` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `printer` | PC-100C | PC-100C | PC-100C | CE-150 | CE-150 | CE-150, CE-1600P |
 | `slot-1` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `slot-2`, `host-drive`, step `floppy` | | | | | | ✓ |
+| `slot-2`, step `floppy` | | | | | | ✓ |
 | `slot-1-rom` | | | | ✓ | ✓ | ✓ |
 | `slot-2-rom` | | | | | | ✓ |
-| `interface`, `bus-rom`, `debug` | | | | ✓ | ✓ | ✓ |
+| `interface`, `host-drive`, `bus-rom`, `bus-device`, `debug` | | | | ✓ | ✓ | ✓ |
 | `magnetic-cards` | ✓ | | | | | |
 | steps `cassette`, `eject` | | | | ✓ | ✓ | ✓ |
 | `program` | keycodes | keycodes | keycodes | BASIC, code | BASIC, code | BASIC, code |

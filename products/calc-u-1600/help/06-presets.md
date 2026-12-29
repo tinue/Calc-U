@@ -59,8 +59,11 @@ slot-1: { name: CE-1600M }    # a bundled or saved module, by name
   preset; `~/` is your home folder.
 - **PC-1500, PC-1500A, PC-1500D and PC-1501:** there is only `slot-1:`.
 - **CE-158:** `interface: CE-158` (not together with the CE-1600P).
-- **A folder as a drive (PC-1600):** `host-drive: { folder: … }`
-  ([The host drive](09-host-drive.md)).
+- **A folder as a drive:** `host-drive: { folder: … }`
+  ([The host drive](09-host-drive.md)); on the PC-1500 models not together
+  with `slot-1:`.
+- **A device of your own:** `slot-1:`, `slot-2:` or `bus-device:` with
+  `{ name: … }` or `{ file: … }` ([Devices of your own](09-devices.md)).
 - **Nothing plugged in:** leave the key out.
 
 A floppy disk and a cassette are steps, since they change while the computer

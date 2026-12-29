@@ -194,7 +194,7 @@ bool PC1600Memory::slot1MapTarget(uint16_t addr, bool* pvoutHigh, uint16_t* offs
     return false;
 }
 
-uint8_t PC1600Memory::read(uint16_t addr) const {
+uint8_t PC1600Memory::read(uint16_t addr, bool direct) const {
     const auto trace = [](uint8_t v, int) { return v; };
     const SlotRemap r = resolveSlotRemap(addr);
     if (r.hit1) {
@@ -203,14 +203,14 @@ uint8_t PC1600Memory::read(uint16_t addr) const {
         // empty the redirect is inert and the address falls through to its
         // ordinary meaning.
         uint8_t v;
-        if (m_slot1Conn.readRemapped(r.off1, r.pvoutHigh1, v)) return trace(v, 5);
+        if (m_slot1Conn.readRemapped(r.off1, r.pvoutHigh1, v, direct)) return trace(v, 5);
     }
     if (r.hit2) {
         // A Slot 2 card claims this remapped access; if the slot is empty
         // the redirect is inert and the address falls through to its
         // ordinary meaning (ROM / Slot 1 / open bus).
         uint8_t v;
-        if (m_slot2Conn.readRemapped(r.off2, r.pvoutHigh2, v)) return trace(v, 0);
+        if (m_slot2Conn.readRemapped(r.off2, r.pvoutHigh2, v, direct)) return trace(v, 0);
     }
     if (const uint8_t* p = resolveConst(addr)) return trace(*p, 1);
     if (addr >= 0x4000 && addr < 0x8000) {
@@ -221,14 +221,16 @@ uint8_t PC1600Memory::read(uint16_t addr) const {
         const uint8_t bank = m_bank.pageBBank();
         if (bank >= 4) {
             uint8_t v;
-            if (m_systemBus.read(PC1600BusDrive::z80MemPins(addr, /*forWrite=*/false, bank), v))
+            SystemBusPins pins = PC1600BusDrive::z80MemPins(addr, /*forWrite=*/false, bank);
+            pins.direct = direct;
+            if (m_systemBus.read(pins, v))
                 return trace(v, 6);
         }
     }
     if (isSlotWindow(addr)) { // only page C can ever reach a slot -- see isSlotWindow()
         uint8_t v;
-        if (m_slot1Conn.read(addr, v)) return trace(v, 2);
-        if (m_slot2Conn.read(addr, v)) return trace(v, 3);
+        if (m_slot1Conn.read(addr, v, direct)) return trace(v, 2);
+        if (m_slot2Conn.read(addr, v, direct)) return trace(v, 3);
     }
     return trace(0xFF, 4); // open bus
 }

@@ -83,11 +83,12 @@ MachineDescriptor pc1500Descriptor(bool pc1500a) {
     d.hasSound = true;
     for (const auto& k : pc1500KeyIds()) d.keys.push_back(key(k));
     d.connectors = {{ConnectorId{"40-pin"}, "40-pin memory slot", {contactLevel(kPC1500SlotPinOut, Takes::One)}},
-                    {ConnectorId{"60-pin"}, "60-pin system bus", {contactLevel(kPC1500BusPinOut, Takes::Chain), contactLevel(kPC1500PrinterPinOut, Takes::Chain), contactLevel(kPC1500InterfacePinOut, Takes::Chain)}}};
+                    {ConnectorId{"60-pin"}, "60-pin system bus", {contactLevel(kPC1500BusPinOut, Takes::Chain), contactLevel(kPC1500PrinterPinOut, Takes::Chain), contactLevel(kPC1500InterfacePinOut, Takes::Chain), contactLevel(kPC1500DevicePinOut, Takes::Chain)}}};
     d.places = {{PlaceName{kSlot1}, ConnectorId{"40-pin"}, PinOutId{kPC1500SlotPinOut}, 1},
                 {PlaceName{kPrinter}, ConnectorId{"60-pin"}, PinOutId{kPC1500PrinterPinOut}, 1},
                 {PlaceName{kInterface}, ConnectorId{"60-pin"}, PinOutId{kPC1500InterfacePinOut}, 1},
-                {PlaceName{kBusRomPlace}, ConnectorId{"60-pin"}, PinOutId{kPC1500BusPinOut}, kBusRomsAtOnce}};
+                {PlaceName{kBusRomPlace}, ConnectorId{"60-pin"}, PinOutId{kPC1500BusPinOut}, kBusRomsAtOnce},
+                {PlaceName{kBusDevicePlace}, ConnectorId{"60-pin"}, PinOutId{kPC1500DevicePinOut}, 1}};
     // Depth as the machine is built.
     const ComponentId memory{"memory"};
     d.components = {{ComponentId{"LH5801"}, "LH5801 CPU", Depth::Separate, std::nullopt},
@@ -126,14 +127,15 @@ MachineDescriptor pc1600Descriptor() {
     for (const auto& k : pc1600KeyIds()) d.keys.push_back(key(k));
     d.connectors = {{ConnectorId{"40-pin-1"}, "40-pin memory slot", {contactLevel(kPC1600Slot1PinOut, Takes::One)}},
                     {ConnectorId{"40-pin-2"}, "40-pin memory slot", {contactLevel(kPC1600Slot2PinOut, Takes::One)}},
-                    {ConnectorId{"60-pin"}, "60-pin system bus", {contactLevel(kPC1600BusPinOut, Takes::Chain), contactLevel(kPC1600PrinterPinOut, Takes::Chain), contactLevel(kPC1600InterfacePinOut, Takes::Chain), contactLevel(kPC1600HostDrivePinOut, Takes::Chain)}},
+                    {ConnectorId{"60-pin"}, "60-pin system bus", {contactLevel(kPC1600BusPinOut, Takes::Chain), contactLevel(kPC1600PrinterPinOut, Takes::Chain), contactLevel(kPC1600InterfacePinOut, Takes::Chain), contactLevel(kPC1600HostDrivePinOut, Takes::Chain), contactLevel(kPC1600DevicePinOut, Takes::Chain)}},
                     {ConnectorId{"rs232c"}, "RS-232C", {}}};
     d.places = {{PlaceName{kSlot1}, ConnectorId{"40-pin-1"}, PinOutId{kPC1600Slot1PinOut}, 1},
                 {PlaceName{kSlot2}, ConnectorId{"40-pin-2"}, PinOutId{kPC1600Slot2PinOut}, 1},
                 {PlaceName{kPrinter}, ConnectorId{"60-pin"}, PinOutId{kPC1600PrinterPinOut}, 1},
                 {PlaceName{kInterface}, ConnectorId{"60-pin"}, PinOutId{kPC1600InterfacePinOut}, 1},
                 {PlaceName{kHostDrivePlace}, ConnectorId{"60-pin"}, PinOutId{kPC1600HostDrivePinOut}, 1},
-                {PlaceName{kBusRomPlace}, ConnectorId{"60-pin"}, PinOutId{kPC1600BusPinOut}, kBusRomsAtOnce}};
+                {PlaceName{kBusRomPlace}, ConnectorId{"60-pin"}, PinOutId{kPC1600BusPinOut}, kBusRomsAtOnce},
+                {PlaceName{kBusDevicePlace}, ConnectorId{"60-pin"}, PinOutId{kPC1600DevicePinOut}, 1}};
     const ComponentId memory{"memory"};
     const ComponentId subCpu{"sub-cpu"};
     d.components = {{ComponentId{"SC7852"}, "SC7852 (Z-80) CPU", Depth::Separate, std::nullopt},
@@ -227,6 +229,23 @@ PeripheralDescriptor moduleDescriptor(const MemoryCardDefinition& def) {
         for (std::uint32_t b = 0; b < r.banking.bankCount; ++b) writeProtect = writeProtect || r.contentForBank(b).hasWriteProtect;
     if (writeProtect) d.controls = {{ControlId{"write-protect"}, ControlForm::Switch}};
     d.productData = std::make_shared<ModuleDefinitionData>(def);
+    return d;
+}
+
+PeripheralDescriptor deviceDescriptor(std::shared_ptr<const DeviceData> data) {
+    namespace dev = calcu::device;
+    PeripheralDescriptor d;
+    d.id = PeripheralId{data->name()};
+    d.name = data->name();
+    const std::pair<std::uint32_t, const char*> plugs[] = {{dev::SlotPC1500, kPC1500SlotPinOut},
+                                                           {dev::Slot1PC1600, kPC1600Slot1PinOut},
+                                                           {dev::Slot2PC1600, kPC1600Slot2PinOut},
+                                                           {dev::BusPC1500, kPC1500DevicePinOut},
+                                                           {dev::BusPC1600, kPC1600DevicePinOut}};
+    for (const auto& [bit, pinOut] : plugs)
+        if (data->table.info.connectors & bit) d.fits.push_back(PinOutId{pinOut});
+    d.takesHostFolder = (data->table.info.wants & dev::Folder) != 0;
+    d.productData = std::move(data);
     return d;
 }
 

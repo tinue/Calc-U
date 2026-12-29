@@ -17,6 +17,7 @@ Terms follow `docs/GLOSSARY.md`.
 | [preset.md](preset.md) | The preset format, with the chapter on full speed, and the keystroke program file |
 | [media.md](media.md) | The media: magnetic card, floppy disk, cassette; and the TI-58C's constant memory file |
 | [modules.md](modules.md) | The modules: module definition (memory module) and Solid State ROM module |
+| [device.md](device.md) | The devices of Calc-U-1600: peripherals compiled from C++, their interface and files |
 | [cue-card.md](cue-card.md) | The cue card block, shared by presets, magnetic cards, Solid State ROM modules and the constant memory file |
 | [bundle.md](bundle.md) | The bundle file: what a product bundles from `examples/` and how the bundled presets are shown |
 | [opening.md](opening.md) | How a file handed to a product is classified: the order of the checks, the file kinds, the refusals |

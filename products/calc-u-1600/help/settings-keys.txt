@@ -33,7 +33,9 @@ product [debug] dap-port
 family [folders] <kind>
 product [folders] presets
 product [folders] programs
-product [folders] host-drive
+product [folders] host-drive-1600
+product [folders] host-drive-1500
+product [folders] host-drive-1403
 family [window] <key>
 product [window] x
 product [window] y

@@ -231,6 +231,23 @@ std::optional<PlaceRequest> readPlace(const std::string& key, const YamlNode& v,
             ctx.error(line, rule.noFile.empty() ? key + ": does not take a reference by file:." : rule.noFile);
             return std::nullopt;
         }
+        // A peripheral's own file. The library opens it, not the source: it
+        // must lie in a folder.
+        if (file && file->isScalar() && ctx.vocabulary().isPeripheralFile(scalarText(*file))) {
+            const std::string resolved = ctx.source().resolvedName(scalarText(*file));
+            if (!files::toPath(resolved).is_absolute()) {
+                ctx.error(line, "The preset " + ctx.source().name() + " was handed over without its folder, so the file " +
+                                    scalarText(*file) + " it names cannot be used.");
+                return std::nullopt;
+            }
+            std::string problem;
+            const auto fromFile = ctx.vocabulary().peripheralFile()(resolved, &problem);
+            if (!fromFile) {
+                ctx.error(line, problem);
+                return std::nullopt;
+            }
+            id = fromFile->value;
+        } else
         // A module that is a medium, by its name tag or its file.
         if (const PlaceResolver& resolve = ctx.vocabulary().placeResolver()) {
             PlaceResolution res = resolve(place, v, line, ctx);
@@ -243,15 +260,17 @@ std::optional<PlaceRequest> readPlace(const std::string& key, const YamlNode& v,
                 return r;
             }
         }
-        if (file) {   // without the media resolver
+        if (file && id.empty()) {   // without the media resolver
             ctx.error(line, key + ": a reference by file: is not read by this release; use name:.");
             return std::nullopt;
         }
-        if (!name->isScalar()) {
-            ctx.error(line, key + ": does not take a reference by name:.");
-            return std::nullopt;
+        if (name) {
+            if (!name->isScalar()) {
+                ctx.error(line, key + ": does not take a reference by name:.");
+                return std::nullopt;
+            }
+            id = scalarText(*name);
         }
-        id = scalarText(*name);
     } else {
         ctx.error(line, key + ": names a peripheral.");
         return std::nullopt;

@@ -1,8 +1,10 @@
 # A folder as a drive
 
 **File ▸ Host Drive…** makes a folder on your computer a drive of the
-PC-1600 and of the [SC61860 models with a disk drive port](09-models.md#the-sc61860-models).
-The SC61860 models have [their own section](#on-the-sc61860-models); the rest of this
+PC-1600 and of the [SC61860 models with a disk drive port](09-models.md#the-sc61860-models),
+and the place where `CSAVE` and `CLOAD` of the PC-1500 models keep their files.
+The [PC-1500 models](#on-the-pc-1500-models) and the
+[SC61860 models](#on-the-sc61860-models) have their own sections; the rest of this
 page is about the PC-1600, where the drive is `S3:`. It is also `Y:` when no CE-1600P or CE-1600F is attached.
 BASIC uses it like a RAM-disk drive, and the files are ordinary files in the
 folder, stored byte for byte. The menu item is not in the browser.
@@ -84,8 +86,9 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 - **Host Drive…** plugs the drive in with a power
   cycle, as attaching any peripheral does, because the ROM only finds
   modules at power-on; the memory is kept. The dialog starts in
-  **File ▸ Settings… ▸ Folders ▸ Host drive** (`[folders] host-drive`):
-  the folder last mounted by default, or a fixed folder.
+  **File ▸ Settings… ▸ Folders ▸ Host drive ▸ PC-1600**: the folder last
+  mounted by default, or a fixed folder. The PC-1500 models and the SC61860
+  models have [folders of their own](08-settings.md#folders).
 - **Host Drive… again** while a folder is mounted swaps the folder, as
   another stick would be: the machine goes on, and the drive works in the
   new folder from then on.
@@ -98,6 +101,8 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
   (the example `pc1600/dwx/DiskWorks.pc1600`). A preset whose folder does not
   exist is refused before the machine is touched.
 - **Without a window:** the harness's `host-drive <folder>|off`.
+- **With a [device](09-devices.md) that takes a folder** plugged in, Host
+  Drive… gives the folder to that device.
 
 ## Compared with a real MEP rev3
 
@@ -112,6 +117,57 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
 
 How the drive is built (driver ROM, I/O protocol, FILE functions) is in
 [PC1600-Host-Drive-Internals.md](https://github.com/tinue/Calc-U/blob/main/products/calc-u-1600/docs/developer/PC1600-Host-Drive-Internals.md).
+
+## On the PC-1500 models
+
+On the PC-1500, PC-1500A, PC-1500D and PC-1501 the folder comes with a module, **Host drive**. It
+goes into the module slot, adds 16 KB of RAM and turns `CSAVE` and `CLOAD`
+from the cassette to the folder.
+
+1. Choose **File ▸ Host Drive…** and a folder. The module takes the place of
+   the one in the slot, with a power cycle.
+2. Type a program in PRO mode, then `CSAVE "HELLO"`. The file `HELLO.BAS` appears
+   in the folder.
+3. Type `NEW`, then `CLOAD "HELLO"`. The program is back.
+
+| Command | Does |
+|---|---|
+| `CSAVE "NAME"` | Saves the BASIC program. A file of that name is replaced |
+| `CLOAD "NAME"` | Loads a BASIC program; typed only, not in a program |
+| `CSAVE M "NAME";start,end` | Saves memory; with `,entry` at the end `CLOAD M` starts the code there |
+| `CLOAD M "NAME"` | Loads it to the address it was saved from; with `;address` to that address, without starting it |
+| `HDIR` or `HDIR "SUB"` | Lists the folder or a subfolder, one entry at a time with its size, `/` for a folder. ↓ or ENTER shows the next, ↑ the one before; ENTER on the last, CL or BREAK ends |
+
+- **Names** can have up to 80 characters. `/` separates subfolders, which
+  must exist: `CSAVE "GAMES/TANK"`. Upper and lower case count as the same.
+- **Extensions:** a name without one gets `.BAS`, with `CSAVE M` and `CLOAD M`
+  `.BIN`; a name with a dot is used as typed. `CSAVE "HELLO"` and
+  `CSAVE "HELLO.BAS"` write the same file, and the program's name in it is
+  `HELLO`. `CLOAD "HELLO"` looks for `HELLO.BAS`, then for `HELLO`.
+- **Files** have the CE-158's header. **File ▸ Load Program…** and
+  [Sharp-Data-Exchange](https://github.com/tinue/Sharp-Data-Exchange) read them.
+- **Back to the cassette:** `OPN` gives `CSAVE` and `CLOAD` to the CE-150,
+  `OPN "HOST"` to the folder again, and `SETDEV CI,CO` to the CE-158's serial
+  port. A power cycle or a Reset chooses the folder.
+- **Other commands** such as `LPRINT` and `MERGE` still go to the CE-150.
+- **Not available:** a command without a name, `CLOAD?`, the second recorder
+  (`-1`), the forms `CSAVEa`, `CSAVEr`, `CLOADa` and `CLOADr`, and RESERVE mode.
+- **Another folder:** choose **Host Drive…** again; the computer goes on.
+  **File ▸ Unmount "<folder>"** takes the folder away and leaves the module
+  and what is in its RAM. The module picker takes the module out.
+- **In a preset:** `host-drive: { folder: <folder> }`, not together with
+  `slot-1:`.
+
+| Error | Meaning |
+|---|---|
+| 1 | The command is not written as above |
+| 22 | The program does not fit into the memory, or the end lies below the start |
+| 26 | RESERVE mode, or `CLOAD` of a BASIC program inside a program |
+| 61 | The file is of the other kind (BASIC or machine code), or not a saved file |
+| 152 | No such file or folder |
+| 157 | The name is not allowed, or leads out of the folder |
+| 160 | No folder is chosen |
+| 162 | The computer cannot read or write the file |
 
 ## On the SC61860 models
 

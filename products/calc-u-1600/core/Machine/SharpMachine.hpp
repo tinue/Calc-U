@@ -6,7 +6,9 @@
 #include <utility>
 #include <vector>
 
+#include "../Connector/DeviceCard.hpp"
 #include "../Connector/ExpansionCard.hpp"
+#include "../Connector/SystemBus.hpp"
 #include "../Debug/SharpDebugging.hpp"
 #include "Machine/PowerCycleSequence.hpp"
 #include "Machine/SharpMediaPlaces.hpp"
@@ -67,9 +69,10 @@ public:
 const std::vector<std::uint8_t>* romImageOf(const calcu::machine::PeripheralRequest&,
                                             const calcu::machine::PeripheralDescriptor&, std::size_t index);
 // The card of a module request: the one handed in (ModuleCard), or one
-// built from the descriptor's module definition; nullptr if neither.
+// built from the descriptor's module definition or its device; nullptr if
+// none. `clockHz`: what a device counts its time in.
 std::unique_ptr<ExpansionCard> moduleCardOf(const calcu::machine::PeripheralRequest&,
-                                            const calcu::machine::PeripheralDescriptor&);
+                                            const calcu::machine::PeripheralDescriptor&, std::uint32_t clockHz);
 
 class SharpMachine : public calcu::machine::Machine, private PowerCycleSequence::Actions {
 public:
@@ -101,6 +104,8 @@ public:
     // off point of a power cycle (an attach on a running machine) is
     // refused, since the change is not a part of the machine.
     std::vector<std::uint8_t> saveState() const;
+    // Why the state cannot be saved now (a device without one), or none.
+    std::optional<std::string> cannotSave() const;
     std::optional<std::string> restoreState(const std::vector<std::uint8_t>&);
 
 protected:
@@ -126,6 +131,9 @@ protected:
     virtual void coreColdBoot() = 0;   // the machine's own memory empty
     // The card in a module slot, or nullptr.
     virtual ExpansionCard* moduleIn(const calcu::machine::PlaceName&) = 0;
+    // The 60-pin connector, and the devices on every plug.
+    virtual SystemBus& coreSystemBus() = 0;
+    virtual DeviceSet& coreDevices() = 0;
     // The electrical change on the core.
     virtual void corePlug(const calcu::machine::PeripheralRequest&, const calcu::machine::PeripheralDescriptor&) = 0;
     virtual void coreUnplug(const calcu::machine::PlaceName&, const calcu::machine::PeripheralId&) = 0;
@@ -173,6 +181,13 @@ private:
     // off point and a power cycle follows.
     bool running() const;
     void makeWaitingChanges();
+    // A change reaches the core: a device on the 60-pin connector is plugged
+    // here, everything else by the model.
+    void plugNow(const calcu::machine::PeripheralRequest&, const calcu::machine::PeripheralDescriptor&);
+    void unplugNow(const calcu::machine::PlaceName&, const calcu::machine::PeripheralId&);
+    // The devices on the plugs now are the ones the core serves.
+    void findDevices();
+    std::uint32_t clockHz() const { return static_cast<std::uint32_t>(m_descriptor.tickRate); }
     void makeSwitches(const calcu::machine::PlaceName&, const std::vector<calcu::machine::SwitchPosition>&);
 
     // PowerCycleSequence::Actions
@@ -189,6 +204,7 @@ private:
     // The modules of the waiting changes, by slot (nullptr: one comes out).
     std::vector<std::pair<calcu::machine::PlaceName, ExpansionCard*>> m_waitingModules;
     std::vector<std::pair<calcu::machine::PlaceName, std::unique_ptr<calcu::peripherals::ControlTable>>> m_switches;
+    std::unique_ptr<BusDeviceCard> m_busDevice;   // at the place bus-device
     // A battery-backed module in slot 1 or 2 is a module medium.
     SlotModuleMedium m_slotMedia[2];
     // The capabilities every Sharp machine offers besides the model's: the
@@ -199,6 +215,7 @@ private:
     public:
         explicit StateKind(SharpMachine& m) : m_machine(m) {}
         std::vector<std::uint8_t> save() const override { return m_machine.saveState(); }
+        std::optional<std::string> cannotSave() const override { return m_machine.cannotSave(); }
         std::optional<std::string> restore(const std::vector<std::uint8_t>& b) override { return m_machine.restoreState(b); }
 
     private:

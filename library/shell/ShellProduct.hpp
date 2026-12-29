@@ -90,6 +90,9 @@ struct ShellProduct {
     // Model ID → why Copy Screen is disabled on it; a model not listed has it.
     std::map<std::string, std::string> noCopyScreen;
     bool pasteText = false;
+    // Model ID → the key of [folders] File ▸ Host Drive… starts in on it: models
+    // that cannot read each other's files have folders of their own.
+    std::map<std::string, std::string> hostDriveFolders;
     std::set<std::string> moduleSlotPinOuts;        // the pin-outs of module slots
     std::set<std::string> placesWithoutControl;     // "host-drive"
     // The pin-outs of the places whose control the paper panel shows, at the

@@ -104,6 +104,7 @@ SettingsFile SettingsFile::open(const ProductDecl& product, std::string path, bo
     f.doc_ = std::move(*parsed.doc);
     f.writable_ = true;
     f.migrateProgramFolders();
+    f.migrateSplitFolders();
     f.migrateModelGroups();
     return f;
 }
@@ -135,6 +136,26 @@ void SettingsFile::migrateProgramFolders() {
         pending_.push_back({kSection, key});
     }
     writePending();   // a file that cannot be written now is migrated again at the next start
+}
+
+// One key of [folders] became several (ProductDecl::splitFolders): each that
+// the file lacks takes its value, so every dialog starts where it did.
+void SettingsFile::migrateSplitFolders() {
+    constexpr const char* kSection = "folders";
+    bool found = false;
+    for (const auto& [old, now] : product_->splitFolders) {
+        const std::optional<std::string> v = doc_.get(kSection, old);
+        if (!v) continue;
+        found = true;
+        for (const std::string& key : now) {
+            if (doc_.get(kSection, key)) continue;
+            doc_.set(kSection, key, *v);
+            pending_.push_back({kSection, key});
+        }
+        doc_.remove(kSection, old);
+        pending_.push_back({kSection, old});
+    }
+    if (found) writePending();   // a file that cannot be written now is migrated again at the next start
 }
 
 // A file from before the groups has one [preset] key per model and no

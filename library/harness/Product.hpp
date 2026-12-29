@@ -38,6 +38,8 @@ public:
         machine::ModelId startModel;
     };
     virtual std::vector<Alias> aliases() const { return {}; }
+    // Whether it has compiled devices (--devices).
+    virtual bool takesDevices() const { return false; }
     virtual std::string_view version() const = 0;       // in the header of a state file
     // The product's settings declaration, for --settings.
     virtual const settings::ProductDecl& settingsDecl() const = 0;

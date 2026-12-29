@@ -133,7 +133,7 @@ ExpansionCard* PC1500Machine::moduleIn(const PlaceName& p) {
 void PC1500Machine::corePlug(const PeripheralRequest& req, const PeripheralDescriptor& d) {
     const std::string& place = req.place.steps.at(0).value;
     if (place == sharp::kSlot1) {
-        if (auto card = sharp::moduleCardOf(req, d)) attachExpansionCard(std::move(card));
+        if (auto card = sharp::moduleCardOf(req, d, kPC1500CpuHz)) attachExpansionCard(std::move(card));
         return;
     }
     if (const auto* b = dynamic_cast<const sharp::BusRomRequest*>(req.content.get())) {
@@ -147,7 +147,7 @@ void PC1500Machine::corePlug(const PeripheralRequest& req, const PeripheralDescr
 }
 
 void PC1500Machine::coreUnplug(const PlaceName& p, const PeripheralId& id) {
-    if (p.value == sharp::kSlot1) m_memory.expansionConnector().detach();
+    if (p.value == sharp::kSlot1) detachExpansionCard();
     else if (id.value == sharp::kCE150) { tapeEject(); detachCE150(); }   // the cassette goes with it
     else if (id.value == sharp::kCE158) detachCE158();
     else if (id.value == sharp::kBusRom) detachBusRoms();
@@ -195,6 +195,7 @@ void PC1500Machine::coreReset() {
     // likewise left attached across PC1600Machine::reset().
     if (m_ce150Card) m_ce150Card->reset();
     m_ce158.reset();
+    m_memory.devices().power(true);   // a reset ends the power-off
 }
 
 void PC1500Machine::coreColdBoot() {
@@ -335,6 +336,7 @@ void PC1500Machine::advancePeripherals(uint32_t cycles) {
     if (m_ce150Card) m_ce150Card->tick(cycles);
     m_memory.advanceSerial(cycles); // SDO -> CMTOUT, the buzzer, and the cassette recorder's time
     m_ce158.tick(cycles); // the UART's own clock keeps running
+    if (m_memory.devices().any()) m_memory.devices().elapsed(cycles, !m_cpu.poweredOff());
 }
 
 uint64_t PC1500Machine::runCycles(uint64_t maxCycles) {
@@ -442,8 +444,12 @@ void PC1500Machine::setOnKeyPressed(bool pressed) {
     // own to distinguish). Rising edge only, matching the latch and a
     // real PB7 edge.
     if (risingEdge) {
-        if (m_cpu.poweredOff()) m_cpu.powerOn();
-        else m_cpu.wakeFromHalt();
+        if (m_cpu.poweredOff()) {
+            m_cpu.powerOn();
+            m_memory.devices().power(true);
+        } else {
+            m_cpu.wakeFromHalt();
+        }
     }
 }
 

@@ -79,6 +79,10 @@ struct PlaceResolution {
 using PlaceResolver =
     std::function<PlaceResolution(const machine::PlaceName&, const formats::YamlNode& reference, int line, ReadContext&)>;
 
+// A peripheral in a file of its own (startup/ProductMachines), or none with
+// the reason as a sentence.
+using PeripheralFile = std::function<std::optional<machine::PeripheralId>(const std::string& path, std::string* problem)>;
+
 class Vocabulary {
 public:
     // A name twice is a programming error: the second is not taken, and
@@ -98,6 +102,13 @@ public:
     // none.
     void setPlaceResolver(PlaceResolver r) { placeResolver_ = std::move(r); }
     const PlaceResolver& placeResolver() const { return placeResolver_; }
+    // `isFile` says by the name whether `load` is asked.
+    void setPeripheralFile(std::function<bool(const std::string& path)> isFile, PeripheralFile load) {
+        isPeripheralFile_ = std::move(isFile);
+        peripheralFile_ = std::move(load);
+    }
+    bool isPeripheralFile(const std::string& path) const { return isPeripheralFile_ && isPeripheralFile_(path); }
+    const PeripheralFile& peripheralFile() const { return peripheralFile_; }
     void setBundledMedium(std::function<bool(std::string_view named)> f) { bundledMedium_ = std::move(f); }
     bool isBundledMedium(std::string_view named) const { return bundledMedium_ && bundledMedium_(named); }
 
@@ -108,6 +119,8 @@ private:
     std::vector<StepDef> steps_;
     std::vector<std::string> duplicates_;
     PlaceResolver placeResolver_;
+    std::function<bool(const std::string&)> isPeripheralFile_;
+    PeripheralFile peripheralFile_;
     std::function<bool(std::string_view)> bundledMedium_;
 };
 

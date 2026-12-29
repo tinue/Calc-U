@@ -650,17 +650,20 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     CHECK(has(r.line("list-basic"), "\n2000 PRINT \"LINE 200 "));
 }
 
-TEST(refused_on_pc1500_and_for_no_folder) {
+TEST(host_drive_by_model_and_for_no_folder) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder one("c1600-5-ec5");
     writeFile(one.path() / "file", "x");
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
-    for (const char* model : {"PC-1500", "PC-1500A"}) {
+    for (const char* model : {"PC-1500", "PC-1500A"}) {   // a module in the slot
         CHECK_EQ(r.line(std::string("model ") + model), std::string("done\n"));
-        CHECK_EQ(r.line("host-drive " + one.str()), "refused: The " + std::string(model) + " has no host drive.\n");
+        CHECK_EQ(r.line("host-drive " + one.str()), std::string("done\n"));
+        CHECK(has(r.line("capabilities"), "place slot-1 Host drive\n"));
     }
+    CHECK_EQ(r.line("model PC-1401"), std::string("done\n"));   // no disk drive port
+    CHECK_EQ(r.line("host-drive " + one.str()), std::string("refused: The PC-1401 has no host drive.\n"));
     CHECK_EQ(r.line("model PC-1600"), std::string("done\n"));
     const std::string notFolder = (one.path() / "file").string();
     CHECK_EQ(r.line("host-drive " + notFolder), "refused: The path " + notFolder + " is no folder.\n");

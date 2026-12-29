@@ -6,6 +6,7 @@
 #include "../Audio/BuzzerTransducers.hpp"
 #include "../CPU/LH5801/LH5801.hpp"
 #include "../CPU/LH5811Serial.hpp"
+#include "../Connector/DeviceCard.hpp"
 #include "../Connector/ExpansionConnector.hpp"
 #include "../Connector/SystemBus.hpp"
 #include "PC1500Keyboard.hpp"
@@ -202,6 +203,9 @@ public:
     const ExpansionConnector& expansionConnector() const { return m_expansionConnector; }
     SystemBus&          systemBus() { return m_systemBus; }
     const SystemBus&    systemBus() const { return m_systemBus; }
+    /// The devices among the cards on both plugs (Connector/DeviceCard.hpp).
+    sharp::DeviceSet&       devices() { return m_devices; }
+    const sharp::DeviceSet& devices() const { return m_devices; }
 
     /// Live LH5801 PU/PV flip-flop state, pushed once per instruction by
     /// PC1500Machine::step()/runCycles() -- PC1500Memory has no CPU
@@ -324,21 +328,28 @@ private:
     // Expansion connectors -- see expansionConnector()/systemBus() above.
     ExpansionConnector m_expansionConnector;
     SystemBus          m_systemBus;
+    sharp::DeviceSet   m_devices;
     bool m_pu{false};
     bool m_pv{false};
     /// The 60-pin contacts of an LH5801 cycle (PC1500SignalDecode::systemBusPins).
-    SystemBusPins busPins(uint16_t addr, bool forWrite, bool me1) const {
-        return PC1500SignalDecode::systemBusPins(addr, forWrite, me1, m_pu, m_pv);
+    SystemBusPins busPins(uint16_t addr, bool forWrite, bool me1, bool direct = false) const {
+        SystemBusPins pins = PC1500SignalDecode::systemBusPins(addr, forWrite, me1, m_pu, m_pv);
+        pins.direct = direct;
+        return pins;
     }
     /// Offers a cycle to the 60-pin cards; the contacts are built only when
     /// a card is plugged in (every ME1 access comes through here).
-    bool busRead(uint16_t addr, bool me1, uint8_t& value) const {
-        return !m_systemBus.empty() && m_systemBus.read(busPins(addr, /*forWrite=*/false, me1), value);
+    bool busRead(uint16_t addr, bool me1, uint8_t& value, bool direct = false) const {
+        return !m_systemBus.empty() && m_systemBus.read(busPins(addr, /*forWrite=*/false, me1, direct), value);
     }
-    WriteResult busWrite(uint16_t addr, bool me1, uint8_t value) {
+    WriteResult busWrite(uint16_t addr, bool me1, uint8_t value, bool direct = false) {
         if (m_systemBus.empty()) return WriteResult::ignored();
-        return m_systemBus.write(busPins(addr, /*forWrite=*/true, me1), value);
+        return m_systemBus.write(busPins(addr, /*forWrite=*/true, me1, direct), value);
     }
+    /// Shows a finished CPU cycle to the devices that watch the bus. ME1
+    /// cycles reach the 60-pin plug only.
+    void snoop(uint16_t addr, bool forWrite, bool me1, uint8_t value);
+    uint8_t readME1Driven(uint16_t addr);
 
     static bool isIoChipAddress(uint16_t addr) { return (addr & 0xF000) == 0xF000; }
     /// Register slots 0-3 of the LH5811: no register there.
@@ -346,7 +357,8 @@ private:
 
     // Single source of truth for the address decode, shared by
     // readME0/writeME0/peek/poke. Returns nullptr for an open-bus address,
-    // or for a ROM address when `forWrite` (ROM ignores writes). Checked
+    // or for a ROM address when `forWrite` (ROM ignores writes) or while a
+    // device drives INHIBIT. Checked
     // ROM-first: instruction fetches (the hottest access this core makes)
     // are overwhelmingly from ROM.
     uint8_t*       resolve(uint16_t addr, bool forWrite);
@@ -355,5 +367,5 @@ private:
     // Shared open-bus fallback for readME0/peek once resolve() has already
     // returned nullptr: give the expansion connector, then the system bus,
     // first refusal before defaulting to 0xFF.
-    uint8_t readOpenBus(uint16_t addr) const;
+    uint8_t readOpenBus(uint16_t addr, bool direct) const;
 };

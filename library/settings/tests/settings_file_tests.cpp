@@ -454,3 +454,23 @@ TEST(settings_program_folders_kept_when_programs_is_there) {
     CHECK_EQ(file, kVersioned + "[folders]\npresets = /p\nprograms = /new\nbasic-programs = fixed:/basic\n[test]\nname = n\n");
     CHECK_EQ(programs, std::string("/new"));
 }
+
+// One key of [folders] that became several (ProductDecl::splitFolders): the
+// new keys the file lacks take its value, a key it has stays, the old line goes.
+TEST(settings_split_folder_migrates) {
+    static const ProductDecl decl = [] {
+        ProductDecl d = testProduct();
+        for (const char* k : {"disks-a", "disks-b"}) d.keys.push_back(family::openFolder(k));
+        d.splitFolders = {{"disks", {"disks-a", "disks-b"}}};
+        return d;
+    }();
+    auto opened = [](const std::string& lines) {
+        TempDir dir;
+        writeText(iniPath(dir), kVersioned + "[folders]\n" + lines);
+        SettingsFile::open(decl, iniPath(dir));
+        return readText(iniPath(dir));
+    };
+    CHECK_EQ(opened("disks = fixed:/d\n"), kVersioned + "[folders]\ndisks-a = fixed:/d\ndisks-b = fixed:/d\n");
+    CHECK_EQ(opened("disks = /d\ndisks-a = /own\n"), kVersioned + "[folders]\ndisks-a = /own\ndisks-b = /d\n");
+    CHECK_EQ(opened("presets = /p\n"), kVersioned + "[folders]\npresets = /p\n");
+}

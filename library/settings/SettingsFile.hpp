@@ -91,6 +91,7 @@ private:
     WriteResult writePending();
     WriteResult mergeAndWrite();
     void migrateProgramFolders();
+    void migrateSplitFolders();
     void migrateModelGroups();
 };
 

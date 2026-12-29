@@ -659,7 +659,7 @@ QWidget* ShellSettingsWindow::rowWidget(const shell::ShownRow& r, QWidget* paren
     const bool startFolder = row.widget == Widget::StartFolder;
     const bool saveFolder = row.widget == Widget::SaveFolder;   // alone in its box, which has its name
     const int height = startFolder ? 40 : kRowHeight;
-    if (startFolder) {   // the menu entry below the name
+    if (startFolder) {   // what opens there below the name
         auto* names = new QVBoxLayout;
         names->setSpacing(1);
         names->addStretch(1);

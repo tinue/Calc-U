@@ -15,7 +15,7 @@ namespace calcu::harness {
 
 namespace {
 
-const char* const kNotHere[] = {"--product", "--settings", "--save-folder", "--output-folder", "--rom-folder", "--roms",
+const char* const kNotHere[] = {"--product", "--settings", "--save-folder", "--devices", "--output-folder", "--rom-folder", "--roms",
                                 "--clock"};
 
 #ifdef CALCU_ATTACH_CLIENT

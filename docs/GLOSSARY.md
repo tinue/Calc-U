@@ -113,7 +113,12 @@ the TMC0541 (Master Library ROM) or the LH5801.
 Emulated hardware outside the machine's main unit that plugs into one of
 its connectors: a printer, the CE-158 with its serial port, a floppy
 drive, a cassette recorder, a module.
-_Avoid_: device, card, periphery
+_Avoid_: card, periphery; device (a peripheral of a kind of its own)
+
+**Device**:
+A peripheral of Calc-U-1600 written in C++ and compiled to a shared
+library, which Calc-U loads while it runs (`docs/formats/device.md`).
+_Avoid_: plug-in, extension
 
 **Control**:
 A switch or key that is not a key of the machine: a peripheral's, such
@@ -212,7 +217,8 @@ kind (`cassette`, `floppy`), else the place's ID (`card-reader`,
 **Host drive**:
 A drive that the emulator backs with a folder on the computer, chosen
 with File ▸ Host Drive… (the PC-1600's S3:; the PC-1403's X:, or its Y:
-beside a CE-140F). It has no
+beside a CE-140F; on the PC-1500 the files of `CSAVE` and `CLOAD`, by a
+bundled device, the **host drive module**). It has no
 real counterpart (the PC-1403 sees a CE-140F).
 _Avoid_: mounted directory, virtual drive
 

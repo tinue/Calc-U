@@ -53,6 +53,9 @@ struct RunOptions {
     // folders the product's build names (`calcu`); else an app's data
     // folder, laid out as the app carries them (an app's `--serve`).
     std::string appData;
+    // --devices: a folder of compiled devices for this run (a product that
+    // has them: HarnessProduct::takesDevices).
+    std::string devices;
 };
 
 // The run folder, the settings and the clock.

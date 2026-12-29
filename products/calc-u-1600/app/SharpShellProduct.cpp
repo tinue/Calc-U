@@ -75,6 +75,7 @@ shell::ShellProduct shellProduct(std::string version, std::string build, bool wi
     for (const std::string& m : settingsDecl().models)
         if (!screenSize(calcu::machine::ModelId{m})) p.noCopyScreen[m] = kNoScreenSize;
     p.pasteText = true;
+    for (const calcu::machine::ModelId& m : sharpModels()) p.hostDriveFolders[m.value] = openFolderKind(hostDriveFolder(m));
     p.moduleSlotPinOuts = moduleSlotPinOuts();
     // A bus ROM is plugged in by a preset only.
     p.placesWithoutControl = {sharp::kBusRomPlace};
@@ -172,9 +173,13 @@ shell::DialogSpec settingsSpec(bool qt6, bool serialPorts) {
                           {shell::saveFolderBox(decl, "Calc-U folder"),
                            {"Where file dialogs start",
                             {starts(openFolderKind(OpenFolder::Samples), "Presets", "File ▸ Load Preset…"),
-                             starts(calcu::settings::family::kProgramsFolder, "Programs", "File ▸ Load Program…"),
-                             starts(openFolderKind(OpenFolder::HostDrive), "Host drive", "File ▸ Host Drive…")},
-                            "file-dialogs"}}});
+                             starts(calcu::settings::family::kProgramsFolder, "Programs", "File ▸ Load Program…")},
+                            "file-dialogs"},
+                           {"Host drive",
+                            {starts(openFolderKind(OpenFolder::HostDrive1600), "PC-1600", "Drive S3:"),
+                             starts(openFolderKind(OpenFolder::HostDrive1500), "PC-1500", "And 1500A, 1500D, 1501"),
+                             starts(openFolderKind(OpenFolder::HostDrive1403), "PC-1403", "And all models with X:")},
+                            "host-drive"}}});
 
     shell::DialogPage developer{"developer", "Developer", serialPorts ? "Serial, VS Code, logs" : "VS Code, logs",
                                 "Connections and logs", {}};

@@ -48,7 +48,7 @@ struct KeyDecl {
 };
 
 // The places a product writes to (Paths).
-enum class Folder { Save, Modules, RamCards, Floppies, Cassettes, Traces, Screenshots, SerialLinks };
+enum class Folder { Save, Modules, RamCards, Floppies, Cassettes, Traces, Screenshots, SerialLinks, Devices };
 
 struct ProductDecl {
     std::string productName;           // as written: "Calc-U-59", "Calc-U-1600"
@@ -63,6 +63,9 @@ struct ProductDecl {
     // Bundled presets under a name an older settings file has, and the
     // present one.
     std::vector<std::pair<std::string, std::string>> renamedPresets = {};
+    // A key of [folders] in an older settings file, and the present ones that
+    // take its value.
+    std::vector<std::pair<std::string, std::vector<std::string>>> splitFolders = {};
     // The folders in the save folder, one for a kind of file each; a kind
     // without one goes into the save folder itself.
     struct FolderDecl {
@@ -123,8 +126,6 @@ KeyDecl dapPort(int defaultPort);                    // [debug] dap-port (1024-6
 KeyDecl openFolder(const std::string& kind, std::string label = {});
 // The folder of a product with a program loader: Load Program… starts in it.
 inline constexpr const char* kProgramsFolder = "programs";
-// [folders] host-drive: where File ▸ Host Drive… starts (media/HostDrive).
-inline constexpr const char* kHostDriveFolder = "host-drive";
 std::vector<KeyDecl> programFolders();               // [folders] programs (app)
 } // namespace family
 

@@ -10,7 +10,8 @@ into a module slot. Its two kinds have a format each:
 
 A preset puts a module into a slot with `slot-1:` / `slot-2:`, by
 `name:`, a memory module also by `file:`; the name is the file's
-`module-name` in both formats ([preset.md §3](preset.md#3-header-keys)). Common rules:
+`module-name` in both formats ([preset.md §3](preset.md#3-header-keys)).
+Hardware with logic of its own is a [device](device.md). Common rules:
 [README.md](README.md).
 
 ---

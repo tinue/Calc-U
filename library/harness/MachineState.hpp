@@ -21,6 +21,9 @@ public:
     machine::KindId kind() const override { return kKind; }
 
     virtual std::vector<std::uint8_t> save() const = 0;
+    // Why save() cannot be asked now (a plugged device that has no state of
+    // its own to give), or none.
+    virtual std::optional<std::string> cannotSave() const { return std::nullopt; }
     // The reason of a refusal, or none; a refused restore changes nothing.
     virtual std::optional<std::string> restore(const std::vector<std::uint8_t>&) = 0;
 };

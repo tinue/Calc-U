@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "../Connector/DeviceCard.hpp"
 #include "../Connector/MemoryCardDefinition.hpp"
 #include "machine/Catalogue.hpp"
 #include "machine/ProductData.hpp"
@@ -41,6 +42,7 @@ inline constexpr const char* kPrinter = "printer";
 inline constexpr const char* kInterface = "interface";
 inline constexpr const char* kHostDrivePlace = calcu::media::kHostDrivePlace;
 inline constexpr const char* kBusRomPlace = "bus-rom";   // any number, in plug order
+inline constexpr const char* kBusDevicePlace = "bus-device";   // a device on the 60-pin bus
 
 // Pin-outs. Both PC-1500 models share one memory slot pin-out; the module definition's own host list is checked at the attach
 // as well (SharpPlaces).
@@ -59,6 +61,8 @@ inline constexpr const char* kPC1500InterfacePinOut = "pc1500-60-pin-interface";
 inline constexpr const char* kPC1600PrinterPinOut = "pc1600-60-pin-printer";
 inline constexpr const char* kPC1600InterfacePinOut = "pc1600-60-pin-interface";
 inline constexpr const char* kPC1600HostDrivePinOut = "pc1600-60-pin-host-drive";
+inline constexpr const char* kPC1500DevicePinOut = "pc1500-60-pin-device";
+inline constexpr const char* kPC1600DevicePinOut = "pc1600-60-pin-device";
 
 // Component IDs.
 inline constexpr const char* kRtcComponent = "rtc";
@@ -77,6 +81,10 @@ const calcu::machine::Catalogue& sharpCatalogue();
 // `compatible-hosts` give, the write-protect switch as a control, the
 // definition as ProductData.
 calcu::machine::PeripheralDescriptor moduleDescriptor(const MemoryCardDefinition&);
+
+// The peripheral descriptor of a device: the pin-outs its Info names, the
+// device as ProductData.
+calcu::machine::PeripheralDescriptor deviceDescriptor(std::shared_ptr<const DeviceData>);
 
 // Adds every module definition (`*.module.yaml`) of `dir` that is not in the
 // catalogue yet; returns how many it added. A file that does not parse is

@@ -29,7 +29,11 @@ Each `mac-aarch64` job builds the `.app`, then:
 2. Runs the repository's action
    [`.github/actions/mac-sign-dmg`](../.github/actions/mac-sign-dmg/action.yml),
    which does the rest. It signs the `.app` with the Developer ID
-   Application certificate and the hardened runtime.
+   Application certificate and the hardened runtime. Calc-U-1600's bundle
+   (not the libraries in it) gets the entitlement
+   `com.apple.security.cs.disable-library-validation`
+   (`frontends/qt6/resources/macos/Calc-U-1600.entitlements`): without it
+   macOS refuses to load the users' own [devices](formats/device.md).
 3. Notarizes and staples the `.app`.
 4. Packages it into a `.dmg` (with an `/Applications` symlink for
    drag-install), then signs, notarizes and staples the `.dmg` too.
