@@ -289,7 +289,7 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(cold.waitForExistence(timeout: 3), "more-item-cold-boot not found")
         cold.tap()
         // iOS 27 nests the dialog's button in a system button with the same
-        // identifier: one button on screen, two matches (FamilyStructureTests' Cold boot test too).
+        // identifier: one button on screen, two matches.
         let confirm = app.buttons["confirm-cold-boot"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "Cold boot did not ask")
         confirm.tap()
