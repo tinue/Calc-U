@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "files/Files.hpp"
 #include "media/HostDrive.hpp"
 #include "HarnessRun.hpp"
 #include "TempFolder.hpp"
@@ -245,7 +246,7 @@ TEST(idle_pc1500_hooked_key_wait) {
     CHECK(has(s.line("history LH5801 200"), "\n0x42"));
     expectRow(s.idle(), true, true, true);
     expectSettles(s);
-    const std::string state = (s.folder() / "hooked.state").string();
+    const std::string state = calcu::files::fromPath(s.folder() / "hooked.state");
     CHECK(starts(s.line("state-save " + state), "done"));
     s.runProgram();
     expectBusy(s);
