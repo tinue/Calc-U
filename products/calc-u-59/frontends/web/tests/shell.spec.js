@@ -302,7 +302,7 @@ test('loading and the notice dialog', async ({ page }) => {
 });
 
 // Help and About.
-test('help and about in the help menu and not in the settings', async ({ page }) => {
+test('help and about in the help menu and not in the settings', { tag: '@subpath' }, async ({ page }) => {
   await page.addInitScript(() => {
     window.__opened = [];
     window.open = (url) => { window.__opened.push(url); return null; };
@@ -393,7 +393,7 @@ test('file menu has import and saved media', async ({ page }) => {
 // same panel, the debugger taking the room; closing it puts the paper back,
 // and the setting and the place reach the settings file through
 // remember-window. Qt6's twin: paper_own_window_debugger_takes_the_room.
-test('the paper in its own window and back', async ({ page }) => {
+test('the paper in its own window and back', { tag: '@subpath' }, async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('app/');
   await expect(page.locator('.calcu-key')).toHaveCount(45, { timeout: 15000 });

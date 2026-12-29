@@ -87,7 +87,7 @@ at the repository root).
 
 ```sh
 frontends/web/build.sh        # emcmake build of the calcu1600_web target, then dist/
-frontends/web/run-tests.sh    # Playwright on ports 8160 and 8161: root, sub-path, offline (Chromium, WebKit), prerender
+frontends/web/run-tests.sh    # Playwright on ports 8160 and 8161: root, sub-path (@subpath), offline (Chromium, WebKit), prerender
 ```
 
 `build.sh` needs `emcmake` (the emsdk release the workflows pin, as for the

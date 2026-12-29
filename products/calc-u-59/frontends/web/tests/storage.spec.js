@@ -43,7 +43,7 @@ const storedFiles = (page) => page.evaluate((store) => new Promise((resolve) => 
   open.onerror = () => resolve({});
 }), STORE);
 
-test('settings survive a page load, in Calc-U-59.ini', async ({ page }) => {
+test('settings survive a page load, in Calc-U-59.ini', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   await setStartupModel(page, 'TI-58');
   await expect.poll(async () => (await storedFiles(page))[INI] || '', { timeout: 5000 }).toContain('model = TI-58');
@@ -166,7 +166,7 @@ test('cards in the persistent save folder', async ({ page }) => {
 });
 
 // A card written by a program, the page loaded again: the card dialog lists it.
-test('cards survive a page load', async ({ page }) => {
+test('cards survive a page load', { tag: '@subpath' }, async ({ page }) => {
   await gotoReady(page);
   const presetChooser = page.waitForEvent('filechooser');
   await el(page, 'menu-file').click();

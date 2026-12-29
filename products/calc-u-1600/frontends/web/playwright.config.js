@@ -1,8 +1,8 @@
 const { defineConfig, devices } = require('@playwright/test');
 const { webTests } = require('../../../../library/web/tools/playwright-config.js');
 
-// The play tests run at the server root and under the sub-path
-// (docs/developer/Web-Client.md).
+// The tests run at the server root, the play tests tagged @subpath also
+// under the sub-path (docs/developer/Web-Client.md).
 module.exports = defineConfig(webTests(devices, {
   projects: [
     { name: 'root', testMatch: /play|prerender|rom-missing|session|typing|sc61860(?!-shell)/, engine: 'chromium', at: 'root' },

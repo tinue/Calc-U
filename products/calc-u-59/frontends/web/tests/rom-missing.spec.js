@@ -26,7 +26,7 @@ test('bad_rom_file_shows_the_text_and_no_calculator', async ({ page }) => {
   await expect(page.locator('.calcu-key')).toHaveCount(0);
 });
 
-test('missing_rom_file_shows_the_text_and_no_calculator', async ({ page }) => {
+test('missing_rom_file_shows_the_text_and_no_calculator', { tag: '@subpath' }, async ({ page }) => {
   await page.route('**/files.json', async (route) => {
     const response = await route.fetch();
     const files = await response.json();

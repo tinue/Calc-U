@@ -35,7 +35,7 @@ function setHidden(page, hidden) {
   }, hidden);
 }
 
-test('the session runs in a worker and the page gets only session-protocol messages', async ({ page }) => {
+test('the session runs in a worker and the page gets only session-protocol messages', { tag: '@subpath' }, async ({ page }) => {
   await page.addInitScript(recordMessages);
   await open(page);
   expect(page.workers().length).toBeGreaterThanOrEqual(1);
@@ -72,7 +72,7 @@ test('hidden stops the calls, shown continues them', async ({ page }) => {
   expect(await callsNow(page)).toBeGreaterThan(c0 + 10);
 });
 
-test('a missing bundled file', async ({ page, context }) => {
+test('a missing bundled file', { tag: '@subpath' }, async ({ page, context }) => {
   await context.route('**/bundle/demo.txt', (route) => route.fulfill({ status: 404, body: '' }));
   await open(page, 'Test-A', '', 'failed');
   const alert = page.locator('.calcu-test-failed');
@@ -81,14 +81,14 @@ test('a missing bundled file', async ({ page, context }) => {
   await expect(page.locator('.calcu-test-status')).toHaveCount(0);
 });
 
-test('a broken wasm', async ({ page, context }) => {
+test('a broken wasm', { tag: '@subpath' }, async ({ page, context }) => {
   await context.route('**/wasm/calcutest-core.wasm',
     (route) => route.fulfill({ status: 200, contentType: 'application/wasm', body: 'not a wasm module' }));
   await open(page, 'Test-A', '', 'failed');
   await expect(page.locator('.calcu-test-failed')).toContainText('calcutest-core.wasm did not start');
 });
 
-test('a worker script error', async ({ page }) => {
+test('a worker script error', { tag: '@subpath' }, async ({ page }) => {
   await open(page, 'Test-A', 'worker=tests/broken-worker.js', 'failed');
   await expect(page.locator('.calcu-test-failed')).toContainText('Test-A could not start');
   await expect(page.locator('.calcu-test-status')).toHaveCount(0);
@@ -102,7 +102,7 @@ test('states its services and no folder picker', async ({ page }) => {
   expect(reply.value.services).not.toContain('folder-picker');
 });
 
-test('a handed file is a download', async ({ page }) => {
+test('a handed file is a download', { tag: '@subpath' }, async ({ page }) => {
   await open(page);
   const [download] = await Promise.all([
     page.waitForEvent('download'),

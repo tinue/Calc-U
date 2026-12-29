@@ -1,8 +1,8 @@
 const { defineConfig, devices } = require('@playwright/test');
 const { webTests } = require('../tools/playwright-config.js');
 
-// Against build/web/library/web/test-dist/: every page test at the root and
-// under the sub-path in Chromium, and at the root also in WebKit. The
+// Against build/web/library/web/test-dist/: every page test at the root in
+// Chromium and WebKit, those tagged @subpath also under the sub-path. The
 // offline tests bring their own server, in both engines.
 const PAGES = /(hosting|storage|embed)\.spec\.js/;
 const downloads = { acceptDownloads: true };

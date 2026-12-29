@@ -191,7 +191,7 @@ if(CALCU_TESTS)
 
   # Longer: what a big change reaches (tools/test change).
   # Against frontends/web/dist/ (frontends/web/build.sh first).
-  calcu_add_test(CalcU59WebPlaywright longer COMMAND frontends/web/run-tests.sh)
+  calcu_add_test(CalcU59WebPlaywright longer COMMAND frontends/web/run-tests.sh PROPERTIES PROCESSORS 6)
   calcu_test_locks(CalcU59WebPlaywright calcu59-web)   # its ports
   # The runner's Longer TESTs (TEST_IN(longer, …)): each example through
   # the harness entry against its recorded reference run; a difference is a

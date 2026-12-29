@@ -54,6 +54,7 @@ REACH = [
     (r"products/calc-u-1600/(core|app|sc61860|examples|tests/references)/",
      r"CalcU1600CoreTests\.longer|CalcU1600SessionTests\.longer|CalcU1600WasmSmoke"),
     (r"products/calc-u-1600/(core|app|sc61860|frontends/web)/", "CalcU1600WebPlaywright"),
+    (r"products/calc-u-1600/sc61860/", r"CalcU1600Sc61860Tests\.longer"),
     (r"products/calc-u-1600/(app|sc61860/app|frontends/qt6)/", "CalcU1600QtTests"),
     (r"(library/roms/|products/[^/]+/roms/|products/[^/]+/app/.*Roms)", "RomMissingBuild"),
     (r"vendor/sharpdx/", r"CalcU1600CoreTests\.longer|CalcU1600WasmSmoke|CalcU1600WebPlaywright"),
