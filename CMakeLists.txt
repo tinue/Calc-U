@@ -75,6 +75,8 @@ endif()
 # against it, and are left out (with a note) when it is not there.
 set(CALCU_SDK_DIR "${CMAKE_SOURCE_DIR}/../Calc-U-SDK" CACHE PATH "The Calc-U-SDK checkout the SDK tests run against")
 get_filename_component(CALCU_SDK_DIR "${CALCU_SDK_DIR}" ABSOLUTE)
+set(CALCU_CATALOG_BROWSER_DIR "${CMAKE_SOURCE_DIR}/../Vintage-Catalog-Browser" CACHE PATH "The Vintage Catalog Browser checkout whose checker reads the program catalogs")
+get_filename_component(CALCU_CATALOG_BROWSER_DIR "${CALCU_CATALOG_BROWSER_DIR}" ABSOLUTE)
 
 option(CALCU_TESTS_DEBUG "Build the cores and the test programs at -O0 in Debug, for stepping through" OFF)
 
@@ -182,6 +184,22 @@ function(calcu_add_help_tests prefix product)
     calcu_add_test(${prefix}HelpCheck frequent COMMAND ${help} check ${product} --quiet-warnings)
     calcu_add_test(${prefix}HelpBuild frequent
                    COMMAND ${help} build ${product} --quiet-warnings --out ${CMAKE_CURRENT_BINARY_DIR}/help)
+  endif()
+endfunction()
+
+# calcu_add_catalog_check(<prefix> <catalog> [<folder>…]): <prefix>Catalog,
+# Frequent: tools/check_catalog.cmake over the program catalog, with the
+# folders of examples left out on purpose. Registered when the catalog, the
+# Vintage Catalog Browser's checkout (its checker) and uv are there.
+function(calcu_add_catalog_check prefix catalog)
+  file(GLOB found CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${catalog})
+  set(checker ${CALCU_CATALOG_BROWSER_DIR}/docs/program-catalog/check_catalog.py)
+  find_program(CALCU_UV uv)
+  if(found AND EXISTS ${checker} AND CALCU_UV)
+    string(REPLACE ";" "\\;" folders "${ARGN}")
+    calcu_add_test(${prefix}Catalog frequent
+                   COMMAND ${CMAKE_COMMAND} -DUV=${CALCU_UV} -DCHECKER=${checker} -DCATALOG=${found} "-DLEFT_OUT=${folders}"
+                           -P ${CMAKE_SOURCE_DIR}/tools/check_catalog.cmake)
   endif()
 endfunction()
 

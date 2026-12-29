@@ -30,7 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TREE = ROOT / "build/tests"
 FAILED = TREE / "Testing/Temporary/LastTestsFailed.log"
-SDK = ROOT.parent / "Calc-U-SDK"
+SIBLINGS = [ROOT.parent / "Calc-U-SDK", ROOT.parent / "Vintage-Catalog-Browser"]   # read by tests
 JOBS = max(2, (os.cpu_count() or 4) * 3 // 4)   # the rest is for whoever works on the machine
 MERGE_WARN_S = 45
 OPTIONS = {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "CALCU_ASSERTS": "ON", "CALCU_TESTS_LONGER": "ON",
@@ -86,7 +86,7 @@ def fingerprint(cwd):
 
 
 def state():
-    parts = [fingerprint(ROOT)] + ([fingerprint(SDK)] if (SDK / ".git").exists() else [])
+    parts = [fingerprint(ROOT)] + [fingerprint(d) if (d / ".git").exists() else "-" for d in SIBLINGS]
     return hashlib.sha256(" ".join(parts).encode()).hexdigest()
 
 
