@@ -185,18 +185,25 @@ The bundled device `Host drive` (`hostdrive-1500`) is a module for the
 At each reset the module chooses its own table for the `F0xx` tokens
 (`OPN_TBL`, 79D1H), as `OPN "HOST"` does.
 
-A saved file is the CE-158's: a header of 27 bytes, then the bytes as they
-are in memory. Words have the high byte first.
+Its files are those of the Pocket Pi 1500 (`SDSAVE`, `SDLOAD`), so that both
+can work in one folder. Words have the high byte first.
 
-| Offset | Bytes | Contents |
-|---|---|---|
-| 0 | 1 | `01` |
-| 1 | 1 | `40` program, `42` machine code |
-| 2 | 3 | `COM` |
-| 5 | 16 | The program's name: the name as typed, without its folders and without the `.BAS` or `.BIN` of its kind; cut off or filled with `00` |
-| 21 | 2 | Address of the first byte |
-| 23 | 2 | Length − 1 |
-| 25 | 2 | Entry address, `FFFF` for none |
+| File | Contents |
+|---|---|
+| Program | The BASIC lines as they are in memory, then `FF` |
+| Machine code | Load address (2 bytes), start address (2 bytes, `0000` for none), then the bytes |
+
+Neither has a mark or a name. `CLOAD` takes only a file that is a program from
+end to end: at least one line, each with its number (above 0 and rising), its
+length and `0D` as its last byte, then `FF` as the file's last byte. `CLOAD M`
+takes every other file, but not one that starts like a CE-158 file (`01`, any
+byte, `COM`) or like the Pocket Pi's file for several banks (`FF`, `B`), one
+with no byte of code, and one that would end behind FFFFH. Refused files give
+ERROR 61.
+
+`CLOAD M` jumps to the start address, as the CE-150 does, with the statement
+pointer in Y; the code ends with `VEJ (E2)`. The Pocket Pi calls it, and there
+the code ends with `RTN`.
 
 A name is a path below the folder, its parts separated by `/`, found in any
 case. A part that is empty, starts with `.`, ends with `.` or a space, or
