@@ -97,9 +97,9 @@ letters, digits and ``` `@#$%^&()-_{}' ```.
   not kept across starts.
 - **Preset:** `host-drive: { folder: <folder> }` mounts a folder before the
   preset's cold boot. The path is relative to the preset, or starts with
-  `~/`. The window then shows the drive as **File ▸ Unmount "<folder>"**
-  (the example `pc1600/dwx/DiskWorks.pc1600`). A preset whose folder does not
-  exist is refused before the machine is touched.
+  `~/`. The window then shows the drive as **File ▸ Unmount "<folder>"**.
+  A preset whose folder does not exist is refused before the machine is
+  touched.
 - **Without a window:** the harness's `host-drive <folder>|off`.
 - **A [device](09-devices.md) that takes a folder** works in the same folder
   as `S3:`. Plugged in without `S3:`, it gets the folder you chose last.

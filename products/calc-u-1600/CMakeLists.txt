@@ -317,7 +317,7 @@ if(CALCU_TESTS)
   calcu1600_test_program(CalcU1600HelpTests ${CMAKE_CURRENT_SOURCE_DIR}/tests/help/help_tests.cpp)
   calcu_add_test(CalcU1600HelpTests frequent COMMAND CalcU1600HelpTests)
   calcu_add_help_tests(CalcU1600 calc-u-1600)
-  calcu_add_catalog_check(CalcU1600 examples/Calc-U-1600.catalog.yaml)
+  calcu_add_catalog_check(CalcU1600 calc-u-1600/Calc-U-1600.catalog.yaml)
 
   # The product commands under
   # `c1600` and the harness entry through SharpAppPart, each test on a

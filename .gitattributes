@@ -1,2 +1,4 @@
 # A checkout on Windows would get CR LF otherwise.
 * text=auto eol=lf
+# DiskWorks reads it on the PC-1600: its lines end with CR LF.
+products/calc-u-1600/examples/pc1600/dwx/files/DWX.CFG -text

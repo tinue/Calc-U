@@ -12,7 +12,7 @@ printer: CE-1600P
 # plotter is done.
 keys:
   - type: CSIZE1
-  - type: LPRINT"According to the manual, size 2 allows up to 160 characters!"
+  - type: LPRINT"According to the manual, size 1 allows up to 160 characters!"
   - type: LF
   - type: LF
   - type: COLOR 1
@@ -23,7 +23,7 @@ keys:
   - type: COLOR 2
   - type: LPRINT"This test is in size 3"
   - type: COLOR 3
-  - type: LPRINT"Now on to size 3"
+  - type: LPRINT"Now on to size 9"
   - type: LF
   - type: COLOR 0
   - type: CSIZE 9

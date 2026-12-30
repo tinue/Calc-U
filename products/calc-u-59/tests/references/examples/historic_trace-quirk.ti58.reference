@@ -1,4 +1,4 @@
-example: historic/trace-quirk.ti59
+example: historic/trace-quirk.ti58
 display: |799300|
 partition: 30 program registers
 --- ram

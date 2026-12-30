@@ -440,10 +440,10 @@ TEST(names_short_described_once_unique_per_model) {
 
 TEST(trace_quirk_keeps_extension_and_model) {
     PresetRead r;
-    std::ifstream in("examples/historic/trace-quirk.ti59");
+    std::ifstream in("examples/historic/trace-quirk.ti58");
     std::stringstream ss;
     ss << in.rdbuf();
-    const auto plan = r.read(ss.str(), "trace-quirk.ti59");
+    const auto plan = r.read(ss.str(), "trace-quirk.ti58");
     const auto* p = std::get_if<calcu::presets::LoadPlan>(&plan);
     CHECK(p && p->model.value == "TI-58");
 }

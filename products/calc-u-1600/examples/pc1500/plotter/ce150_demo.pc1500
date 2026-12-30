@@ -1,12 +1,12 @@
 # PC-1500 or PC-1500A with the CE-150 4-colour plotter/printer attached. Draws a
-# four-colour spiral of nested boxes, then prints a caption -- exercises
-# GRAPH mode (LINE/COLOR/GLCURSOR), the colour turret, and TEXT-mode
+# nested box in each of the four colours, then prints a caption -- exercises
+# GRAPH mode (LINE/COLOR/GLCURSOR/SORGN), the colour turret, and TEXT-mode
 # LPRINT. The CE-150 paper pane opens automatically (right of the debug
 # log) once the plotter is attached.
 
 format-version: 2
 preset-name: CE-150 demo
-description: CE-150 four-colour box spiral with a caption
+description: Four nested boxes, one in each colour, with a caption
 family: PC-1500
 printer: CE-150
 
@@ -17,16 +17,19 @@ keys:
 program:
   text: |
     10 GRAPH
-    20 FOR K=0 TO 3
-    30 COLOR K
-    40 S=90-K*20
-    50 GLCURSOR (-S,-S)
-    60 LINE (-S,-S)-(S,-S)-(S,S)-(-S,S)-(-S,-S)
-    70 NEXT K
-    80 TEXT
-    90 COLOR 0
-    100 LPRINT "CE-150 OK"
-    110 END
+    20 GLCURSOR (108,-90)
+    30 SORGN
+    40 FOR K=0 TO 3
+    50 COLOR K
+    60 S=90-K*20
+    70 GLCURSOR (-S,-S)
+    80 LINE (-S,-S)-(S,-S)-(S,S)-(-S,S)-(-S,-S)
+    90 NEXT K
+    100 GLCURSOR (0,-120)
+    110 TEXT
+    120 COLOR 0
+    130 LPRINT "CE-150 OK"
+    140 END
 
 keys:
   - key: cl

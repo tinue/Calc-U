@@ -141,7 +141,7 @@ if(CALCU_TESTS)
   # (the test suite builds the asset); the help's own cases are CalcU59Tests'
   # tests/help_tests.cpp.
   calcu_add_help_tests(CalcU59 calc-u-59)
-  calcu_add_catalog_check(CalcU59 examples/Calc-U-59.catalog.yaml assembly debug screentest startup)
+  calcu_add_catalog_check(CalcU59 calc-u-59/Calc-U-59.catalog.yaml assembly debug screentest startup)
   # The app layer reaches the machine through the interface only.
   calcu_add_test(CalcU59CoreSeam frequent COMMAND sh tools/check_core_seam.sh)
   # Open With offers the three preset extensions on macOS, Windows and Linux.

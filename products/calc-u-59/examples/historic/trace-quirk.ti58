@@ -1,4 +1,4 @@
-# trace-quirks.ti59 Q quirk that enables some sort of trace mode on the printer.
+# trace-quirk.ti58 Q quirk that enables some sort of trace mode on the printer.
 # From Magatzine "TI PPC NOTES", V6N4-5P17, 1981
 #
 # Note that the article has a typo: What is shown on the display is "7993", not "9993".

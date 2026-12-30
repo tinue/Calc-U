@@ -1,6 +1,7 @@
-# PC-1600 Prepare the media for DiskWorks.pc1600: the same few BASIC programs
-# on a CE-1601M RAM card (S2:) and on a CE-1600F floppy (X:), and on S2: also
-# a DWX.CFG, which DiskWorks reads from there only.
+# PC-1600 Prepare the media for DiskWorks.pc1600: a few BASIC programs on a
+# CE-1601M RAM card (S2:), others on a CE-1600F floppy (X:), and on S2: also
+# DiskWorks (DWX.BIN) and its DWX.CFG, which it reads from there only. Both come
+# from the folder files/, mounted as drive S3:.
 # Both are saved as templates next to this preset -- "CE-1601M - Progs.module.yaml"
 # and "Progs.floppy.yaml" -- so DiskWorks.pc1600 always starts from them.
 
@@ -9,6 +10,7 @@ preset-name: DiskWorks media
 description: Makes the RAM card and floppy DiskWorks starts from
 family: PC-1600
 printer: CE-1600P
+host-drive: { folder: files }
 
 slot-1: { name: CE-1600M }
 slot-2: { name: CE-1601M }
@@ -26,44 +28,52 @@ keys:
   - type: INIT"X:"
   - key: enter
 
-# Load the programs, and save each one to S2: and X:
+# The programs of S2:
 program:
   file: ../plotter/globus.bas
 keys:
   - type: SAVE"S2:GLOBUS.BAS"
-  - type: SAVE"X:GLOBUS.BAS"
 
 program:
   file: ../plotter/biorhythmus_1600.bas
 keys:
   - type: SAVE"S2:BIO.BAS"
-  - type: SAVE"X:BIO.BAS"
 
 program:
   file: ../plotter/lissajou-1600.bas
 keys:
   - type: SAVE"S2:LISSAJOU.BAS"
-  - type: SAVE"X:LISSAJOU.BAS"
 
 program:
   file: ../plotter/ascii.bas
 keys:
   - type: SAVE"S2:ASCII.BAS"
-  - type: SAVE"X:ASCII.BAS"
 
 program:
   file: ../interfaces/setcom1600.bas
 keys:
   - type: SAVE"S2:COMM.BAS"
-  - type: SAVE"X:COMM.BAS"
 
-# Set up the DWX.CFG file on S2: the key C leaves DiskWorks and loads COMM.BAS.
+# The programs of X:
+program:
+  file: ../basic/hanoi.bas
 keys:
-  - type: MAXFILES=1
-  - type: OPEN"S2:DWX.CFG" FOR OUTPUT AS #1
-  - type: PRINT#1,"^C \31\LOAD"+CHR$(&22)+"S2:COMM.BAS"+CHR$(&22)+"~"
-  - type: PRINT#1,"^"
-  - type: CLOSE #1
+  - type: SAVE"X:HANOI.BAS"
+
+program:
+  file: ../plotter/rectangles-1600.bas
+keys:
+  - type: SAVE"X:RECTANG.BAS"
+
+program:
+  file: ../basic/old-vs-new-rom.bas
+keys:
+  - type: SAVE"X:ROMTEST.BAS"
+
+# DiskWorks, its macros and settings, from the mounted folder
+keys:
+  - type: COPY"S3:DWX.BIN" TO "S2:DWX.BIN"
+  - type: COPY"S3:DWX.CFG" TO "S2:DWX.CFG"
 
 # Some debug output at the end
 keys:

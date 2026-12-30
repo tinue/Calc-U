@@ -223,7 +223,7 @@ products/calc-u-59/tests/pc100c_paper_tests.cpp	std::ifstream in(kFixtures + nam
 products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream ref(refFile);
 products/calc-u-59/tests/preset_content_tests.cpp	const auto ext = e.path().extension().string();
 products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream in(e.path());
-products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream in("examples/historic/trace-quirk.ti59");
+products/calc-u-59/tests/preset_content_tests.cpp	std::ifstream in("examples/historic/trace-quirk.ti58");
 products/calc-u-59/tests/reference_runs_tests.cpp	const std::string presetText = testroms::readFile(file.string()).value_or("");
 products/calc-u-59/tests/reference_runs_tests.cpp	const std::string f = e.path().filename().string();
 products/calc-u-59/tests/reference_runs_tests.cpp	const auto r = kind.codec->read(testroms::readFile(e.path().string()).value_or(""), {});

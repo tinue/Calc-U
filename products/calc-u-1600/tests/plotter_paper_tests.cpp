@@ -250,7 +250,7 @@ TEST(copied_picture_size) {
 //
 // A `paper marks` reply drawn again on the product's description and its
 // picture compared byte for byte with a reference. The CE-150's reply
-// is the reference run's of plotter_ce150_demo; the CE-1600P's is
+// is boxes in the four colours with text across them; the CE-1600P's is
 // the part of plotter_ascii's within 140 units (tests/fixtures/paper/), so
 // that its picture stays small. CALCU_PAPER_PICTURES=1 writes the pictures
 // anew.

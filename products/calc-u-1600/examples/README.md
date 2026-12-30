@@ -48,7 +48,7 @@ of its models is selected.
 
 | File | Machine | What it does |
 |---|---|---|
-| `ce150_demo.pc1500` | all + CE-150 | CE-150 four-colour box spiral with a caption |
+| `ce150_demo.pc1500` | all + CE-150 | Four nested boxes, one in each colour, with a caption |
 | `lissajou-1500.pc1500` | all + CE-150 | Lissajous figure on the CE-150 |
 
 <!-- end generated -->
@@ -180,15 +180,29 @@ The user guide of CalCula is in the header of `Calculat.pc1600`.
 
 | File | Machine | What it does |
 |---|---|---|
-| `DiskWorks.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M - Progs + host drive | DiskWorks 27.5 (KiKiSoft), from a mounted folder |
-| `make_diskworks_media.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M | Makes the RAM card and floppy DiskWorks starts from |
+| `DiskWorks.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M - Progs | DiskWorks 27.5 (Christian Becker), from a RAM card |
+| `make_diskworks_media.pc1600` | PC-1600 + CE-1600P/F + CE-1600M + CE-1601M + host drive | Makes the RAM card and floppy DiskWorks starts from |
 
 <!-- end generated -->
 
-`DiskWorks.pc1600` loads DiskWorks from the folder `S3/`, mounted as `S3:`; S2:
-and X: hold the sample programs. `make_diskworks_media.pc1600` makes the card
+`DiskWorks.pc1600` loads DiskWorks from the RAM card in S2:; S2: and X: hold
+different sample programs. `make_diskworks_media.pc1600` makes the card
 `CE-1601M - Progs.module.yaml` and the disk `Progs.floppy.yaml` next to it, as
-templates.
+templates, with DiskWorks from the folder `files/`.
+
+`files/DWX.CFG` holds the macros, one key each in DiskWorks' file list. DiskWorks
+reads them from S2:, where `make_diskworks_media.pc1600` copies the file.
+
+| Key | Macro |
+|---|---|
+| `V` | Views the current file |
+| `E` | Loads the current BASIC program for editing and lists it, in PRO mode |
+| `P` | Prints the current BASIC program on the plotter and returns to DiskWorks |
+| `S` | Saves all files of S2: to the floppy X: |
+| `R` | Restores: copies all files of the floppy X: to S2: |
+
+`S` and `R` ask before they overwrite a file: `Y`, `N`, or `A` for all. The
+floppy is a template, so **Name & Save** keeps what `S` saved.
 
 ### memory/
 

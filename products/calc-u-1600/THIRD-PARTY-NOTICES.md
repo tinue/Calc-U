@@ -76,10 +76,13 @@ from Jeff Birt's dump (https://github.com/Jeff-Birt/PC-1500_ROM_Modules),
 and `CE-157.module.yaml` (same place), Sharp's CE-157 kana module,
 dumped by PockEmul (https://pockemul.com) and used with permission.
 
-`examples/pc1600/dwx/S3/dwx.bin` is the PC-1600 DiskWorks 27.5 program by
-KiKiSoft (1993-2026) -- see
+`examples/pc1600/dwx/files/dwx.bin`, also on the RAM card
+`CE-1601M - Progs.module.yaml` next to it, is the PC-1600 DiskWorks 27.5.0 program by
+Christian Becker -- see
 [github.com/hzprky/DiskWorks](https://github.com/hzprky/DiskWorks) and
-`examples/pc1600/dwx/DiskWorks.pc1600`. `examples/pc1600/machine-code/CALCULAT.BIN` is
+`examples/pc1600/dwx/DiskWorks.pc1600`. Required Notice: Copyright (c) 1992-2026
+Christian Becker. Its license is the
+[PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). `examples/pc1600/machine-code/CALCULAT.BIN` is
 CalCula, a PC-1600 RPN calculator by the same author (KiKiSoft, 1993) --
 see `examples/pc1600/machine-code/Calculat.pc1600`. Both are bundled with the
 author's permission; not covered by this project's GPLv3 license.

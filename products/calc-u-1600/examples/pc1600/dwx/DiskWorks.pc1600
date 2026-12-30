@@ -1,22 +1,26 @@
-# PC-1600 DiskWorks program by KiKiSoft (1993-2026):
+# PC-1600 DiskWorks program by Christian Becker (1992-2026):
 # https://github.com/hzprky/DiskWorks
 #
-# Self-contained: everything comes from this folder.
-#   - S3/ is mounted as drive S3: (host-drive). It holds DWX.BIN and the
-#     DWX.CFG that comes with it, as a sample: DiskWorks reads its DWX.CFG
-#     from S2: only.
-#   - "CE-1601M - Progs.module.yaml" (S2:) and "Progs.floppy.yaml" (X:) are
-#     templates made by make_diskworks_media.pc1600: every run starts from
-#     them, changes are not saved back (Name & Save keeps a copy).
+# Self-contained: "CE-1601M - Progs.module.yaml" (S2:) holds DWX.BIN, its
+# DWX.CFG and a few BASIC programs, "Progs.floppy.yaml" (X:) other programs.
+# Both are templates made by make_diskworks_media.pc1600: every run starts
+# from them, changes are not saved back (Name & Save keeps a copy).
+#
+# The macros of DWX.CFG, one key each in the file list:
+#   V  view the current file
+#   E  edit the current BASIC program: load and list it, in PRO mode
+#   P  print the current BASIC program on the plotter
+#   S  save all files of S2: to the floppy X:
+#   R  restore: copy all files of the floppy X: to S2:
+# S and R ask before they overwrite a file: Y, N, or A for all.
 #
 # BLOAD starts DiskWorks by itself: DWX.BIN's header runs it at $D000.
 
 format-version: 2
 preset-name: DiskWorks
-description: DiskWorks 27.5 (KiKiSoft), from a mounted folder
+description: DiskWorks 27.5 (Christian Becker), from a RAM card
 family: PC-1600
 printer: CE-1600P
-host-drive: { folder: S3 }
 
 slot-1: { name: CE-1600M }
 slot-2: { file: CE-1601M - Progs.module.yaml }
@@ -27,4 +31,4 @@ keys:
   - key: mode
   - type: NEW"S0:",&E900
   - key: mode
-  - type: BLOAD"S3:DWX.BIN"
+  - type: BLOAD"S2:DWX.BIN"

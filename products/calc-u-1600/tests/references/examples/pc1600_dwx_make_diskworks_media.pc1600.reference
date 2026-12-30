@@ -1,10 +1,10 @@
 preset: examples/pc1600/dwx/make_diskworks_media.pc1600
 === display-text
-GLOBUS  .BAS,   1/01 00:00
-BIO     .BAS,   1/01 00:01
-LISSAJOU.BAS,   1/01 00:01
-ASCII   .BAS,   1/01 00:01
-indicators: BUSY DE G RUN I
+HANOI   .BAS,   1/01 00:01
+RECTANG .BAS,   1/01 00:01
+ROMTEST .BAS,   1/01 00:01
+>
+indicators: DE G RUN I
 not text: 0
 === inspect pointers
 ── Pointers ──
@@ -14,10 +14,10 @@ not text: 0
 │ BASIC program                                                                                              │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
 │ BASPRG_ST    │ F865 │ 00C5 → Z80 80C5 │ S0 program start (ADTBL index F02BH)                               │
-│ BASPRG_END   │ F867 │ 0192 → Z80 8192 │ S0 program end, the FFH mark (ADTBL index F02CH)                   │
+│ BASPRG_END   │ F867 │ 0287 → Z80 8287 │ S0 program end, the FFH mark (ADTBL index F02CH)                   │
 │ EDITHEAD     │ F869 │ 00C5 → Z80 80C5 │ Edit / merge head                                                  │
 │ PRGSTA       │ FE3C │ 80C5 [2]        │ Start of the TITLE area (PRGADR 02F4H)                             │
-│ PRGENDA      │ FE3F │ 8192 [2]        │ End of the TITLE area                                              │
+│ PRGENDA      │ FE3F │ 8287 [2]        │ End of the TITLE area                                              │
 │ PROCPTR      │ FE00 │ FBB6            │ Interpreter: the next program byte (Z-80)                          │
 │ CURTOP       │ F89E │ 00C5 → Z80 80C5 │ Block of the current line                                          │
 │ LBCUR        │ F1C1 │ 02              │ ADTBL index of the current line                                    │
@@ -29,7 +29,7 @@ not text: 0
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Errors and BREAK                                                                                           │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ ERL          │ F89B │ 00              │ Last error number                                                  │
+│ ERL          │ F89B │ 98              │ Last error number                                                  │
 │ BRKADR       │ F8AC │ 0000 → Z80 8000 │ BREAK address                                                      │
 │ BRKLINE      │ F8AE │ 0000 (0)        │ BREAK line                                                         │
 │ ERRADR       │ F8B2 │ 0000 → Z80 8000 │ Error address                                                      │
@@ -39,8 +39,8 @@ not text: 0
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Variables and stacks                                                                                       │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ RAM_END      │ F864 │ 6A              │ Page of the S0 user-area top (MEM, VARPTR reset)                   │
-│ VARPTR       │ F899 │ 6A00 → Z80 EA00 │ Start of the variables (they grow down)                            │
+│ RAM_END      │ F864 │ 6B              │ Page of the S0 user-area top (MEM, VARPTR reset)                   │
+│ VARPTR       │ F899 │ 6B00 → Z80 EB00 │ Start of the variables (they grow down)                            │
 │ FORPTR       │ F890 │ 38              │ FOR stack pointer (low byte)                                       │
 │ GOSUBPTR     │ F891 │ FF              │ GOSUB stack pointer (low byte)                                     │
 │ STRBUFP      │ F894 │ 12              │ String buffer pointer (low byte, FB10H-FB5FH)                      │
@@ -65,9 +65,9 @@ not text: 0
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Files and RAM disks                                                                                        │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ FBNO         │ F02D │ 01              │ MAXFILES                                                           │
+│ FBNO         │ F02D │ 00              │ MAXFILES                                                           │
 │ FBBP         │ F04C │ EBD7            │ Communication-buffer start (PTRF)                                  │
-│ FCBPTR       │ F04E │ EA9E            │ FCB / file-buffer start (PTRG)                                     │
+│ FCBPTR       │ F04E │ EBD7            │ FCB / file-buffer start (PTRG)                                     │
 │ S1RAMSIZ     │ F055 │ 10              │ Slot 1 RAM outside the RAM disk (2 KB units): 32K                  │
 │ S2RAMSIZ     │ F05B │ 10              │ Slot 2 RAM outside the RAM disk (2 KB units): 32K                  │
 │ DEVNAME      │ FC16 │ 01              │ Device of the current file operation                               │
@@ -85,27 +85,26 @@ not text: 0
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Display and keyboard                                                                                       │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ DSPLPTR      │ F05C │ 05              │ LCD display start line                                             │
+│ DSPLPTR      │ F05C │ 07              │ LCD display start line                                             │
 │ LCDWK1       │ F05D │ 00              │ LCD work 1 (charset / cursor flags)                                │
 │ CRSRY        │ F05F │ 03              │ Cursor row                                                         │
-│ CRSRX        │ F060 │ 19              │ Cursor column                                                      │
+│ CRSRX        │ F060 │ 00              │ Cursor column                                                      │
 │ KEYWK1       │ F079 │ 00              │ Key work 1 (click / repeat flags)                                  │
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Live                                                                                                       │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ SP           │      │ F5F1            │ SC7852 stack pointer (Z-80 stack F500H-F5FFH)                      │
-│ Port 31H     │      │ 66              │ banks A 0, B 3a, C 6, D 0                                          │
+│ SP           │      │ F5F5            │ SC7852 stack pointer (Z-80 stack F500H-F5FFH)                      │
+│ Port 31H     │      │ 60              │ banks A 0, B 0, C 6, D 0                                           │
 ├──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┤
 │ Computed                                                                                                   │
 ├──────────────┬──────┬─────────────────┬────────────────────────────────────────────────────────────────────┤
-│ MEM          │      │ 75885           │ S0 free bytes: RAM_END:00 − (BASPRG_END + 1) + (5 − F02CH) × 4000H │
-│ Program      │      │ 206             │ S0 program, with the FFH mark                                      │
+│ MEM          │      │ 75896           │ S0 free bytes: RAM_END:00 − (BASPRG_END + 1) + (5 − F02CH) × 4000H │
+│ Program      │      │ 451             │ S0 program, with the FFH mark                                      │
 │ ML reserve   │      │ 0               │ Machine-language area 80C5 up to BASPRG_ST (NEW "S0:",n)           │
 │ Variables    │      │ 0               │ RAM_END:00 − VARPTR                                                │
 │ S1 free      │ F015 │ —               │ no program module                                                  │
 │ S2 free      │ F01F │ —               │ no program module                                                  │
 │ PTR5         │ F038 │ EBD7–EFFF       │ EXROM work area, 1065 B                                            │
-│ PTRG         │ F04E │ EA9E–EBD6       │ FCB / file buffers, 313 B                                          │
 └──────────────┴──────┴─────────────────┴────────────────────────────────────────────────────────────────────┘
 === inspect dump-basic
 ── BASIC area S0 ──
@@ -113,21 +112,36 @@ not text: 0
 8000: FF FF FF FF FF FF FF FF  F2 00 02 0F 04 00 01 01  ................
 8010: 00 02 30 06 00 7B 00 01  03 00 08 00 00 00 00 00  ..0..{..........
 8020–80BF: (00/FF only)
-80C0: 00 00 00 00 00 EE 48 14  22 4A 22 3A F0 97 22 53  ......H."J":.."S
-80D0: 45 52 49 41 4C 20 49 4E  49 54 22 0D EE 52 19 E8  ERIAL INIT"..R..
-80E0: 82 22 43 4F 4D 31 3A 22  2C 39 36 30 30 2C 38 2C  ."COM1:",9600,8,
-80F0: 4E 2C 31 2C 4E 2C 4E 0D  EE 5C 0C E8 80 22 43 4F  N,1,N,N..\..."CO
-8100: 4D 31 3A 22 2C 30 0D EE  66 10 F2 A2 22 43 4F 4D  M1:",0..f..."COM
-8110: 31 3A 22 2C 32 38 2C 36  30 0D EE 70 10 F2 A4 22  1:",28,60..p..."
-8120: 43 4F 4D 31 3A 22 2C 32  38 2C 36 30 0D EE 7A 0F  COM1:",28,60..z.
-8130: F2 94 22 43 4F 4D 31 3A  22 2C 34 30 39 36 0D EE  .."COM1:",4096..
-8140: 98 03 F1 8E 0D EE AC 0F  22 53 22 3A F0 97 22 53  ........"S":.."S
-8150: 41 56 49 4E 47 22 0D EE  B6 0C F2 99 22 43 4F 4D  AVING"......"COM
-8160: 31 3A 22 2C 41 0D EE C0  03 F1 8E 0D EF 10 10 22  1:",A.........."
-8170: 4C 22 3A F0 97 22 4C 4F  41 44 49 4E 47 22 0D EF  L":.."LOADING"..
-8180: 1A 0A F2 95 22 43 4F 4D  31 3A 22 0D EF 24 03 F1  ...."COM1:"..$..
-8190: 8E 0D FF 00 00 00 00 00  00 00 00 00 00 00 00 00  ................
-81A0–BFEF: (00/FF only)
+80C0: 00 00 00 00 00 00 0A 1F  F1 AB 20 43 45 2D 31 36  .......... CE-16
+80D0: 30 30 50 3A 20 43 48 41  52 53 20 54 48 41 54 20  00P: CHARS THAT
+80E0: 44 49 46 46 45 52 0D 00  14 23 F1 AB 20 42 45 54  DIFFER...#.. BET
+80F0: 57 45 45 4E 20 4F 4C 44  20 41 4E 44 20 4E 45 57  WEEN OLD AND NEW
+8100: 20 52 4F 4D 20 28 43 50  34 33 37 29 0D 00 1E 07   ROM (CP437)....
+8110: E6 86 3A F0 B5 30 0D 00  28 1B F1 AB 20 56 49 53  ..:..0..(... VIS
+8120: 49 42 4C 45 20 44 49 46  46 45 52 45 4E 43 45 3A  IBLE DIFFERENCE:
+8130: 20 42 49 47 0D 00 32 11  E6 80 39 3A F0 B9 22 43   BIG..2...9:.."C
+8140: 4F 44 45 20 43 48 52 22  0D 00 3C 0E F1 A7 1F 00  ODE CHR"..<.....
+8150: C8 00 3A F1 94 1F 00 96  00 0D 00 46 16 F1 AB 20  ..:........F...
+8160: 41 4E 44 20 41 4C 4C 20  49 4E 20 4F 4E 45 20 52  AND ALL IN ONE R
+8170: 4F 57 0D 00 50 11 F0 B9  3A F0 B9 22 20 22 3B 3A  OW..P...:.." ";:
+8180: F1 A7 1F 00 C8 00 0D 00  5A 10 F1 A6 43 3A F1 96  ........Z...C:..
+8190: 43 3C 30 F1 AE 1F 00 6E  00 0D 00 64 14 F0 B9 F1  C<0....n...d....
+81A0: 63 28 43 29 3B 22 20 22  3B 3A F1 92 1F 00 5A 00  c(C);" ";:....Z.
+81B0: 0D 00 6E 06 F0 B9 3A F0  B9 0D 00 78 1F F1 AB 20  ..n...:....x...
+81C0: 44 52 41 57 4E 20 49 4E  20 41 4E 4F 54 48 45 52  DRAWN IN ANOTHER
+81D0: 20 57 41 59 3A 20 53 4D  41 4C 4C 0D 00 82 11 E6   WAY: SMALL.....
+81E0: 80 34 3A F0 B9 22 43 4F  44 45 20 43 48 52 22 0D  .4:.."CODE CHR".
+81F0: 00 8C 14 F1 A7 1F 00 D2  00 3A F1 94 1F 00 96 00  .........:......
+8200: 3A F0 B9 3A F1 8E 0D 00  96 0E F1 A6 43 3A F1 96  :..:........C:..
+8210: 43 3C 30 F1 AE F1 99 0D  00 A0 1B F0 B9 F0 85 22  C<0............"
+8220: 23 23 23 23 22 3B 43 3B  F0 85 3B 22 20 20 22 3B  ####";C;..;"  ";
+8230: F1 63 28 43 29 0D 00 AA  07 F1 92 1F 00 96 00 0D  .c(C)...........
+8240: 00 C8 20 F1 8D 39 35 2C  31 33 30 2C 31 33 38 2C  .. ..95,130,138,
+8250: 31 35 31 2C 31 36 33 2C  32 33 37 2C 32 34 37 2C  151,163,237,247,
+8260: 2D 31 0D 00 D2 21 F1 8D  31 33 33 2C 31 33 34 2C  -1...!..133,134,
+8270: 31 36 30 2C 31 34 39 2C  31 36 32 2C 31 34 33 2C  160,149,162,143,
+8280: 32 34 38 2C 2D 31 0D FF  00 00 00 00 00 00 00 00  248,-1..........
+8290–BFEF: (00/FF only)
 BFF0: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
 ── Slot 2 — CE-1601M, bank 3, Z80 8000–BFFF ──
 8000: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
@@ -143,31 +157,411 @@ BFF0: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
 8010–BFEF: (00/FF only)
 BFF0: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
 ── Internal RAM, Z80 C000–EFFF ──
-C000: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF FF FF  ................
-C010–EA8F: (00/FF only)
-EA90: FF FF FF FF FF FF FF FF  FF FF FF FF FF FF 00 53  ...............S
-EAA0: 32 00 00 02 1F 00 00 44  57 58 20 20 20 20 20 43  2......DWX     C
-EAB0: 46 47 20 00 00 00 00 00  00 00 00 00 00 55 00 21  FG ..........U.!
-EAC0: 0C 17 00 1F 00 00 00 17  00 00 00 05 00 01 01 00  ................
-EAD0: 00 00 00 00 02 00 00 00  00 00 00 00 00 00 00 00  ................
-EAE0–EBCF: (00/FF only)
-EBD0: 00 00 00 00 00 00 00 47  4C 4F 42 55 53 20 20 42  .......GLOBUS  B
-EBE0: 41 53 20 00 00 00 00 00  00 00 00 00 00 1A 00 21  AS ............!
-EBF0: 0C 01 00 51 17 00 00 42  49 4F 20 20 20 20 20 42  ...Q...BIO     B
-EC00: 41 53 20 00 00 00 00 00  00 00 00 00 00 27 00 21  AS ..........'.!
-EC10: 0C 0D 00 0B 08 00 00 4C  49 53 53 41 4A 4F 55 42  .......LISSAJOUB
-EC20: 41 53 20 00 00 00 00 00  00 00 00 00 00 30 00 21  AS ..........0.!
-EC30: 0C 12 00 77 01 00 00 41  53 43 49 49 20 20 20 42  ...w...ASCII   B
-EC40: 41 53 20 00 00 00 00 00  00 00 00 00 00 3A 00 21  AS ..........:.!
-EC50: 0C 13 00 02 04 00 00 43  4F 4D 4D 20 20 20 20 42  .......COMM    B
-EC60: 41 53 20 00 00 00 00 00  00 00 00 00 00 44 00 21  AS ..........D.!
-EC70: 0C 16 00 DD 00 00 00 00  00 00 00 00 00 00 00 00  ................
-EC80–EDCF: (00/FF only)
+C000: 5E 56 20 5C 32 37 5C 5C  32 30 5C 0D 0A 45 20 5C  ^V \27\\20\..E \
+C010: 33 31 5C 4C 4F 41 44 22  5C 40 22 7E 5C 33 31 5C  31\LOAD"\@"~\31\
+C020: 4C 49 53 54 7E 0D 0A 50  20 5C 33 31 5C 4C 4F 41  LIST~..P \31\LOA
+C030: 44 22 5C 40 22 7E 4C 4C  49 53 54 7E 43 41 4C 4C  D"\@"~LLIST~CALL
+C040: 20 26 44 30 30 30 7E 0D  0A 53 20 5C 39 5C 5C 32   &D000~..S \9\\2
+C050: 31 5C 5C 32 32 5C 5C 32  32 5C 5C 31 39 5C 5C 32  1\\22\\22\\19\\2
+C060: 35 5C 5C 31 38 5C 59 0D  0A 52 20 5C 39 5C 5C 32  5\\18\Y..R \9\\2
+C070: 32 5C 5C 32 32 5C 5C 32  31 5C 5C 31 39 5C 5C 32  2\\22\\21\\19\\2
+C080: 35 5C 5C 31 38 5C 59 0D  0A 5E 0D 0A 56 49 45 57  5\\18\Y..^..VIEW
+C090: 3D 31 0D 0A 00 00 00 00  00 00 00 00 00 00 00 00  =1..............
+C0A0–C0FF: (00/FF only)
+C100: A8 42 61 74 74 65 72 79  20 65 6D 70 74 79 00 00  .Battery empty..
+C110: 45 72 72 6F 72 00 44 57  58 20 20 20 20 20 43 46  Error.DWX     CF
+C120: 47 43 4F 4D 31 3A 20 00  53 74 61 72 74 20 50 72  GCOM1: .Start Pr
+C130: 6F 67 72 61 6D 3F 20 00  44 57 58 2E 43 46 47 20  ogram? .DWX.CFG
+C140: 6C 69 6E 65 20 74 6F 6F  20 6C 6F 6E 67 00 54 61  line too long.Ta
+C150: 72 67 65 74 20 3D 20 53  6F 75 72 63 65 00 20 49  rget = Source. I
+C160: 4E 46 20 4E 41 4D 20 50  52 4F 20 56 49 45 20 4D  NF NAM PRO VIE M
+C170: 53 4B 20 54 43 48 00 4D  45 4E 55 3D 00 4E 75 6D  SK TCH.MENU=.Num
+C180: 62 65 72 20 6F 66 20 46  69 6C 65 73 3A 20 00 3A  ber of Files: .:
+C190: 20 43 4F 4D 20 20 58 3A  20 20 59 3A 20 53 33 3A   COM  X:  Y: S3:
+C1A0: 20 53 32 3A 00 46 69 6C  65 20 4D 61 73 6B 3A 20   S2:.File Mask:
+C1B0: 00 4F 76 65 72 77 72 69  74 65 3F 20 5B 59 2F 4E  .Overwrite? [Y/N
+C1C0: 2F 41 5D 3A 00 4E 61 6D  65 20 22 00 20 20 61 73  /A]:.Name ".  as
+C1D0: 20 22 00 4E 61 6D 65 20  61 73 3A 00 49 6E 74 65   ".Name as:.Inte
+C1E0: 72 66 61 63 65 20 72 65  61 64 79 3F 20 00 43 4F  rface ready? .CO
+C1F0: 50 59 20 00 54 4F 20 20  3A 20 00 43 6F 70 79 2E  PY .TO  : .Copy.
+C200: 20 52 65 61 64 79 3F 20  00 20 3E 39 4D 42 00 00   Ready? . >9MB..
+C210: 3A 4F F0 FE E7 30 04 AF  32 2D F0 CD 95 02 21 50  :O...0..2-....!P
+C220: F6 AF 01 66 00 CD 58 E3  DB 31 32 A7 F6 11 00 00  ...f..X..12.....
+C230: 0E 10 CD DF 02 AF 32 2D  F0 CD 13 DE 3E 32 32 50  ......2-....>22P
+C240: F6 CD 16 E2 3E 33 38 09  CD 0F E2 3E 58 38 02 3E  ....>38....>X8.>
+C250: 32 32 51 F6 CD 5F E3 CD  85 D9 11 67 CF CD 3F E2  22Q.._.....g..?.
+C260: 30 06 87 C6 03 32 AB F6  11 90 E6 CD 3F E2 9F E6  0....2......?...
+C270: 01 32 B2 F6 CD FE E0 0E  01 11 00 01 21 27 D2 CD  .2..........!'..
+C280: D8 01 0E 12 AF CD D8 01  0E 10 CD D8 01 1E 18 01  ................
+C290: 14 3B CD D8 01 1E 1C 01  15 00 CD D8 01 CD 70 E2  .;............p.
+C2A0: CD 21 E1 CD 12 01 CD 0E  E4 AF 32 A9 F6 32 56 F1  .!........2..2V.
+C2B0: CD 12 D1 CD 25 E5 CD 12  D1 3A 54 F6 CD B7 E4 3E  ....%....:T....>
+C2C0: 03 32 AA F6 CD 5F E3 3A  AB F6 B7 28 1E 47 3A A9  .2..._.:...(.G:.
+C2D0: F6 B7 20 17 CD 87 01 30  12 3A 56 F1 B8 FB 76 38  .. ....0.:V...v8
+C2E0: F3 3E 01 32 A9 F6 CD FA  E5 18 C5 CD BD E3 21 A6  .>.2..........!.
+C2F0: D0 E5 FE 61 38 05 FE 7B  DA 26 E3 21 8E E2 CD 7C  ...a8..{.&.!...|
+C300: E2 E1 21 96 D0 E5 21 A4  E2 CD 7C E2 F5 CD CD D9  ..!...!...|.....
+C310: F1 2A A8 F6 2C 2D 21 BA  E2 28 03 21 CD E2 CD 7C  .*..,-!..(.!...|
+C320: E2 C9 3A A9 F6 C6 03 32  AA F6 C9 3A 54 F6 11 03  ..:....2...:T...
+C330: 06 D5 E5 CD FA D6 DC 11  D2 D4 2E D1 18 26 CD 11  .............&..
+C340: D2 CD 73 E3 11 C0 F8 01  00 08 CD 0A D6 7E FE 20  ..s..........~.
+C350: C8 3E 2E CD 17 D6 06 03  C3 0A D6 D5 E5 CD 11 D2  .>..............
+C360: E1 D1 D5 E5 CD FA E5 D1  CD 06 01 D1 7A F6 80 4F  ............z..O
+C370: CD FA D1 C5 06 00 CD 07  D2 21 C0 F8 06 0F 7E FE  .........!....~.
+C380: 0D 20 03 2B 3E 20 23 CD  00 01 10 F2 C1 CD 07 D2  . .+> #.........
+C390: CD B9 E3 FE 1F 37 C8 21  C0 F8 16 00 58 19 FE 0D  .....7.!....X...
+C3A0: 28 5B FE 05 28 47 FE 08  28 34 FE 0C 28 37 FE 18  ([..(G..(4..(7..
+C3B0: 28 25 FE 20 38 DA CB 79  28 08 CD 11 D2 06 00 21  (%. 8..y(......!
+C3C0: C0 F8 5F 3A CE F8 FE 0D  20 C6 04 7E 73 5F 23 FE  .._:.... ..~s_#.
+C3D0: 0D 20 F8 CB B9 18 9C CD  11 D2 06 00 18 F5 78 B7  . ............x.
+C3E0: 28 F1 05 18 EE 7E FE 0D  28 E9 04 18 E6 78 B7 28  (....~..(....x.(
+C3F0: E2 05 7E 2B 77 23 23 FE  0D 20 F7 18 D6 CD FA D1  ..~+w##.. ......
+C400: CD 07 D2 21 C0 F8 7E EE  0D C9 21 C0 F8 06 FF 04  ...!..~...!.....
+C410: 7E 23 FE 0D 20 F9 C9 79  E6 7F 80 57 1E 03 C3 15  ~#.. ..y...W....
+C420: 01 C5 21 C0 F8 11 C1 F8  01 0F 00 36 0D ED B0 C1  ..!........6....
+C430: C9 CD 4A E4 C3 2D 01 08  00 0C CD 3B D5 CD 03 D7  ..J..-.....;....
+C440: CD 12 01 CD 4B D5 ED 73  CE F8 CD 97 DE DA C5 D2  ....K..s........
+C450: 2A EC F3 3A EE F3 B7 20  04 7C 3C 20 03 21 00 FF  *..:... .|< .!..
+C460: 22 C4 F8 2A 5B F6 22 C6  F8 24 ED 5B B4 F6 B7 ED  "..*[."..$.[....
+C470: 52 38 04 AF 32 C7 F8 21  01 00 22 C8 F8 2D 22 CA  R8..2..!.."..-".
+C480: F8 3E 04 32 AA F6 CD 91  D4 3C 20 0D 2C CD 91 D4  .>.2.....< .,...
+C490: 2D D6 10 20 04 3C 32 CA  F8 CD 50 D3 CD 7B D3 CD  -.. .<2...P..{..
+C4A0: BD E3 21 8C D2 E5 21 A3  D2 CD 7C E2 D6 30 FE 0A  ..!...!...|..0..
+C4B0: 38 30 C9 0A 3A D3 0B 1F  D3 0C 49 D3 20 17 D3 0D  80..:.....I. ...
+C4C0: 49 D3 08 17 D3 2E 07 D3  02 ED D2 03 2E D3 1F C5  I...............
+C4D0: D2 00 CD 48 E0 ED 7B CE  F8 CD AC DE CD 5B D5 C3  ...H..{......[..
+C4E0: 12 01 2A C4 F8 11 0A 00  01 FF FF 03 B7 ED 52 30  ..*...........R0
+C4F0: FA 62 6A 3C 3D 28 03 09  18 FA 3C 18 0E 21 CA F8  .bj<=(....<..!..
+C500: 7E EE 01 77 2A C0 F8 20  02 3E 08 5F 16 00 19 CD  ~..w*.. .>._....
+C510: 72 D3 38 1E EB 18 1B 2A  C4 F8 7C B5 28 42 2B CD  r.8....*..|.(B+.
+C520: 91 D4 38 F6 23 18 03 2A  C0 F8 3A AA F6 18 05 2A  ..8.#..*..:....*
+C530: C0 F8 3E 01 F5 CD 4D D4  F1 3D 20 F8 18 22 21 AA  ..>...M..= .."!.
+C540: F6 7E EE 07 77 2A C0 F8  18 16 2A C2 F8 CD 91 D4  .~..w*....*.....
+C550: D8 2A C0 F8 CD D0 D3 18  07 2A C2 F8 CD 91 D4 D8  .*.......*......
+C560: 22 C0 F8 3E 01 32 CB F8  06 00 C5 78 CD FC E5 CD  "..>.2.....x....
+C570: D0 D3 C1 04 3A AA F6 B8  20 F0 22 C2 F8 AF 32 CB  ....:... ."...2.
+C580: F8 C9 ED 5B C4 F8 B7 ED  52 19 C9 3A AA F6 FE 04  ...[....R..:....
+C590: C8 CD FA E5 CD D0 D5 CD  48 D6 3E 26 CD 00 01 2A  ........H.>&...*
+C5A0: C0 F8 7C CD E2 DE 7D CD  E2 DE CD 48 D6 2A C2 F8  ..|...}....H.*..
+C5B0: CD 72 D3 38 02 62 6B 7A  B7 28 0A CB 3A CB 1B CB  .r.8.bkz.(..:...
+C5C0: 3C CB 1D 18 F2 B3 28 15  5D 62 6A 06 64 19 10 FD  <.....(.]bj.d...
+C5D0: 5F 3E FF 3C ED 52 30 FB  6F 62 CD 3C D6 C3 4A E4  _>.<.R0.ob.<..J.
+C5E0: CD 91 D4 D8 3A CA F8 B7  20 2B 06 1A CD 91 D4 38  ....:... +.....8
+C5F0: 22 23 FE 0A 28 1D FE 0D  28 0F CD 37 D4 10 ED CD  "#..(...(..7....
+C600: 91 D4 38 0F FE 0D 20 06  23 CD 91 D4 38 05 FE 0A  ..8... .#...8...
+C610: 20 01 23 B7 C9 3A CB F8  B7 28 27 E5 06 08 CD 91   .#..:...('.....
+C620: D4 38 05 CD E2 DE 18 06  CD 48 D6 CD 48 D6 23 10  .8.......H..H.#.
+C630: ED CD 48 D6 E1 E5 06 08  CD 91 D4 D4 37 D4 23 10  ..H.........7.#.
+C640: F7 E1 01 08 00 09 C9 4F  3A CB F8 B7 C8 79 FE 20  .......O:....y.
+C650: 30 08 FE 09 3E 20 28 02  3E 2E C3 00 01 7C B5 C8  0...> (.>....|..
+C660: 54 5D 2B 3A CA F8 B7 28  05 7D E6 F8 6F C9 CD 91  T]+:...(.}..o...
+C670: D4 4F 06 E9 7C B5 28 19  2B CD 91 D4 FE 0A 28 10  .O..|.(.+.....(.
+C680: FE 0D 20 07 79 FE 0A 3E  0D 20 05 4F 10 E6 18 01  .. .y..>. .O....
+C690: 23 E5 CD D0 D3 38 08 ED  52 19 30 03 F1 18 F2 E1  #....8..R.0.....
+C6A0: C9 C5 D5 E5 CD 72 D3 3F  38 2B 01 00 F4 11 C8 F8  .....r.?8+......
+C6B0: CB 44 28 0B 3A C7 F8 B7  28 05 ED 4B C6 F8 13 1A  .D(.:...(..K....
+C6C0: BC C4 C9 D4 26 00 09 46  3A CA F8 B7 78 20 06 FE  ....&..F:...x ..
+C6D0: 1A 37 28 01 B7 E1 D1 C1  C9 7C 12 ED 43 46 FC 32  .7(......|..CF.2
+C6E0: F7 F3 07 E6 01 32 F8 F3  C5 CD C7 DE C1 D0 C3 C2  .....2..........
+C6F0: D2 CD 97 DC C8 CD 3B D5  20 12 3A 54 F6 CD 19 D5  ......;. .:T....
+C700: 7E EE 01 4F 3A 54 F6 CD  21 D5 18 1B 0E 20 AF CD  ~..O:T..!.... ..
+C710: BE D5 28 09 CD 19 D5 CB  46 20 F4 0C AF CD BE D5  ..(.....F ......
+C720: 28 05 CD 21 D5 30 F6 18  42 CD 74 E3 11 FB FF 19  (..!.0..B.t.....
+C730: C9 F5 C5 CD 1C E0 C1 C5  79 32 DB F3 0E 1E CD 9F  ........y2......
+C740: DE C1 E1 7C D8 CD 19 D5  71 B7 C9 3A 52 F6 B7 20  ...|....q..:R..
+C750: 02 E1 C9 CD 53 D5 3A 53  F6 B7 C9 3A 54 F6 CD 73  ....S.:S...:T..s
+C760: E3 18 0B 21 5D F6 11 80  F6 18 06 21 80 F6 11 5D  ...!]......!...]
+C770: F6 01 0C 00 ED B0 C9 F5  CD 73 E3 11 F0 F3 06 0B  .........s......
+C780: 1A FE 3F 28 01 77 13 23  10 F6 F1 C9 CD 5B D5 3A  ..?(.w.#.....[.:
+C790: 54 F6 F5 CD 73 E3 11 D0  F8 CD 61 D5 CD F5 DE C1  T...s.....a.....
+C7A0: 3A 52 F6 B7 C8 B8 38 01  78 32 54 F6 3A 52 F6 B7  :R....8.x2T.:R..
+C7B0: C8 CD 73 E3 4F 11 D0 F8  06 0B 1A BE 23 13 79 20  ..s.O.......#.y
+C7C0: EE 10 F7 3C C3 FB E2 CD  BE D5 C8 C3 B7 E4 47 3A  ...<..........G:
+C7D0: 52 F6 90 C8 04 78 CD 74  E3 2B 7E B7 28 F1 78 C9  R....x.t.+~.(.x.
+C7E0: 11 5D F6 0E 00 06 08 CD  E1 D5 3E 2E CD 00 01 06  .]........>.....
+C7F0: 03 1A 13 B9 C4 00 01 10  F8 C9 E5 D5 3A 50 F6 CD  ............:P..
+C800: 3A E0 D1 06 04 CD 0A D6  3E 3A CD 17 D6 E1 06 08  :.......>:......
+C810: CD 0A D6 3E 2E CD 17 D6  06 03 7E 23 FE 20 28 04  ...>......~#. (.
+C820: B7 C4 17 D6 10 F4 C9 12  13 0C C9 D5 21 00 00 06  ............!...
+C830: 10 C5 E5 CD D5 01 E1 16  00 5F 19 C1 10 F3 29 29  ........._....))
+C840: 29 29 6C 62 54 5D 29 19  D1 B7 ED 52 CD 50 D6 3E  ))lbT])....R.P.>
+C850: 25 C3 00 01 3E 2E 18 02  3E 20 C3 00 01 6F 26 00  %...>...> ...o&.
+C860: 11 D0 F8 CD 83 02 AF 12  C3 7A D9 CD 16 E2 38 02  .........z....8.
+C870: B7 C9 11 1B E6 06 01 CD  EF D6 30 0B 11 26 E6 06  ..........0..&..
+C880: 01 CD EF D6 DA 48 E0 21  10 FB 11 8C F6 01 1B 00  .....H.!........
+C890: ED B0 21 A4 E6 22 59 F6  EB 3E 3E 21 8F F6 BE 28  ..!.."Y..>>!...(
+C8A0: 14 23 BE 28 10 21 1B E6  01 10 00 ED B0 3E 01 32  .#.(.!.......>.2
+C8B0: 52 F6 32 55 F6 ED 53 5B  F6 3E 01 32 AC F6 CD 50  R.2U..S[.>.2...P
+C8C0: E3 E7 07 23 40 CD 4E DF  F5 E7 07 26 40 CD 5B D5  ...#@.N....&@.[.
+C8D0: AF 32 AC F6 F1 D8 3A 52  F6 32 56 F6 3A 58 F6 3C  .2....:R.2V.:X.<
+C8E0: 32 57 F6 B7 C9 CD 76 E2  3A 54 F6 CD 2E D1 41 11  2W....v.:T....A.
+C8F0: C0 F8 CD EF D6 DC 48 E0  AF 32 57 F6 C3 F5 DE E7  ......H..2W.....
+C900: 07 20 40 3A 9B F8 C9 3A  54 F6 E5 21 55 F6 3D BE  . @:...:T..!U.=.
+C910: 3C E1 C9 CD F7 D6 D0 E1  3E 9E C3 48 E0 CD 97 DC  <.......>..H....
+C920: 28 F6 CD A5 DC 28 F1 CD  3B D5 3A 54 F6 28 10 AF  (....(..;.:T.(..
+C930: CD BE D5 28 0D F5 CD 35  D7 C1 78 30 F3 18 03 CD  ...(...5..x0....
+C940: 35 D7 C3 5B D5 CD 4E D5  CD 97 DE D8 2A EC F3 7C  5..[..N.....*..|
+C950: B5 2A EE F3 B4 B5 28 1C  21 01 00 22 F5 F3 CD C0  .*....(.!.."....
+C960: DE CD C7 DE 38 0E 21 00  00 22 F7 F3 22 F9 F3 0E  ....8.!..".."...
+C970: 15 CD C9 DE F5 CD AC DE  C1 CB 41 28 02 78 37 D0  ..........A(.x7.
+C980: C3 48 E0 CD 12 01 CD A5  DC CA 04 D8 CD 97 DC 28  .H.............(
+C990: 4C CD 1F E0 0E 1B CD DE  01 B7 3A 9B F8 28 05 CD  L.........:..(..
+C9A0: 48 E0 18 4D C5 16 00 D5  EB CD 4A 02 D1 CD 28 D9  H..M......J...(.
+C9B0: D1 CD 28 D9 21 00 FA 11  B8 F6 CD 44 02 11 00 00  ..(.!......D....
+C9C0: 21 52 E6 CD F3 E5 11 00  09 3A 50 F6 CD 52 E4 11  !R.......:P..R..
+C9D0: B8 F6 CD 06 01 11 5C E6  CD 06 01 18 14 3A 57 F6  ......\......:W.
+C9E0: B7 28 0E 11 00 00 CD 15  01 11 8C F6 3E 0D CD EB  .(..........>...
+C9F0: 00 11 01 01 21 6D CF CD  F3 E5 3A 52 F6 21 55 F6  ....!m....:R.!U.
+CA00: 96 CD 4D D6 3E 28 CD 00  01 3A 53 F6 CD 4D D6 3E  ..M.>(...:S..M.>
+CA10: 29 CD 00 01 11 02 01 21  95 CF CD F3 E5 CD D0 D5  )......!........
+CA20: 11 03 01 CD 15 01 21 C0  F8 0E 03 CD D5 01 21 C1  ......!.......!.
+CA30: F8 7E CD E2 DE CD 44 D6  2B 7E E5 CD 4D D6 E1 CD  .~....D.+~..M...
+CA40: 44 D6 CD 48 D6 23 23 7E  CD E2 DE 3E 3A CD 00 01  D..H.##~...>:...
+CA50: 23 7E CD E2 DE 11 03 0E  21 89 E6 CD F3 E5 11 F0  #~......!.......
+CA60: 01 0E 18 CD 1B D6 CD 0F  E2 30 0E 11 8C E6 CD 06  .........0......
+CA70: 01 11 2D 02 0E 1A CD 1B  D6 CD B9 E3 C3 12 01 CD  ..-.............
+CA80: 3B D5 CA 0A D9 11 74 E6  CD F2 D8 C8 9F 32 B0 F6  ;.....t......2..
+CA90: 11 6A E6 CD B3 E3 AF CD  B7 D5 28 46 47 3A B0 F6  .j........(FG:..
+CAA0: B7 78 28 13 F5 11 00 0E  21 81 E6 CD F3 E5 CD F5  .x(.....!.......
+CAB0: D8 C1 78 28 3B 30 E0 CD  E6 D8 38 34 F5 CD 74 E3  ..x(;0....84..t.
+CAC0: EB 2A 5B F6 B7 ED 52 44  4D 21 F0 FF 19 EB 78 B1  .*[...RDM!....x.
+CAD0: 28 02 ED B0 ED 53 5B F6  21 52 F6 35 23 35 F1 3D  (....S[.!R.5#5.=
+CAE0: 18 B5 3A 53 F6 B7 3E 01  20 06 CD 5B D5 C3 F5 DE  ..:S..>. ..[....
+CAF0: 32 54 F6 C3 5B D5 F5 CD  1C E0 0E 13 CD 9F DE C1  2T..[...........
+CB00: 78 C9 CD B3 E3 CD B9 E3  E6 DF FE 1F C8 FE 59 28  x.............Y(
+CB10: 06 FE 4E 20 F0 B7 C9 B7  37 C9 21 63 E6 CD 1B D1  ..N ....7.!c....
+CB20: D8 C8 CD 9F E1 D8 11 81  E6 CD 06 01 CD F5 D8 D0  ................
+CB30: 0E 13 CD 9F DE C3 F5 DE  D5 21 00 FA 11 10 FA 01  .........!......
+CB40: 08 00 ED B0 D1 CD 4A 02  3E 02 32 8C F8 C3 20 02  ......J.>.2... .
+CB50: EB 5E 23 56 23 7E EB B7  28 15 6C 67 CB 3C CB 1D  .^#V#~..(.lg.<..
+CB60: CB 3C CB 1D 11 10 27 B7  ED 52 30 24 19 3E 4B F5  .<....'..R0$.>K.
+CB70: 11 D0 F8 CD 83 02 F1 B7  28 02 12 13 AF 12 3E D5  ........(.....>.
+CB80: 93 47 04 18 03 CD 48 D6  10 FB 11 D0 F8 C3 06 01  .G....H.........
+CB90: 11 F9 CF 18 F8 21 00 CC  01 FF 01 AF CD 58 E3 21  .....!.......X.!
+CBA0: 06 CF CD 5E D5 CD 97 DE  D8 21 00 CB 11 00 01 19  ...^.....!......
+CBB0: 7C FE CE 38 03 21 00 F4  22 46 FC CD C7 DE 38 12  |..8.!.."F....8.
+CBC0: 7C FE F4 20 E7 CD AC DE  AF 32 00 CC 11 28 CF C3  |.. .....2...(..
+CBD0: 78 E0 F5 CD AC DE F1 FE  A2 C8 C3 48 E0 47 21 00  x..........H.G!.
+CBE0: CC 7E FE 5E C0 23 7E FE  5E C8 B8 28 0F 23 7C FE  .~.^.#~.^..(.#|.
+CBF0: CE D0 7E FE 0A 28 EE FE  5E C8 18 F1 AF 32 A8 F6  ..~..(..^....2..
+CC00: 23 23 11 1D F2 D5 0E 00  7E FE 7E 20 04 3E 0D 18  ##......~.~ .>..
+CC10: 20 FE 5C 20 11 23 7E FE  5C 28 16 FE 40 28 28 CD   .\ .#~.\(..@((.
+CC20: 4B DA 38 16 18 0B B7 28  11 FE 0D 28 0D FE 5E 28  K.8....(...(..^(
+CC30: 09 12 23 13 0C 79 FE 41  38 CE D1 79 FE 41 DA 6C  ..#..y.A8..y.A.l
+CC40: 01 11 28 CF C3 78 E0 E5  3A 52 F6 B7 28 09 3A 54  ..(..x..:R..(.:T
+CC50: F6 CD 73 E3 CD EA D5 E1  23 18 DA D5 C5 E5 23 7E  ..s.....#.....#~
+CC60: FE 0D 28 16 FE 5E 28 12  B7 28 06 FE 5C 20 EF AF  ..(..^(..(..\ ..
+CC70: 77 E1 CD 3E 02 7B B7 C1  D1 C9 E1 37 18 F9 CD 3B  w..>.{.....7...;
+CC80: D5 28 3A AF CD B7 D5 CA  7C D5 F5 CD 19 D5 CB 46  .(:.....|......F
+CC90: 3E 9F 20 22 F1 F5 21 C3  CF 11 03 08 CD 21 D1 38  >. "..!......!.8
+CCA0: 18 28 16 F1 F5 CD 1C E0  CD F5 DA 38 0C F1 CD 67  .(.........8...g
+CCB0: D5 CD 87 E3 18 CE CD 48  E0 F1 C3 E0 D8 21 B5 CF  .......H.....!..
+CCC0: CD 1B D1 38 38 C8 CD 9F  E1 38 32 CD 21 D2 21 BC  ...88....82.!.!.
+CCD0: CF 11 03 06 CD 52 D1 38  24 28 22 CD F5 DA 38 1D  .....R.8$("...8.
+CCE0: CD F7 D6 D4 67 D5 CD C0  DE 0E 11 CD C9 DE 38 0D  ....g.........8.
+CCF0: 3A 0B F4 1F 0E 12 30 F3  3E 9F CD 48 E0 CD 7C D5  :.....0.>..H..|.
+CD00: 3E 02 C3 45 01 21 C0 F8  11 F0 F3 CD A5 E1 D8 21  >..E.!.........!
+CD10: D0 F3 11 F0 F3 06 0B 1A  BE 20 09 13 23 10 F8 3E  ......... ..#..>
+CD20: 97 C3 48 E0 0E 17 C3 9F  DE CD 3B D5 CD F7 D6 DA  ..H.......;.....
+CD30: D5 D6 CD 4B D5 CD 97 DE  38 62 CD C0 DE CD C7 DE  ...K....8b......
+CD40: F5 CD AC DE F1 38 55 3A  00 F4 3C 20 4F 11 18 CF  .....8U:..< O...
+CD50: CD F2 D8 30 47 21 5D F6  11 A4 E6 0E 06 CD EA D5  ...0G!].........
+CD60: 3A 04 F4 FE 10 28 22 EB  36 22 23 36 2C 23 36 52  :....(".6"#6,#6R
+CD70: 23 36 0D 79 C6 03 11 9F  E6 21 4F F6 CB 6E 28 16  #6.y.....!O..n(.
+CD80: 21 9E E6 36 1F EB 3C 18  0D 3E 42 32 9E E6 3E 0D  !..6..<..>B2..>.
+CD90: 12 0C 79 11 9E E6 CD 6C  01 C3 62 E2 C3 5B D5 21  ..y....l..b..[.!
+CDA0: 5D F6 3A AF F6 B7 28 03  21 D0 F8 11 5F F2 CD 61  ].:...(.!..._..a
+CDB0: D5 3A 51 F6 11 57 F2 D5  CD 3A E0 D1 01 04 00 ED  .:Q..W...:......
+CDC0: B0 C9 21 C3 CF 11 03 08  CD 4B D1 D8 C8 CD 53 D5  ..!......K....S.
+CDD0: 21 C0 F8 11 5D F6 CD A5  E1 D8 CD 1B DE DA 5B D5  !...].........[.
+CDE0: CA 5B D5 C3 AB DC CD 03  D7 3E 01 32 AF F6 11 DE  .[.......>.2....
+CDF0: CF CD B3 E3 3A 54 F6 CD  73 E3 EB 0E 20 CD D5 D5  ....:T..s... ...
+CE00: CD 21 D2 21 E4 CF CD 1B  D1 38 37 28 35 11 D0 F8  .!.!.....87(5...
+CE10: CD A5 E1 38 2D 3E 3F 12  CD 4B D5 CD 8F DC 20 1A  ...8->?..K.... .
+CE20: 21 5D F6 11 D0 F8 06 0B  1A AE E6 DF 20 0C 23 13  !].......... .#.
+CE30: 10 F6 11 3E CF CD 78 E0  18 08 CD 1B DE 38 03 C4  ...>..x......8..
+CE40: AB DC CD 12 01 AF 32 AF  F6 CD 8F DC CA 7C D5 C3  ......2......|..
+CE50: 5B D5 AF 32 AD F6 CD A5  DC 28 06 CD 3B D5 CA D6  [..2.....(..;...
+CE60: DB CD 8F DC 11 3E CF CA  78 E0 CD A5 DC CA B2 DB  .....>..x.......
+CE70: 11 EB CF CD F2 D8 D0 AF  CD B7 D5 CA 5B D5 F5 CD  ............[...
+CE80: 4E D5 CD 1B DE 38 0F 28  0A CD AB DC 38 08 F1 CD  N....8.(....8...
+CE90: 87 E3 F5 F1 18 E2 F1 C3  5B D5 3A B2 F6 B7 C8 3A  ........[.:....:
+CEA0: 50 F6 21 51 F6 BE C9 3A  50 F6 FE 33 C8 FE 59 C0  P.!Q...:P..3..Y.
+CEB0: CD 0F E2 9F C9 3A 50 F6  FE 43 C9 3A 51 F6 32 B6  .....:P..C.:Q.2.
+CEC0: F6 FE 43 20 08 11 CC CF  CD F2 D8 3F D8 CD C0 DE  ..C .......?....
+CED0: CD A5 DC CC F9 DD CD 97  DE DA B9 DD CD C4 DD CD  ................
+CEE0: FA E5 CD A5 DC 28 0B 21  D0 F3 11 5F F2 01 1A 00  .....(.!..._....
+CEF0: ED B0 CD 8F DB AF 32 AE  F6 0E 16 11 56 F2 3E 01  ......2.....V.>.
+CF00: 12 CD CC DE DA 8B DD CD  44 D6 21 00 F4 01 FF 00  ........D.!.....
+CF10: 3E 1A CD 58 E3 CD E6 DD  CD C7 DE 30 42 FE A2 CA  >..X.......0B...
+CF20: 91 DD 47 CD A5 DC 78 20  60 B7 20 21 3A AE F6 B7  ..G...x `. !:...
+CF30: 20 07 3A 00 F4 FE 1A 28  10 CD 65 DE 3A AE F6 3D   .:....(..e.:..=
+CF40: 20 07 CD B9 DE 30 5A 18  40 3E 01 18 3C 21 50 F1   ....0Z.@>..<!P.
+CF50: CB 56 3E 02 20 33 CB 66  3E 04 20 2D 3D 18 2A CD  .V>. 3.f>. -=.*.
+CF60: C4 DD CD 65 DE CD B9 DE  F5 21 60 F0 35 3E 6F CD  ...e.....!`.5>o.
+CF70: 00 01 F1 38 14 3A AE F6  FE 02 20 8B 21 D5 F3 7E  ...8.:.... .!..~
+CF80: 23 B6 23 B6 C2 F7 DC 18  18 47 CD A6 DE 11 56 F2  #.#......G....V.
+CF90: 0E 13 CD CC DE 78 CD 48  E0 18 2E 47 CD AC DE 18  .....x.H...G....
+CFA0: F4 3A EC F3 32 5C F2 CD  A5 DC 28 11 3A DB F3 32  .:..2\....(.:..2
+CFB0: 6A F2 21 E6 F3 11 75 F2  01 04 00 ED B0 CD AC DE  j.!...u.........
+CFC0: 11 56 F2 CD AF DE DC 48  E0 F5 CD A5 DC CC 13 DE  .V.....H........
+CFD0: F1 C3 5B D5 CD A5 DC C0  F3 3A 4F F1 E6 DF CD F0  ..[......:O.....
+CFE0: DD 2A 46 F1 11 58 1B 1B  7A B3 20 FB ED 5B 46 F1  .*F..X..z. ..[F.
+CFF0: B7 ED 52 20 EC C9 CD A5  DC C0 F3 3A 4F F1 F6 20  ..R .......:O..
+D000: 32 4F F1 E6 7F D3 23 FB  C9 CD FE E0 2A 5B F6 ED  2O....#.....*[..
+D010: 5B B4 F6 F3 22 40 F1 ED  53 42 F1 22 44 F1 22 46  [..."@..SB."D."F
+D020: F1 FB C9 AF 67 6F 0E 17  C3 D8 01 3A AD F6 B7 C0  ....go.....:....
+D030: 3A 51 F6 FE 43 28 3B CD  8F DB 21 5F F2 01 0B 00  :Q..C(;...!_....
+D040: 3E 3F ED B1 28 2C CD C0  DE 11 56 F2 AF 12 0E 11  >?..(,....V.....
+D050: CD CC DE 38 1D 11 A1 CF  CD B3 E3 CD B9 E3 E6 DF  ...8............
+D060: FE 1F 37 C8 FE 4E C8 FE  59 28 07 FE 41 20 EC 32  ..7..N..Y(..A .2
+D070: AD F6 F6 01 C9 CD A5 DC  C0 21 00 F4 3A AE F6 FE  .........!..:...
+D080: 01 28 18 D0 7E 3C 3E 01  20 0E 3A 05 F4 C6 10 32  .(..~<>. .:....2
+D090: EC F3 3E 02 32 AE F6 C9  32 AE F6 3E 1A 01 00 01  ..>.2...2..>....
+D0A0: ED B1 7D 32 EC F3 C9 CD  1F E0 0E 0F 3E 01 12 CD  ..}2........>...
+D0B0: C9 DE D0 C3 48 E0 11 56  F2 CD AF DE 11 C7 F3 AF  ....H..V........
+D0C0: 12 C5 0E 10 CD CC DE C1  C9 11 56 F2 0E 15 18 0C  ..........V.....
+D0D0: 21 00 F4 22 46 FC C9 0E  14 11 C7 F3 C5 D5 E5 CD  !.."F...........
+D0E0: DE 01 E1 D1 C1 A7 C8 FE  04 3E A2 37 C8 3A 9B F8  .........>.7.:..
+D0F0: 37 C9 F5 0F 0F 0F 0F CD  EB DE F1 E6 0F FE 0A DE  7...............
+D100: 69 27 C3 00 01 CD 1E DF  32 58 F6 3C 32 54 F6 CD  i'......2X.<2T..
+D110: 97 DC 20 24 3A 57 F6 D6  01 38 05 32 58 F6 18 18  .. $:W...8.2X...
+D120: AF 32 56 F6 CD 5B D6 30  0F CD 1E DF 37 C9 AF 32  .2V..[.0....7..2
+D130: 55 F6 67 6F 22 52 F6 C9  21 A4 E6 22 59 F6 3A 56  U.go"R..!.."Y.:V
+D140: F6 CD 74 E3 22 5B F6 CD  97 DC 20 0B 3A 56 F6 32  ..t."[.... .:V.2
+D150: 55 F6 32 52 F6 18 07 22  59 F6 CD A5 DC C8 0E 1A  U.2R..."Y.......
+D160: CD C9 DE 0E 11 C5 CD 1F  E0 C1 CD CC DE 38 08 CD  .............8..
+D170: 6D DF C8 0E 12 18 EE FE  98 C8 C3 48 E0 3A AC F6  m..........H.:..
+D180: B7 28 07 3A 52 F6 FE 30  30 10 2A 5B F6 11 10 00  .(.:R..00.*[....
+D190: 19 EB 2A B4 F6 B7 ED 52  30 07 3E 01 32 58 F6 AF  ..*....R0.>.2X..
+D1A0: C9 3A C7 F3 D6 E5 CA 19  E0 2A 5B F6 3A B1 F6 B7  .:.......*[.:...
+D1B0: 20 2F 3A 52 F6 E5 21 55  F6 BE E1 28 24 3D E5 11   /:R..!U...($=..
+D1C0: F0 FF 19 E5 F5 11 C7 F3  06 0B 7E E6 DF 4F 1A E6  ..........~..O..
+D1D0: DF B9 20 04 23 13 10 F2  D1 7A D1 E1 30 03 EB 18  .. .#....z..0...
+D1E0: D4 E5 EB 2A 5B F6 E5 B7  ED 52 44 4D E1 E5 11 10  ...*[....RDM....
+D1F0: 00 19 22 5B F6 EB E1 78  B1 28 04 2B 1B ED B8 D1  .."[...x.(.+....
+D200: 21 C7 F3 01 0C 00 ED B0  3A AC F6 B7 28 05 1B 3E  !.......:...(..>
+D210: 2F 12 13 21 E3 F3 0E 03  ED B0 7E B7 28 05 1B 3E  /..!......~.(..>
+D220: FF 12 13 AF 12 21 52 F6  34 F6 01 C9 CD 4E D5 E5  .....!R.4....N..
+D230: 11 C7 F3 AF 12 13 3A 50  F6 CD A7 DB 11 D0 F3 21  ......:P.......!
+D240: 5D F6 CD 61 D5 11 C7 F3  E1 C9 21 32 E6 BE 23 54  ]..a......!2..#T
+D250: 5D C8 11 04 00 19 18 F5  47 21 01 CE 7E 23 B7 28  ].......G!..~#.(
+D260: 0A B8 28 07 7E 23 B7 20  FB 18 F1 CD FA E5 E5 78  ..(.~#. .......x
+D270: FE 05 38 08 CD 4D D6 CD  48 D6 18 06 11 11 CF CD  ..8..M..H.......
+D280: 06 01 D1 CD 06 01 18 03  CD B3 E3 CD 4A E4 3E 50  ............J.>P
+D290: 01 FF 00 CD B7 01 CD B9  E3 37 C9 3A B2 F6 B7 20  .........7.:...
+D2A0: 0D CD 76 E2 CD 98 E0 D0  CD DA E0 C3 F5 DE CD 8F  ..v.............
+D2B0: DC 28 37 ED 5B 4E F0 CD  EC E0 ED 5B 72 F6 CD EC  .(7.[N.....[r...
+D2C0: E0 2A 4E F0 ED 5B 5B F6  B7 ED 52 11 A4 E6 19 22  .*N..[[...R...."
+D2D0: B4 F6 ED 5B 4E F0 CD EF  E0 21 52 F6 11 69 F6 06  ...[N....!R..i..
+D2E0: 17 1A 4E 77 79 12 23 13  10 F7 2A 50 F6 7C 65 6F  ..Nwy.#...*P.|eo
+D2F0: 22 50 F6 3A B3 F6 EE 0D  32 B3 F6 C9 21 A4 E6 1B  "P.:....2...!...
+D300: E5 B7 ED 52 E1 D0 1A 4E  77 79 12 23 18 F1 21 69  ...R...Nwy.#..!i
+D310: F6 01 16 00 AF CD 58 E3  2A 4E F0 22 B4 F6 21 A4  ......X.*N."..!.
+D320: E6 22 72 F6 C9 11 9A E6  CD 8A E4 32 51 F6 CD FE  ."r........2Q...
+D330: E0 CD 8A DC C8 3A 6B F6  B7 C0 CD A3 E0 CD 70 E2  .....:k.......p.
+D340: C3 A3 E0 AF 32 B6 F6 CD  42 DC 3A B6 F6 B7 C8 3A  ....2...B.:....:
+D350: 6B F6 B7 28 DC CD 8A DC  C8 CD A3 E0 CD 53 D5 CD  k..(.........S..
+D360: 7C D5 C3 A3 E0 2A 7F F0  7C BD 20 06 CD 75 01 B7  |....*..|. ..u..
+D370: 20 FA CD 97 DC 28 04 AF  32 57 F6 21 B2 F6 7E EE   ....(..2W.!..~.
+D380: 01 77 20 AA CD FE E0 CD  12 01 3A 58 F6 B7 C8 CD  .w .......:X....
+D390: 53 D5 C3 7C D5 21 95 CF  11 03 0B CD 4B D1 D8 CA  S..|.!......K...
+D3A0: 70 E2 11 5D F6 CD A5 E1  D8 CD 53 D5 C3 F5 DE CD  p..]......S.....
+D3B0: 1F E0 11 D0 F3 E5 7E FE  2E 28 16 06 09 CD C8 E1  ......~..(......
+D3C0: 38 0F FE 0D 28 2A 06 04  CD C8 E1 38 04 FE 0D 28  8...(*.....8...(
+D3D0: 1F 3E 9D CD 48 E0 E1 C9  0E 00 7E 23 FE 2E C8 FE  .>..H.....~#....
+D3E0: 0D C8 0C 28 09 0E 00 FE  2A 20 01 0D 10 EC 37 C9  ...(....* ....7.
+D3F0: E1 06 08 CD EE E1 06 03  7E FE 0D 28 13 23 7E FE  ........~..(.#~.
+D400: 2A 28 17 FE 2E 28 09 FE  0D 28 05 12 23 13 10 EE  *(...(...(..#...
+D410: 78 B7 C8 3E 20 12 13 10  FC C9 23 3E 3F 18 F6 3A  x..> .....#>?..:
+D420: AE F0 0F 0F 0F C9 3A AE  F0 0F D0 21 11 40 CD 2E  ......:....!.@..
+D430: E2 CD 2E E2 11 53 33 B7  ED 52 37 C8 3F C9 DB 31  .....S3..R7.?..1
+D440: F6 0E 47 0E 02 11 C0 F8  CD B1 01 2A C0 F8 C9 21  ..G........*...!
+D450: 00 CC 01 00 02 3E 0A B7  ED B1 C0 E5 D5 1A B7 28  .....>.........(
+D460: 09 BE 23 13 28 F7 D1 E1  18 EB D1 D1 7E D6 31 FE  ..#.(.......~.1.
+D470: 09 C9 3A A7 F6 D3 31 CD  12 01 CD 12 03 C3 53 02  ..:...1.......S.
+D480: CD 76 E2 C3 F5 DE CD 50  E3 C3 53 D5 47 7E 23 B7  .v.....P..S.G~#.
+D490: 28 0A B8 5E 23 56 23 20  F4 E1 D5 C9 78 C9 20 FF  (..^#V# ....x. .
+D4A0: E2 09 A9 E3 19 9E E3 0B  E0 E2 0A E9 E2 08 F9 E2  ................
+D4B0: 0C F4 E2 00 1B 48 E3 1F  62 E2 0D 19 DB 04 8B E0  .....H..b.......
+D4C0: 02 12 E3 05 55 E1 03 09  E3 00 11 73 D7 12 33 E1  ....U......s..3.
+D4D0: 13 6F D8 14 85 E1 15 62  E4 16 15 E1 00 11 73 D7  .o.....b......s.
+D4E0: 12 6E DA 13 E1 D4 14 2A  D2 15 85 E1 16 0D D7 00  .n.....*........
+D4F0: 3A 54 F6 FE 02 D8 3D 18  12 3A 54 F6 21 52 F6 BE  :T....=..:T.!R..
+D500: D0 3C 18 07 3A 52 F6 18  02 3E 01 32 54 F6 C9 3A  .<..:R...>.2T..:
+D510: 52 F6 B7 C8 3A 54 F6 18  7E 3A A9 F6 3D C8 E1 C3  R...:T..~:..=...
+D520: D1 D0 AF 32 57 F6 21 B1  F6 7E EE 01 77 CD 53 D5  ...2W.!..~..w.S.
+D530: CD 7C D5 C3 45 E1 E6 DF  4F 3A 52 F6 B7 C8 47 3A  .|..E...O:R...G:
+D540: 54 F6 21 52 F6 BE 38 01  AF CD 74 E3 3C 5F 7E E6  T.!R..8...t.<_~.
+D550: DF B9 7B 28 B6 10 EB C9  3A A8 F6 2F 32 A8 F6 C9  ..{(....:../2...
+D560: 21 5D F6 3E 3F 01 0B 00  54 5D 13 77 ED B0 C9 06  !].>?...T].w....
+D570: 00 CD 39 01 E6 F6 CD 3C  01 06 02 CD 39 01 E6 75  ..9....<....9..u
+D580: C3 3C 01 3D D5 ED 5B 59  F6 CD 7E E3 D1 C9 6F 26  .<.=..[Y..~...o&
+D590: 00 29 29 29 29 19 C9 CD  FA D6 D8 F5 CD 74 E3 2B  .))))........t.+
+D5A0: 7E EE 01 77 21 53 F6 28  02 34 34 35 F1 C9 3A 52  ~..w!S.(.445..:R
+D5B0: F6 B7 C8 CD 87 E3 3D 18  F8 AF CD BE D5 C8 CD 87  ......=.........
+D5C0: E3 18 F7 CD FA E5 C3 06  01 3E 02 18 01 AF D5 C5  .........>......
+D5D0: 5F DB 1B E6 02 28 03 CD  8A 01 7B CD 1E 01 CD 66  _....(....{....f
+D5E0: 01 F5 AF CD 1E 01 F1 0E  02 FE 01 28 1F FE 0F 28  ...........(...(
+D5F0: 26 FE 02 20 08 7B B7 0E  08 20 11 3E 02 F5 06 00  &.. .{... .>....
+D600: CD 39 01 CB 8F CD 3C 01  F1 C1 D1 C9 06 00 CD 39  .9....<........9
+D610: 01 A9 CD 3C 01 18 BA D5  CD 05 00 D1 18 B3 3A A7  ...<..........:.
+D620: F6 D3 31 3A A8 F6 B7 11  4E CF 20 1A 11 0A E6 CD  ..1:....N. .....
+D630: B3 E3 11 03 11 3A 50 F6  CD 52 E4 11 03 15 3A 51  .....:P..R....:Q
+D640: F6 CD 52 E4 18 03 CD B3  E3 3A 58 F6 B7 28 0B 11  ..R......:X..(..
+D650: 03 18 CD 15 01 3E 2B CD  00 01 11 03 00 3E 1A C3  .....>+......>..
+D660: 1B 01 F5 CD 15 01 F1 CD  3A E0 CD 06 01 3E 3A C3  ........:....>:.
+D670: 00 01 11 96 E6 CD 8A E4  21 50 F6 46 C5 77 21 00  ........!P.F.w!.
+D680: 00 22 56 F6 CD 8F DC CC  FE E0 CD 70 E2 C1 30 07  ."V........p..0.
+D690: 78 32 50 F6 CD F5 DE C3  21 E1 CD B3 E3 11 7F CF  x2P.....!.......
+D6A0: CD 06 01 CD BD E3 FE 1F  20 02 E1 C9 FE 04 06 31  ........ ......1
+D6B0: 28 0E D6 12 FE 05 30 EB  5F 16 00 21 B2 E4 19 46  (.....0._..!...F
+D6C0: 78 C9 43 58 59 33 32 F5  4F CD 73 E3 3A B2 F6 B7  x.CXY32.O.s.:...
+D6D0: 28 0E 3A B3 F6 57 3A 52  F6 CD 48 E5 1E 00 18 4D  (.:..W:R..H....M
+D6E0: CD 45 01 EB 06 00 3A 52  F6 B7 28 31 D5 16 01 58  .E....:R..(1...X
+D6F0: CD 15 01 D1 C5 D5 CD 84  E5 E1 C1 11 0F 00 19 7E  ...............~
+D700: 23 B7 28 08 16 01 58 3E  12 CD 1B 01 EB 04 0C 3A  #.(...X>.......:
+D710: 52 F6 B9 38 08 3A AA F6  B8 20 D1 18 0D 3A AA F6  R..8.:... ...:..
+D720: B8 28 07 78 CD 45 01 04  18 F3 11 00 00 21 50 E6  .(.x.E.......!P.
+D730: CD F3 E5 F1 C9 3A B2 F6  B7 C8 2A B4 F6 ED 5B 70  .....:....*...[p
+D740: F6 19 11 5C 19 19 3A 6B  F6 4F 3D EB CD 7E E3 3A  ...\..:k.O=..~.:
+D750: B3 F6 EE 0D 57 3A 69 F6  B7 28 02 91 3C 47 1E 00  ....W:i..(..<G..
+D760: CD 15 01 CD 48 D6 78 B7  28 1B C5 D5 EB CD DF E5  ....H.x.(.......
+D770: 11 04 00 19 7E 23 D1 B7  28 07 14 3E 0C CD 1B 01  ....~#..(..>....
+D780: 15 C1 05 18 07 06 0C CD  48 D6 10 FB 1C 3A AA F6  ........H....:..
+D790: BB 20 CD C9 0E 00 21 0B  00 19 7E FE 2F 20 46 1A  . ....!...~./ F.
+D7A0: FE 2E 28 15 06 08 CD E1  D5 1A FE 20 28 02 3E 2E  ..(........ (.>.
+D7B0: CD DC D5 11 2B E6 C3 06  01 06 03 CD E1 D5 21 8C  ....+.........!.
+D7C0: F6 01 1B 00 3E 0D ED B1  11 E9 FF 19 11 8C F6 B7  ....>...........
+D7D0: ED 52 38 0C 28 0A 19 EB  06 03 CD 44 D6 13 10 FA  .R8.(......D....
+D7E0: 3E 0D C3 EB 00 CD DF E5  13 CD 48 D6 C3 40 D9 21  >.........H..@.!
+D7F0: 0B 00 19 01 00 08 CD E1  D5 7E FE 20 20 02 3E 2E  .........~.  .>.
+D800: C3 DC D5 CD 15 01 EB C3  06 01 3E 03 D5 F5 CD 45  ..........>....E
+D810: 01 F1 5F 16 00 CD 15 01  D1 C9 20 49 4E 46 20 43  .._....... INF C
+D820: 50 59 20 4B 49 4C 20 4D  53 4B 00 2E 2E 20 20 20  PY KIL MSK...
+D830: 20 20 20 20 20 20 2F 00  00 00 00 20 3C 44 49 52        /.... <DIR
+D840: 3E 00 58 58 00 00 00 59  59 00 00 00 31 53 31 00  >.XX...YY...1S1.
+D850: 00 32 53 32 00 00 33 53  33 00 00 43 43 4F 4D 00  .2S2..3S3..CCOM.
+D860: AF 00 20 46 72 65 65 20  6F 6E 20 00 20 42 79 74  .. Free on . Byt
+D870: 65 73 00 4B 69 6C 6C 20  22 00 44 65 6C 65 74 65  es.Kill ".Delete
+D880: 2E 2E 2E 00 43 6F 6E 66  69 72 6D 20 65 61 63 68  ....Confirm each
+D890: 3F 20 5B 59 2F 4E 5D 3A  00 49 3D 00 2C 45 3D 00  ? [Y/N]:.I=.,E=.
+D8A0: 56 49 45 57 3D 00 53 52  43 00 54 41 52 00 42 4C  VIEW=.SRC.TAR.BL
+D8B0: 4F 41 44 22 00 00 00 00  00 00 00 00 00 00 00 00  OAD"............
+D8C0–EBCF: (00/FF only)
+EBD0: FF FF FF FF FF FF FF 48  41 4E 4F 49 20 20 20 42  .......HANOI   B
+EBE0: 41 53 20 00 00 00 00 00  00 00 00 00 00 23 00 21  AS ..........#.!
+EBF0: 0C 01 00 D8 11 00 00 52  45 43 54 41 4E 47 20 42  .......RECTANG B
+EC00: 41 53 20 00 00 00 00 00  00 00 00 00 00 29 00 21  AS ..........).!
+EC10: 0C 0A 00 15 01 00 00 52  4F 4D 54 45 53 54 20 42  .......ROMTEST B
+EC20: 41 53 20 00 00 00 00 00  00 00 00 00 00 2F 00 21  AS ........../.!
+EC30: 0C 0B 00 D2 01 00 00 00  00 00 00 00 00 00 00 00  ................
+EC40–EDCF: (00/FF only)
 EDD0: 00 00 00 00 00 00 00 01  00 00 00 00 00 00 00 00  ................
 EDE0: 00 00 00 00 03 00 00 00  00 00 00 00 00 00 00 00  ................
 EDF0–EEDF: (00/FF only)
 EEE0: 00 00 00 00 00 00 00 00  F2 02 03 04 05 06 07 08  ................
-EEF0: 09 0A 0B 0C F0 0E 0F 10  11 F0 F0 14 15 F0 F0 00  ................
+EEF0: 09 F0 F0 F0 00 00 00 00  00 00 00 00 00 00 00 00  ................
 EF00–EFDF: (00/FF only)
-EFE0: 00 00 00 00 00 00 00 00  42 42 E7 EE 00 56 42 42  ........BB...VBB
+EFE0: 00 00 00 00 00 00 00 00  42 42 E7 EE 00 EE 42 42  ........BB....BB
 EFF0: 00 00 00 00 02 01 00 42  D8 03 EE 42 ED F5 78 00  .......B...B..x.

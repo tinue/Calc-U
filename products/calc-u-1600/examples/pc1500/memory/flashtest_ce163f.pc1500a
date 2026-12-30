@@ -5,15 +5,18 @@
 # because BASIC's program area starts at &00C5 in the module's bank 0: a
 # stored program would switch itself out of the window with its first
 # bank select. It shows four things, on byte &200 of FLASH bank 9 (erased
-# in the bundled card):
+# in the bundled card, but for the bank-switching routine at &E3 and its
+# data, &0056-&0078 and &00C6-&0111):
 #
 #   1. Erased flash reads 0xFF.
 #   2. A bare POKE into a FLASH bank does nothing (the bank is locked).
 #   3. The JEDEC unlock + byte-program sequence writes the byte.
-#   4. A sector erase sets the whole 4 KB sector back to 0xFF.
+#   4. A sector erase sets the whole 4 KB sector back to 0xFF. This
+#      removes the bank-switching routine of bank 9 too: harmless here, as
+#      every start takes a fresh card, but not on a module in use.
 #
-# Bank select: POKE &6808+N  (pin 18 / S5 on the PC-1500A, low nibble = N).
-# Here N=9 -> FLASH bank 9.
+# Bank select: POKE &6800+N  (pin 18 / S5 on the PC-1500A, low nibble = N).
+# Here N=9 -> FLASH bank 9. On a PC-1500 it is POKE &5800+N (S3).
 #
 # SST39SF010A command set, low-11-bit decode, so the firmware's real
 # &1555/&2AAA addresses are used (not the datasheet's &5555/&2AAA):
@@ -68,4 +71,4 @@ keys:
   - type: PEEK &200
   - expect: 255
   - key: cl
-  - type: POKE &6808,0
+  - type: POKE &6800,0
