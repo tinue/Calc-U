@@ -1,13 +1,13 @@
 #pragma once
-#include <cstdint>
+#include <array>
 #include <vector>
 
-// Geometry of the 12-digit LED display, shared so every frontend draws the
-// same segment shapes; each frontend does its own painting (shear, glow,
-// bloom). See docs/developer/App-Layer.md § "LED Display Rendering".
+// The 12-digit LED display's shapes and colours, shared so every frontend
+// draws the same digits; a frontend only fills them. See
+// docs/developer/App-Layer.md § "LED Display Rendering".
 //
-// Coordinates are in one digit cell (origin top-left, width w, height h),
-// before the per-digit shear. Cell i (0 = rightmost) sits at x = (11 − i) × w;
+// Coordinates are in one digit cell (origin top-left, width w, height h), the
+// digits' slant included. Cell i (0 = rightmost) sits at x = (11 − i) × w;
 // cell 11 also carries the "C" annunciator.
 
 namespace cu59 {
@@ -15,34 +15,29 @@ namespace cu59 {
 enum class LedStyle { Modernized = 0, Classic = 1 };  ///< [display] led-style (app/Settings.hpp)
 
 struct LedPoint { double x, y; };
+struct LedColour { double r, g, b; };
+using LedShape = std::vector<LedPoint>;   ///< a closed convex polygon
 
-struct LedStyleParams {
-    double slant;                 ///< shear x' = x + slant × (h − y): bottom fixed
-    double activeR, activeG, activeB;
-    double inactiveR, inactiveG, inactiveB, inactiveAlpha;
-    double glowBlurPerWidth;      ///< glow blur radius per segment width (classic: per dot radius)
-    double glowOpacity;
-    double bloomBlurPerWidth;     ///< modernized only: second, tighter glow at full opacity
+/// What lights up as one: its shapes, and the shapes to blur for the glow
+/// under them. All polygons turn the same way: filled as one path by the
+/// non-zero winding rule, overlapping ones count once.
+struct LedPart { std::vector<LedShape> shapes, glow; };
+
+struct LedGeometry {
+    std::array<LedPart, 7> segments;   ///< A–G (bit 0–6)
+    LedPart decimalPoint;              ///< the same in every style
+    LedColour active, glow;
+    LedColour inactive;
+    double inactiveAlpha;              ///< 0: an unlit segment does not show
+    double glowBlur, glowOpacity;      ///< blur: the Gaussian's standard deviation
+    double bloomBlur;                  ///< a second, tighter glow at full opacity; 0: none
 };
-const LedStyleParams& ledStyleParams(LedStyle style);
 
-/// Modernized: one hexagonal chamfered polygon per segment A–G (bit 0–6).
-std::vector<std::vector<LedPoint>> modernizedSegments(double w, double h);
-/// Width of a modernized segment (the glow radii scale with it).
-double modernizedSegmentWidth(double w);
+/// Modernized: one hexagonal chamfered polygon per segment. Classic: the LED
+/// chips of a TI-59, each segment a row of separate bars.
+LedGeometry ledGeometry(LedStyle style, double w, double h);
 
-/// Classic: each segment A–G as a grid of dots (centres) of one radius.
-struct DotSegment { std::vector<LedPoint> centres; double radius; };
-std::vector<DotSegment> classicSegments(double w, double h);
-
-/// Decimal point of a cell, drawn unsheared: centre and diameter.
-struct LedDot { double cx, cy, diameter; };
-LedDot decimalPoint(double w, double h);
-
-/// The decimal point's glow uses the modernized parameters in both styles.
-inline constexpr double kDecimalGlowBlurPerDiameter = 0.8;
-inline constexpr double kDecimalGlowOpacity = 0.6;
 /// Display background (dark red-black).
-inline constexpr double kLedBackgroundR = 0.05, kLedBackgroundG = 0.0, kLedBackgroundB = 0.0;
+inline constexpr LedColour kLedBackground{0.05, 0.0, 0.0};
 
 } // namespace cu59

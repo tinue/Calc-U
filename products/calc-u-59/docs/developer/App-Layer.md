@@ -74,7 +74,7 @@ wrappers in `frontends/swift/Bridge/`, which only translate types (§ "Bridge La
 | `KeyboardLayout` | Canvas geometry, key rects, widened hit test; `PointerTracker` (hold the display for full speed, one held key, drag between keys — Qt and web) |
 | `KeyNames` | Keycode mnemonics, operand-step grammar |
 | `SevenSegment` | 7-segment pattern of every display glyph |
-| `LedGeometry` | Segment polygons (modernized), dot grids (classic), decimal point, style parameters |
+| `LedGeometry` | The shapes, glow and colours of a digit cell, per style |
 | `Bcd` | Register BCD encoding, register lines, `parseDecimal` (a `data:` value) |
 | `Settings` | The settings file `Calc-U-59.ini`: `settingsDecl()` with every key, default and accepted value (read and written through the library's `calcu::settings::SettingsFile`), and typed calls for what a frontend reads itself: the Qt6 window state (`windowState`) |
 | `TextUtil` | String helpers that behave as Foundation's (`.newlines` splitting, whitespace trimming, `Int(_:radix:)`), edge cases included |
@@ -526,10 +526,11 @@ differ.
   font. Zero suppression happens in the core (`TMC0501`), which reports
   suppressed positions as not driven; `ledCell` blanks a position at
   level 0. All three renderers call it.
-- Shapes: `LedGeometry` — hexagonal segments (modernized) or dot grids
-  (classic), the decimal point, and per style the slant (bottom fixed; shear
-  0.14, about 8°, modernized; 0.1139, about 6.5°, classic), colours and glow radii. The decimal point is not
-  sheared.
+- Shapes: `ledGeometry(style, w, h)` gives one cell's polygons in place, the
+  slant included: hexagonal segments (modernized) or the rows of bars of a
+  TI-59's LED chips (classic), and the decimal point, a slanted bar set apart
+  from the digit, the same in both styles; with them the shapes to blur for
+  the glow, the blurs and the colours. Classic does not draw unlit segments.
 - Brightness: `LedFrame` gives 0–255 per digit and decimal point
   (`DisplayPov`).
 - Each frontend paints a blurred glow (and, modernized, a tighter bloom)
@@ -759,8 +760,7 @@ change in Settings applies at once.
 ## Tests and goldens
 
 `tests/` (CTest target `CalcU59Tests`, run from the product folder) covers
-the modules, with the ROMs from `roms/` (`LedGeometry` has no test of its
-own). A second target,
+the modules, with the ROMs from `roms/`. A second target,
 `CalcU59TraceReader`, runs `tools/read_trace.py` on the trace the tests wrote
 (`build/trace-test.bin`, `tests/trace_tests.cpp`), so the reader stays in
 step with `TraceWriter`. The key names and the file formats are checked

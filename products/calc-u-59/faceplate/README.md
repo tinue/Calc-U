@@ -25,7 +25,7 @@ uv run faceplate/build_svg_ti59.py --led 3.141592654 --card frontends/swift/App/
 ```
 
 Options of `build_svg_ti59.py`: `--model 59|58`, `--led TEXT`,
-`--led-style modernized|classic|original`, `--card PNG`,
+`--led-style modernized|classic`, `--card PNG`,
 `--legend target|warm|rich|card|satin|metal` (legend ink, default warm),
 `--keep-svg`, `--no-png`, `-o` (required; the PNG and `<name>-layout.json`
 go next to it). `build_cards.py`: `--keep-svg`, `--no-png`, `-o DIR`.
@@ -44,11 +44,9 @@ go next to it). `build_cards.py`: `--keep-svg`, `--no-png`, `-o DIR`.
 
 The layers of the SVG are listed in the header of `build_svg_ti59.py`.
 
-- **Sample digits** (`--led`): `modernized` and `classic` are the app's two
-  styles (`app/LedGeometry`); `original`
-  exists only here: the LED chips of a TI-59 as measured on macro photos, each
-  segment a row of separate small bars with a slight glow, no unlit segments. Its
-  numbers are in `ORIGINAL`.
+- **Sample digits** (`--led`): the app's two styles, with the numbers of
+  `app/LedGeometry`. `classic` is the LED chips of a TI-59, measured on macro
+  photos: each segment a row of separate small bars with a slight glow.
 
 ## The cue cards
 

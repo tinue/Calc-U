@@ -51,20 +51,58 @@ static CGRect cgFrame(const cu59::CueCardFrame& f) {
     return CGRectMake(f.cx - f.width / 2, f.cy - f.height / 2, f.width, f.height);
 }
 
-@interface TILedStyle ()
-@property (nonatomic, readwrite) CGFloat slant;
-@property (nonatomic, readwrite) CGFloat activeR, activeG, activeB;
-@property (nonatomic, readwrite) CGFloat inactiveR, inactiveG, inactiveB, inactiveAlpha;
-@property (nonatomic, readwrite) CGFloat glowBlurPerWidth, glowOpacity, bloomBlurPerWidth;
-@end
-@implementation TILedStyle
-@end
+static id cgPath(const std::vector<cu59::LedShape>& shapes) {
+    CGMutablePathRef path = CGPathCreateMutable();
+    for (const auto& shape : shapes) {
+        bool first = true;
+        for (const auto& p : shape) {
+            if (first) CGPathMoveToPoint(path, nullptr, p.x, p.y);
+            else CGPathAddLineToPoint(path, nullptr, p.x, p.y);
+            first = false;
+        }
+        CGPathCloseSubpath(path);
+    }
+    return CFBridgingRelease(path);
+}
 
-@interface TILedDotSegment ()
-@property (nonatomic, readwrite, copy) NSArray<NSValue *> *centres;
-@property (nonatomic, readwrite) CGFloat radius;
-@end
-@implementation TILedDotSegment
+@implementation TILedGeometry {
+    cu59::LedGeometry _g;
+    NSArray* _shapes;   // CGPath: segments A–G, the decimal point
+    NSArray* _glows;
+}
+- (instancetype)initWithGeometry:(cu59::LedGeometry)g {
+    if ((self = [super init])) {
+        NSMutableArray* shapes = [NSMutableArray array];
+        NSMutableArray* glows = [NSMutableArray array];
+        for (const auto& s : g.segments) {
+            [shapes addObject:cgPath(s.shapes)];
+            [glows addObject:cgPath(s.glow)];
+        }
+        [shapes addObject:cgPath(g.decimalPoint.shapes)];
+        [glows addObject:cgPath(g.decimalPoint.glow)];
+        _shapes = shapes;
+        _glows = glows;
+        _g = std::move(g);
+    }
+    return self;
+}
+- (CGPathRef)segment:(NSInteger)bit { return (__bridge CGPathRef)_shapes[static_cast<NSUInteger>(bit)]; }
+- (CGPathRef)segmentGlow:(NSInteger)bit { return (__bridge CGPathRef)_glows[static_cast<NSUInteger>(bit)]; }
+- (CGPathRef)decimalPoint { return (__bridge CGPathRef)_shapes[7]; }
+- (CGPathRef)decimalPointGlow { return (__bridge CGPathRef)_glows[7]; }
+- (CGFloat)activeR { return _g.active.r; }
+- (CGFloat)activeG { return _g.active.g; }
+- (CGFloat)activeB { return _g.active.b; }
+- (CGFloat)glowR { return _g.glow.r; }
+- (CGFloat)glowG { return _g.glow.g; }
+- (CGFloat)glowB { return _g.glow.b; }
+- (CGFloat)inactiveR { return _g.inactive.r; }
+- (CGFloat)inactiveG { return _g.inactive.g; }
+- (CGFloat)inactiveB { return _g.inactive.b; }
+- (CGFloat)inactiveAlpha { return _g.inactiveAlpha; }
+- (CGFloat)glowBlur { return _g.glowBlur; }
+- (CGFloat)glowOpacity { return _g.glowOpacity; }
+- (CGFloat)bloomBlur { return _g.bloomBlur; }
 @end
 
 static std::vector<cu59::LabelSpan> spansFrom(NSArray<TILabelSpan*>* spans) {
@@ -148,56 +186,9 @@ static std::vector<cu59::LabelSpan> spansFrom(NSArray<TILabelSpan*>* spans) {
 + (uint32_t)cueCardWashColor { return cu59::kCueCardWashColor; }
 + (CGFloat)cueCardWashAlpha { return cu59::kCueCardWashAlpha; }
 
-+ (TILedStyle *)ledStyle:(NSInteger)style {
-    const cu59::LedStyleParams& p = cu59::ledStyleParams(static_cast<cu59::LedStyle>(style));
-    TILedStyle* t = [[TILedStyle alloc] init];
-    t.slant = p.slant;
-    t.activeR = p.activeR; t.activeG = p.activeG; t.activeB = p.activeB;
-    t.inactiveR = p.inactiveR; t.inactiveG = p.inactiveG; t.inactiveB = p.inactiveB; t.inactiveAlpha = p.inactiveAlpha;
-    t.glowBlurPerWidth = p.glowBlurPerWidth;
-    t.glowOpacity = p.glowOpacity;
-    t.bloomBlurPerWidth = p.bloomBlurPerWidth;
-    return t;
++ (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h {
+    return [[TILedGeometry alloc] initWithGeometry:cu59::ledGeometry(static_cast<cu59::LedStyle>(style), w, h)];
 }
-
-+ (NSArray<NSArray<NSValue *> *> *)modernizedSegmentsWidth:(CGFloat)w height:(CGFloat)h {
-    NSMutableArray* out = [NSMutableArray arrayWithCapacity:7];
-    for (const auto& poly : cu59::modernizedSegments(w, h)) {
-        NSMutableArray* pts = [NSMutableArray arrayWithCapacity:poly.size()];
-        for (const auto& p : poly) {
-            CGPoint pt = CGPointMake(p.x, p.y);
-            [pts addObject:[NSValue valueWithBytes:&pt objCType:@encode(CGPoint)]];
-        }
-        [out addObject:pts];
-    }
-    return out;
-}
-
-+ (CGFloat)modernizedSegmentWidth:(CGFloat)w { return cu59::modernizedSegmentWidth(w); }
-
-+ (NSArray<TILedDotSegment *> *)classicSegmentsWidth:(CGFloat)w height:(CGFloat)h {
-    NSMutableArray* out = [NSMutableArray arrayWithCapacity:7];
-    for (const auto& seg : cu59::classicSegments(w, h)) {
-        TILedDotSegment* t = [[TILedDotSegment alloc] init];
-        NSMutableArray* pts = [NSMutableArray arrayWithCapacity:seg.centres.size()];
-        for (const auto& c : seg.centres) {
-            CGPoint p = CGPointMake(c.x, c.y);
-            [pts addObject:[NSValue valueWithBytes:&p objCType:@encode(CGPoint)]];
-        }
-        t.centres = pts;
-        t.radius = seg.radius;
-        [out addObject:t];
-    }
-    return out;
-}
-
-+ (CGRect)decimalPointWidth:(CGFloat)w height:(CGFloat)h {
-    cu59::LedDot d = cu59::decimalPoint(w, h);
-    return CGRectMake(d.cx - d.diameter / 2, d.cy - d.diameter / 2, d.diameter, d.diameter);
-}
-
-+ (CGFloat)decimalGlowBlurPerDiameter { return cu59::kDecimalGlowBlurPerDiameter; }
-+ (CGFloat)decimalGlowOpacity { return cu59::kDecimalGlowOpacity; }
 
 + (CGFloat)printerWidthUnits { return double(pc100cpaper::kPaperWidth) / calcu::paper::kPerUnit; }
 + (CGFloat)printerDotRadiusFraction { return pc100cpaper::kDotRadiusFraction; }

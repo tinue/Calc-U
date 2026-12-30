@@ -51,7 +51,8 @@ and no printer.
 ## Display and keyboard
 
 - `[display] led-style`: how the display draws its segments:
-  `modernized` (the default) or `classic`.
+  `modernized` (the default), solid segments, or `classic`, rows of small
+  bars like the LEDs of the original.
 - `[keyboard] feedback`: what a key press gives back on a touch screen:
   `off` (the default), `haptic` or `click` (iPhone and iPad; the browser
   in its portrait layout).

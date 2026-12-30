@@ -14,122 +14,51 @@ struct LEDDisplayView: View, Equatable {
             let digitWidth = size.width / 12.0
             let height     = size.height
 
-            // Style parameters and segment geometry: app/LedGeometry.hpp.
-            let style = TIViewRules.ledStyle(fontStyle.rawValue)
-            let slant = style.slant
-            let geometry = LEDGeometry(fontStyle: fontStyle, width: digitWidth, height: height)
+            // Shapes and colours of one digit cell: app/LedGeometry.hpp.
+            let geometry = TIViewRules.ledGeometry(fontStyle.rawValue, width: digitWidth, height: height)
+            let inactive = Color(red: geometry.inactiveR, green: geometry.inactiveG, blue: geometry.inactiveB,
+                                 opacity: geometry.inactiveAlpha)
 
             for i in 0..<12 {
-                let x = CGFloat(11 - i) * digitWidth
-                let rect = CGRect(x: x, y: 0, width: digitWidth, height: height)
+                var cell = ctx
+                cell.translateBy(x: CGFloat(11 - i) * digitWidth, y: 0)
 
-                var cOpacity = 0.0     // the position's brightness, or the fading "C"
+                var opacity = 0.0     // the position's brightness, or the fading "C"
                 let segs = TISharedTables.ledCell(index: i, glyph: segments[i], level: levels[i],
-                                                  calcOpacity: calcIndicatorOpacity, opacity: &cOpacity)
-
-                // Slant transform for the digit
-                var digitCtx = ctx
-                digitCtx.translateBy(x: rect.minX, y: rect.minY)
-                // Shear: x' = x + slant * (height - y). To fix bottom, we shift right by slant*height.
-                digitCtx.concatenate(CGAffineTransform(1, 0, -slant, 1, height * slant, 0))
-
-                drawSegments(ctx: &digitCtx, geometry: geometry, style: style, segments: segs, segmentOpacity: cOpacity)
-
-                // Decimal point of this position at its own brightness.
-                if dpLevels[i] > 0 {
-                    var dpCtx = ctx
-                    drawDecimalPoint(ctx: &dpCtx, rect: geometry.decimalPoint.offsetBy(dx: rect.minX, dy: rect.minY),
-                                     style: style, opacity: Double(dpLevels[i]) / 255.0)
+                                                  calcOpacity: calcIndicatorOpacity, opacity: &opacity)
+                var lit = Path(), glow = Path()
+                for bit in 0..<7 {
+                    if (segs >> UInt8(bit)) & 1 == 1 {
+                        lit.addPath(Path(geometry.segment(bit)))
+                        glow.addPath(Path(geometry.segmentGlow(bit)))
+                    } else if geometry.inactiveAlpha > 0 {
+                        cell.fill(Path(geometry.segment(bit)), with: .color(inactive))
+                    }
                 }
+                draw(in: cell, geometry: geometry, lit: lit, glow: glow, opacity: opacity)
+                // The decimal point at its own brightness.
+                draw(in: cell, geometry: geometry, lit: Path(geometry.decimalPoint()), glow: Path(geometry.decimalPointGlow()),
+                     opacity: Double(dpLevels[i]) / 255.0)
             }
         }
         .background(Color(red: 0.05, green: 0.0, blue: 0.0))
     }
 
-    // MARK: - Display character decode (B-register table)
-
     // Segment patterns (bit 0=A top … 6=G middle) come from
     // app/SevenSegment.hpp — never from a font.
 
-    // MARK: - Drawing
-
-    /// One digit cell's shapes, computed once per frame (app/LedGeometry.hpp).
-    private struct LEDGeometry {
-        var polygons: [Path] = []                       // modernized: segments A–G
-        var segmentWidth: CGFloat = 0
-        var dots: [(centres: [CGPoint], radius: CGFloat)] = []   // classic: segments A–G
-        var decimalPoint: CGRect
-
-        init(fontStyle: LEDFontStyle, width w: CGFloat, height h: CGFloat) {
-            decimalPoint = TIViewRules.decimalPoint(width: w, height: h)
-            if fontStyle == .classic {
-                dots = TIViewRules.classicSegments(width: w, height: h).map { seg in
-                    (seg.centres.map { $0.cgPoint }, seg.radius)
-                }
-            } else {
-                segmentWidth = TIViewRules.modernizedSegmentWidth(w)
-                polygons = TIViewRules.modernizedSegments(width: w, height: h).map { pts in
-                    var p = Path()
-                    p.addLines(pts.map { $0.cgPoint })
-                    p.closeSubpath()
-                    return p
-                }
-            }
+    /// The blurred glow, the tighter bloom where the style has one, and the crisp shapes over them.
+    private func draw(in ctx: GraphicsContext, geometry: TILedGeometry, lit: Path, glow: Path, opacity: Double) {
+        guard opacity > 0, !lit.isEmpty else { return }
+        let glowColor = Color(red: geometry.glowR, green: geometry.glowG, blue: geometry.glowB)
+        func blurred(_ radius: CGFloat, _ layerOpacity: Double) {
+            var layer = ctx
+            layer.addFilter(.blur(radius: radius))
+            layer.fill(glow, with: .color(glowColor.opacity(layerOpacity * opacity)))
         }
-    }
-
-    // Draw a glowing path (reusable helper for both modernized and classic styles)
-    private func drawGlowingPath(ctx: inout GraphicsContext, path: Path, color: Color,
-                                blurRadius: CGFloat, glowOpacity: Double, segmentOpacity: Double) {
-        var glow = ctx
-        glow.addFilter(.blur(radius: blurRadius))
-        glow.fill(path, with: .color(color.opacity(glowOpacity * segmentOpacity)))
-    }
-
-    private func drawSegments(ctx: inout GraphicsContext, geometry: LEDGeometry, style: TILedStyle,
-                              segments: UInt8, segmentOpacity: Double) {
-        let activeColor = Color(red: style.activeR, green: style.activeG, blue: style.activeB)
-        let inactiveColor = Color(red: style.inactiveR, green: style.inactiveG, blue: style.inactiveB,
-                                  opacity: style.inactiveAlpha)
-        if fontStyle == .classic {
-            // Classic: each segment a grid of dots, each dot with its own glow.
-            for (bit, seg) in geometry.dots.enumerated() {
-                let active = (segments >> UInt8(bit)) & 1 == 1
-                let color = active ? activeColor.opacity(segmentOpacity) : inactiveColor
-                for c in seg.centres {
-                    let dot = Path(ellipseIn: CGRect(x: c.x - seg.radius, y: c.y - seg.radius,
-                                                     width: seg.radius * 2, height: seg.radius * 2))
-                    if active {
-                        drawGlowingPath(ctx: &ctx, path: dot, color: color, blurRadius: seg.radius * style.glowBlurPerWidth,
-                                        glowOpacity: style.glowOpacity, segmentOpacity: segmentOpacity)
-                    }
-                    ctx.fill(dot, with: .color(color))
-                }
-            }
-        } else {
-            // Modernized: hexagonal segments with a glow and a tighter bloom.
-            let sw = geometry.segmentWidth
-            for (bit, path) in geometry.polygons.enumerated() {
-                let active = (segments >> bit) & 1 == 1
-                if active {
-                    drawGlowingPath(ctx: &ctx, path: path, color: activeColor, blurRadius: sw * style.glowBlurPerWidth,
-                                    glowOpacity: style.glowOpacity, segmentOpacity: segmentOpacity)
-                    drawGlowingPath(ctx: &ctx, path: path, color: activeColor, blurRadius: sw * style.bloomBlurPerWidth,
-                                    glowOpacity: 1.0, segmentOpacity: segmentOpacity)
-                }
-                ctx.fill(path, with: .color(active ? activeColor.opacity(segmentOpacity) : inactiveColor))
-            }
-        }
-    }
-
-    private func drawDecimalPoint(ctx: inout GraphicsContext, rect: CGRect, style: TILedStyle, opacity: Double) {
-        // The decimal point glows with the modernized parameters in both styles.
-        let activeColor = Color(red: 1.0, green: 0.1, blue: 0.1)
-        let path = Path(ellipseIn: rect)
-        drawGlowingPath(ctx: &ctx, path: path, color: activeColor,
-                        blurRadius: rect.width * TIViewRules.decimalGlowBlurPerDiameter,
-                        glowOpacity: TIViewRules.decimalGlowOpacity, segmentOpacity: opacity)
-        ctx.fill(path, with: .color(activeColor.opacity(opacity)))
+        blurred(geometry.glowBlur, geometry.glowOpacity)
+        if geometry.bloomBlur > 0 { blurred(geometry.bloomBlur, 1) }
+        ctx.fill(lit, with: .color(Color(red: geometry.activeR, green: geometry.activeG, blue: geometry.activeB).opacity(opacity)))
     }
 }
 
@@ -142,14 +71,4 @@ struct LEDDisplayView: View, Equatable {
         fontStyle:     .modernized
     )
     .frame(width: 360, height: 50)
-}
-
-private extension NSValue {
-    /// The boxed CGPoint (TIViewRules boxes points with @encode(CGPoint)), read
-    /// through getValue as the bridge boxed it.
-    var cgPoint: CGPoint {
-        var p = CGPoint.zero
-        getValue(&p, size: MemoryLayout<CGPoint>.size)
-        return p
-    }
 }

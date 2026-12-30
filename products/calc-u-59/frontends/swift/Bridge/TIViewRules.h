@@ -46,18 +46,17 @@ typedef struct {
 @property (nonatomic, readonly) BOOL hasId;
 @end
 
-/// LED style parameters (app/LedGeometry.hpp); style 0 modernized, 1 classic.
-@interface TILedStyle : NSObject
-@property (nonatomic, readonly) CGFloat slant;
+/// One digit cell of the LED display (app/LedGeometry.hpp): its shapes in
+/// place, the glow's under them, colours and blurs (standard deviations).
+@interface TILedGeometry : NSObject
+- (CGPathRef)segment:(NSInteger)bit CF_RETURNS_NOT_RETAINED;       ///< A–G = 0–6
+- (CGPathRef)segmentGlow:(NSInteger)bit CF_RETURNS_NOT_RETAINED;
+- (CGPathRef)decimalPoint CF_RETURNS_NOT_RETAINED;
+- (CGPathRef)decimalPointGlow CF_RETURNS_NOT_RETAINED;
 @property (nonatomic, readonly) CGFloat activeR, activeG, activeB;
-@property (nonatomic, readonly) CGFloat inactiveR, inactiveG, inactiveB, inactiveAlpha;
-@property (nonatomic, readonly) CGFloat glowBlurPerWidth, glowOpacity, bloomBlurPerWidth;
-@end
-
-/// A classic-style segment: dot centres (CGPoint values) of one radius.
-@interface TILedDotSegment : NSObject
-@property (nonatomic, readonly, copy) NSArray<NSValue *> *centres;
-@property (nonatomic, readonly) CGFloat radius;
+@property (nonatomic, readonly) CGFloat glowR, glowG, glowB;
+@property (nonatomic, readonly) CGFloat inactiveR, inactiveG, inactiveB, inactiveAlpha;   ///< alpha 0: not drawn
+@property (nonatomic, readonly) CGFloat glowBlur, glowOpacity, bloomBlur;                 ///< bloom 0: none
 @end
 
 /// A button of a debug tab's header (cu59::debugHeader), left to right.
@@ -87,15 +86,8 @@ typedef struct {
 @property (class, readonly) uint32_t cueCardWashColor;
 @property (class, readonly) CGFloat cueCardWashAlpha;
 // ── LED (app/LedGeometry.hpp, app/SevenSegment.hpp) ───────────────────
-+ (TILedStyle *)ledStyle:(NSInteger)style;
-/// Modernized: seven closed polygons (segments A–G) in a w × h digit cell.
-+ (NSArray<NSArray<NSValue *> *> *)modernizedSegmentsWidth:(CGFloat)w height:(CGFloat)h NS_SWIFT_NAME(modernizedSegments(width:height:));
-+ (CGFloat)modernizedSegmentWidth:(CGFloat)w;
-+ (NSArray<TILedDotSegment *> *)classicSegmentsWidth:(CGFloat)w height:(CGFloat)h NS_SWIFT_NAME(classicSegments(width:height:));
-/// Decimal point rect (unsheared) in a w × h digit cell.
-+ (CGRect)decimalPointWidth:(CGFloat)w height:(CGFloat)h NS_SWIFT_NAME(decimalPoint(width:height:));
-@property (class, readonly) CGFloat decimalGlowBlurPerDiameter;
-@property (class, readonly) CGFloat decimalGlowOpacity;
+/// style: 0 modernized, 1 classic.
++ (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h;
 
 // ── PC-100C paper (core/PC100CPaper.hpp; the paper panel) ─────────────────
 /// The paper's width in the unit (the dot pitch): the 2.5 inch roll, 147.67.
