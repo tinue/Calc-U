@@ -19,7 +19,7 @@ Fonts, font metrics, the output buffer, rich text and the rendering are in tools
 Layers (bottom to top):
   body        black keyboard panel
   display     dark red glass panel; inside it the LED digits (group led, cells as in
-              app/LedGeometry: 12 cells, cell 0 rightmost, modernized segments; empty unless --led)
+              app/LedGeometry: 12 cells, cell 0 rightmost, drawn in --led-style; empty unless --led)
   print-text  printed legends above the keys (second functions, A'..E')
   keys        flat caps in a black gap, lit from the top (a highlight along each cap's top edge,
               around its top corners and down its sides; a shadow below each well), and their
@@ -29,8 +29,8 @@ Layers (bottom to top):
               red display glass the card slides under. Group card holds the card art, card-wash
               the wash.
 
-Usage: build_svg_ti59.py [--model 59|58] [--led 3.141592654] [--card MagnetCard.png]
-                         [--legend warm] [--keep-svg] [--no-png] -o out.svg
+Usage: build_svg_ti59.py [--model 59|58] [--led 3.141592654] [--led-style original]
+                         [--card MagnetCard.png] [--legend warm] [--keep-svg] [--no-png] -o out.svg
 Writes the SVG to -o, the PNG next to it (rendered with headless Chrome, losslessly optimised
 with oxipng; the SVG is deleted unless --keep-svg) and <name>-layout.json (canvas, display, LED cells, card window and wash, key rects).
 Without --led and --card: the faceplate (LED off, no card); with them, a preview.
@@ -77,6 +77,16 @@ CAPS = {  # face, label; the lettering on the brown caps is the same cream as th
 GAP = "#030303"            # the black gap around every cap
 LED_ON = "#ff1a1a"         # LedGeometry modernized: active (1.0, 0.1, 0.1)
 LED_OFF = "#330000"        # inactive (0.2, 0, 0) at alpha 0.2
+CLASSIC_ON = "#ff3333"     # LedGeometry classic: active (1.0, 0.2, 0.2)
+# --led-style original, after a photo of a lit TI-59: a segment is a thin line, nearly white in
+# its middle, in a wide halo of saturated red that also half fills the digit; unlit segments do
+# not show. Lengths are fractions of the digit height. The camera turns the red to magenta; the
+# colours here are the red the eye sees.
+ORIGINAL = dict(aspect=0.50, slant=0.09, line=0.052, gap=0.008,        # digit width, shear, core line, gap at a joint
+                halo=0.15, halo_blur=0.022, halo_color="#f5001d", halo_alpha=0.80,   # the red band around a line
+                glow_blur=0.085, glow_color="#ff0a22", glow_alpha=0.85,              # the light spilt around it
+                edge_color="#ff3b42", core_color="#ffa39b", core=0.60,               # line, and its hot middle (of its width)
+                dot=0.105, dot_gap=0.125)                                             # decimal point, distance from segment C
 WASH, WASH_ALPHA = "#1a0505", 0.4   # app/CueCard.hpp kCueCardWashColor / kCueCardWashAlpha
 
 # ---------------------------------------------------------------- geometry
@@ -309,6 +319,10 @@ def defs():
   <stop offset="0.36" stop-color="#ffffff" stop-opacity="0"/>
   <stop offset="1" stop-color="#000000" stop-opacity="0"/>
 </linearGradient>
+<filter id="ledHalo" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['halo_blur'] * digit_height():.1f}"/></filter>
+<filter id="ledSpill" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['glow_blur'] * digit_height():.1f}"/></filter>
+<filter id="ledSoft" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{0.006 * digit_height():.1f}"/></filter>
+<filter id="ledClassicGlow" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{1.3 * classic_segments(DISPLAY['w'] / CELLS, DISPLAY['h'])[1] / 2:.1f}"/></filter>
 {legend_gradient()}
 <clipPath id="cardClip"><rect x="{CARD['x']}" y="{CARD['y']}" width="{CARD['w']}" height="{CARD['h']}"/></clipPath>
 """)
@@ -364,6 +378,92 @@ def led_segments(w, h):
             hs(px + sw / 2 + gap, midy - sw / 2, hl)]
 
 
+def classic_segments(w, h):
+    """LedGeometry::classicSegments: the dot centres of segments A..G in one cell, and the largest dot radius."""
+    px, py = w * 0.22, h * 0.10
+    rw, rh = w - 2 * px, h - 2 * py
+    sw, hh, maxx, maxy, midy = rw * 0.16, rh / 2, px + rw, py + rh, py + rh / 2
+    n = rw - 2 * sw
+    segs, largest = [], 0
+    for horizontal, x, y, length in ((True, px + sw, py, n), (False, maxx - sw, py, hh), (False, maxx - sw, midy, hh),
+                                     (True, px + sw, maxy - sw, n), (False, px, midy, hh), (False, px, py, hh),
+                                     (True, px + sw, midy - sw / 2, n)):
+        count = max(2, int(length / (sw / 2)))
+        cols, rows = (count, 2) if horizontal else (2, count)
+        dx, dy = (length / cols, sw / rows) if horizontal else (sw / cols, length / rows)
+        radius = min(dx, dy) * 0.45
+        largest = max(largest, radius)
+        segs.append([(x + (c + 0.5) * dx, y + (r + 0.5) * dy, radius) for r in range(rows) for c in range(cols)])
+    return segs, largest
+
+
+def digit_height():
+    return DISPLAY["h"] * 0.8
+
+
+def original_lines(w, h):
+    """The centre lines of segments A..G in one cell: the emulator's digit height, the original's proportions."""
+    dh = digit_height()
+    dw = dh * ORIGINAL["aspect"]
+    sw, gap = ORIGINAL["line"] * dh, ORIGINAL["gap"] * dh
+    x0, y0 = (w - dw) / 2 + sw / 2, (h - dh) / 2 + sw / 2
+    x1, y1, ym = x0 + dw - sw, y0 + dh - sw, h / 2
+    a, b = x0 + sw / 2 + gap, x1 - sw / 2 - gap   # the horizontal lines end at the vertical ones
+    top, bottom = y0 - sw / 2, y1 + sw / 2
+    return [(a, y0, b, y0), (x1, top, x1, ym - gap), (x1, ym + gap, x1, bottom), (a, y1, b, y1),
+            (x0, ym + gap, x0, bottom), (x0, top, x0, ym - gap), (a, ym, b, ym)]
+
+
+def led_original(cells, cw, ch):
+    o, dh = ORIGINAL, digit_height()
+    lines, points = original_lines(cw, ch), []
+    path = ""
+    for col, (c, dp) in enumerate(cells):
+        ox, oy = DISPLAY["x"] + col * cw, DISPLAY["y"]
+
+        def at(x, y):   # sheared about the middle: the digit stays centred in its cell
+            return ox + x + o["slant"] * (ch / 2 - y), oy + y
+        for i, (xa, ya, xb, yb) in enumerate(lines):
+            if "ABCDEFG"[i] in GLYPHS.get(c, ""):
+                (x0, y0), (x1, y1) = at(xa, ya), at(xb, yb)
+                path += f"M{x0:.1f},{y0:.1f}L{x1:.1f},{y1:.1f}"
+        if dp:
+            x, y = at(lines[2][0] + o["dot_gap"] * dh, (ch + dh) / 2 - o["dot"] * dh / 2)
+            points.append((x, y))
+
+    def draw(name, width, color, alpha=1.0, blur=""):
+        """All lit lines at one width; a decimal point grows by as much as a line does."""
+        r = (o["dot"] * dh + (width - o["line"]) * dh) / 2 if width >= o["line"] else o["dot"] * dh * width / o["line"] / 2
+        dots = "".join(f'<rect x="{x - r:.1f}" y="{y - r:.1f}" width="{2 * r:.1f}" height="{2 * r:.1f}" rx="{r * 0.5:.1f}" '
+                       f'stroke="none" fill="{color}"/>' for x, y in points)
+        cap = "round" if width > o["line"] else "butt"   # the halo closes round the corners
+        emit(f'<g id="{name}" fill="none" stroke="{color}" stroke-width="{width * dh:.1f}" stroke-linecap="{cap}" opacity="{alpha}"'
+             f'{f""" filter="url(#{blur})" """ if blur else ""}><path d="{path}"/>{dots}</g>')
+    draw("led-spill", o["halo"], o["glow_color"], o["glow_alpha"], "ledSpill")
+    draw("led-halo", o["halo"], o["halo_color"], o["halo_alpha"], "ledHalo")
+    draw("led-on", o["line"], o["edge_color"], blur="ledSoft")
+    draw("led-core", o["line"] * o["core"], o["core_color"], blur="ledSoft")
+
+
+def led_classic(cells, cw, ch):
+    slant, segs = 0.1139, classic_segments(cw, ch)[0]
+    lit, unlit = "", ""
+    for col, (c, dp) in enumerate(cells):
+        ox, oy = DISPLAY["x"] + col * cw, DISPLAY["y"]
+        for i, dots in enumerate(segs):
+            text = "".join(f'<circle cx="{ox + x + slant * (ch - y):.1f}" cy="{oy + y:.1f}" r="{r:.2f}"/>' for x, y, r in dots)
+            if "ABCDEFG"[i] in GLYPHS.get(c, ""):
+                lit += text
+            else:
+                unlit += text
+        if dp:
+            s = ch * 0.13
+            lit += f'<circle cx="{ox + cw - s * 0.6:.1f}" cy="{oy + ch - s * 0.9:.1f}" r="{s / 2:.1f}"/>'
+    emit(f'<g id="led-off" fill="{LED_OFF}" fill-opacity="0.2">{unlit}</g>')
+    emit(f'<g id="led-glow" fill="{CLASSIC_ON}" opacity="0.65" filter="url(#ledClassicGlow)">{lit}</g>')
+    emit(f'<g id="led-on" fill="{CLASSIC_ON}">{lit}</g>')
+
+
 GLYPHS = {"0": "ABCDEF", "1": "BC", "2": "ABDEG", "3": "ABCDG", "4": "BCFG", "5": "ACDFG", "6": "ACDEFG",
           "7": "ABC", "8": "ABCDEFG", "9": "ABCDFG", "-": "G", "E": "ADEFG", "C": "ADEF", " ": ""}
 
@@ -380,7 +480,7 @@ def cells_from_text(text):
     return [(" ", False)] * (CELLS - len(cells)) + cells   # left to right
 
 
-def display(text):
+def display(text, style="modernized"):
     layer("display")
     emit(f'<path id="display-glass" d="{panel_path(DISPLAY_PANEL)}" fill="url(#glassGrad)"/>')
     emit(f'<path d="{panel_path(DISPLAY_PANEL)}" fill="url(#glassSheen)"/>')
@@ -388,8 +488,13 @@ def display(text):
          f'H{W - DISPLAY_PANEL["r"]} Q{W},{DISPLAY_PANEL["h"]} {W},{DISPLAY_PANEL["h"] - DISPLAY_PANEL["r"]}" fill="none" '
          f'stroke="#000" stroke-opacity="0.55" stroke-width="4"/>')
     cw, ch = DISPLAY["w"] / CELLS, DISPLAY["h"]
-    segs = led_segments(cw, ch)
     emit('<g id="led">')
+    if text and style != "modernized":
+        {"classic": led_classic, "original": led_original}[style](cells_from_text(text), cw, ch)
+        emit("</g>")
+        end()
+        return
+    segs = led_segments(cw, ch)
     lit, unlit, dots = [], [], []
     for col, (c, dp) in enumerate(cells_from_text(text) if text else []):
         x0, y0 = DISPLAY["x"] + col * cw, DISPLAY["y"]
@@ -604,6 +709,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=("59", "58"), default="59", help="58: TI-58 / TI-58C (no Write legend)")
     ap.add_argument("--led", default="", help="sample LED digits, e.g. 3.141592654 (0-9 - E C space, '.' after a digit)")
+    ap.add_argument("--led-style", choices=("modernized", "classic", "original"), default="modernized",
+                    help="look of the sample digits: the app's two styles, or original (after a photo of a TI-59)")
     ap.add_argument("--card", help="cue card art (2064 x 440 PNG) to fit into the card window, with its wash")
     ap.add_argument("--legend", choices=LEGENDS_INK, default="warm", help="legend ink (colour or gradient)")
     ap.add_argument("--keep-svg", action="store_true", help="keep the SVG next to the PNG")
@@ -619,7 +726,7 @@ def main():
     emit(svgkit.svg_open(W, H))
     defs()
     body()
-    display(a.led)
+    display(a.led, a.led_style)
     printed_text(a.model)
     keys()
     cue_card(a.card)

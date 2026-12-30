@@ -24,7 +24,8 @@ A preview with lit LEDs or a fitted card:
 uv run faceplate/build_svg_ti59.py --led 3.141592654 --card frontends/swift/App/Assets.xcassets/MagnetCard.imageset/MagnetCard.png -o /tmp/preview.svg
 ```
 
-Options of `build_svg_ti59.py`: `--model 59|58`, `--led TEXT`, `--card PNG`,
+Options of `build_svg_ti59.py`: `--model 59|58`, `--led TEXT`,
+`--led-style modernized|classic|original`, `--card PNG`,
 `--legend target|warm|rich|card|satin|metal` (legend ink, default warm),
 `--keep-svg`, `--no-png`, `-o` (required; the PNG and `<name>-layout.json`
 go next to it). `build_cards.py`: `--keep-svg`, `--no-png`, `-o DIR`.
@@ -42,6 +43,11 @@ go next to it). `build_cards.py`: `--keep-svg`, `--no-png`, `-o DIR`.
   caps is the cream of the number keys.
 
 The layers of the SVG are listed in the header of `build_svg_ti59.py`.
+
+- **Sample digits** (`--led`): `modernized` and `classic` are the app's two
+  styles (`app/LedGeometry`); `original` follows a photo of a lit TI-59 and
+  exists only here: thin, nearly white-hot lines in a wide red halo, narrower
+  and less slanted digits, no unlit segments. Its numbers are in `ORIGINAL`.
 
 ## The cue cards
 
