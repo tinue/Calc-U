@@ -49,28 +49,33 @@ ReplyMessage answer(std::string_view kind, Value v) {
     return r;
 }
 
-// The classic LED style's shapes for a w × h digit cell.
+// The classic LED style's shapes for a w × h digit cell: a part is {shapes,
+// glow}, a shape a flat list x, y, x, y, …
 Value webLedGeometry(double w, double h) {
-    const LedStyleParams& p = ledStyleParams(LedStyle::Classic);
+    const LedGeometry g = ledGeometry(LedStyle::Classic, w, h);
+    auto shapes = [](const std::vector<LedShape>& list) {
+        Value::Array out;
+        for (const LedShape& s : list) {
+            Value::Array points;
+            for (const LedPoint& p : s) {
+                points.push_back(Value(p.x));
+                points.push_back(Value(p.y));
+            }
+            out.push_back(Value(std::move(points)));
+        }
+        return Value(std::move(out));
+    };
+    auto part = [&](const LedPart& p) { return Value::object({{"shapes", shapes(p.shapes)}, {"glow", shapes(p.glow)}}); };
+    auto rgb = [](const LedColour& c) { return Value(Value::Array{Value(c.r * 255), Value(c.g * 255), Value(c.b * 255)}); };
     Value::Array segments;
-    for (const auto& seg : classicSegments(w, h)) {
-        Value::Array centres;
-        for (const auto& c : seg.centres) centres.push_back(Value(Value::Array{Value(c.x), Value(c.y)}));
-        segments.push_back(Value::object({{"centres", Value(std::move(centres))}, {"radius", seg.radius}}));
-    }
-    const LedDot dot = decimalPoint(w, h);
-    auto rgb = [](double r, double g, double b) { return Value(Value::Array{Value(r * 255), Value(g * 255), Value(b * 255)}); };
+    for (const LedPart& s : g.segments) segments.push_back(part(s));
     return Value::object({{"segments", Value(std::move(segments))},
-                          {"dp", Value::object({{"cx", dot.cx}, {"cy", dot.cy}, {"diameter", dot.diameter}})},
-                          {"slant", p.slant},
-                          {"active", rgb(p.activeR, p.activeG, p.activeB)},
-                          {"inactive", rgb(p.inactiveR, p.inactiveG, p.inactiveB)},
-                          {"inactiveAlpha", p.inactiveAlpha},
-                          {"glowBlurPerRadius", p.glowBlurPerWidth},
-                          {"glowOpacity", p.glowOpacity},
-                          {"dpGlowBlurPerDiameter", kDecimalGlowBlurPerDiameter},
-                          {"dpGlowOpacity", kDecimalGlowOpacity},
-                          {"background", rgb(kLedBackgroundR, kLedBackgroundG, kLedBackgroundB)}});
+                          {"dp", part(g.decimalPoint)},
+                          {"active", rgb(g.active)},
+                          {"glow", rgb(g.glow)},
+                          {"glowBlur", g.glowBlur},
+                          {"glowOpacity", g.glowOpacity},
+                          {"background", rgb(kLedBackground)}});
 }
 
 // What the PWA shows in a window of this size (layout="auto"), as the iOS

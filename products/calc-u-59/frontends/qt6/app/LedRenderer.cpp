@@ -12,10 +12,9 @@ namespace LedRenderer {
 
 namespace {
 
-/// Three box-blur passes in each direction ≈ a Gaussian of the given radius,
-/// on a premultiplied ARGB32 image (what SwiftUI's .blur(radius:) does).
-void blur(QImage& img, double radius) {
-    int r = std::max(1, static_cast<int>(std::lround(radius / 1.7)));
+/// Three box-blur passes in each direction, each over 2r + 1 pixels: a Gaussian
+/// of the standard deviation √(r² + r), on a premultiplied ARGB32 image.
+void blur(QImage& img, int r) {
     const int w = img.width(), h = img.height();
     std::vector<uint32_t> tmp(static_cast<size_t>(std::max(w, h)));
     auto pass = [&](uint32_t* line, int n, int stride) {
@@ -42,109 +41,92 @@ void blur(QImage& img, double radius) {
     }
 }
 
-QColor rgba(double r, double g, double b, double a) { return QColor::fromRgbF(r, g, b, a); }
+QColor rgba(const cu59::LedColour& c, double a) { return QColor::fromRgbF(c.r, c.g, c.b, a); }
 
-/// One lit shape with its opacity (digit brightness, or the fading "C").
-struct Lit { QPainterPath path; double opacity; };
-struct Dot { QRectF rect; double opacity; };
+/// What lights at one opacity (digit brightness, or the fading "C"; the
+/// decimal point's own), and its glow.
+struct Lit { QPainterPath path, glow; double opacity; };
+
+void add(QPainterPath& path, const std::vector<cu59::LedShape>& shapes, double x, double y) {
+    for (const auto& shape : shapes) {
+        QPolygonF poly;
+        for (const auto& pt : shape) poly << QPointF(x + pt.x, y + pt.y);
+        path.addPolygon(poly);
+        path.closeSubpath();
+    }
+}
 
 } // namespace
 
 namespace {
 
 void render(QPainter& p, const QRectF& rect, const cu59::LedFrame& d, double calcOpacity, cu59::LedStyle style) {
-    const cu59::LedStyleParams& sp = cu59::ledStyleParams(style);
-    p.fillRect(rect, rgba(cu59::kLedBackgroundR, cu59::kLedBackgroundG, cu59::kLedBackgroundB, 1));
-    const double w = rect.width() / 12.0, h = rect.height();
-    const QColor active = rgba(sp.activeR, sp.activeG, sp.activeB, 1);
-    const QColor inactive = rgba(sp.inactiveR, sp.inactiveG, sp.inactiveB, sp.inactiveAlpha);
+    p.fillRect(rect, rgba(cu59::kLedBackground, 1));
+    const double w = rect.width() / 12.0;
+    const cu59::LedGeometry g = cu59::ledGeometry(style, w, rect.height());
 
-    std::vector<Lit> lit;          // segments to glow and draw lit
+    std::vector<Lit> lit;
     QPainterPath dark;             // unlit segments
-    std::vector<Dot> dps;          // decimal points (unsheared)
-    double glowRadius = 0;
-
-    const auto modern = cu59::modernizedSegments(w, h);
-    const auto classic = cu59::classicSegments(w, h);
+    auto light = [&](double opacity) -> Lit& {
+        Lit& l = lit.emplace_back(Lit{{}, {}, opacity});
+        l.path.setFillRule(Qt::WindingFill);
+        l.glow.setFillRule(Qt::WindingFill);
+        return l;
+    };
     for (int i = 0; i < 12; ++i) {
-        const double x = rect.left() + (11 - i) * w;
+        const double x = rect.left() + (11 - i) * w, y = rect.top();
         const cu59::LedCell cell = cu59::ledCell(i, d.segments[i], d.digitLevel[i], calcOpacity);
-        // Shear x' = x + slant × (h − y): the bottom stays put.
-        QTransform t(1, 0, -sp.slant, 1, x + h * sp.slant, rect.top());
-        for (int bit = 0; bit < 7; ++bit) {
-            QPainterPath path;
-            if (style == cu59::LedStyle::Modernized) {
-                QPolygonF poly;
-                for (const auto& pt : modern[static_cast<size_t>(bit)]) poly << QPointF(pt.x, pt.y);
-                path.addPolygon(poly);
-                path.closeSubpath();
-                glowRadius = cu59::modernizedSegmentWidth(w);
-            } else {
-                const auto& seg = classic[static_cast<size_t>(bit)];
-                for (const auto& c : seg.centres) path.addEllipse(QPointF(c.x, c.y), seg.radius, seg.radius);
-                glowRadius = std::max(glowRadius, seg.radius);
-            }
-            path = t.map(path);
-            if ((cell.segments >> bit) & 1) lit.push_back({path, cell.opacity});
-            else dark.addPath(path);
+        if (cell.segments) {
+            Lit& l = light(cell.opacity);
+            for (size_t bit = 0; bit < 7; ++bit)
+                if ((cell.segments >> bit) & 1) {
+                    add(l.path, g.segments[bit].shapes, x, y);
+                    add(l.glow, g.segments[bit].glow, x, y);
+                }
         }
+        if (g.inactiveAlpha > 0)
+            for (size_t bit = 0; bit < 7; ++bit)
+                if (!((cell.segments >> bit) & 1)) add(dark, g.segments[bit].shapes, x, y);
         if (d.dpLevel[i] > 0) {
-            cu59::LedDot dot = cu59::decimalPoint(w, h);
-            dps.push_back({QRectF(x + dot.cx - dot.diameter / 2, rect.top() + dot.cy - dot.diameter / 2, dot.diameter,
-                                  dot.diameter),
-                           d.dpLevel[i] / 255.0});
+            Lit& l = light(d.dpLevel[i] / 255.0);
+            add(l.path, g.decimalPoint.shapes, x, y);
+            add(l.glow, g.decimalPoint.glow, x, y);
         }
     }
 
     p.save();
     p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(Qt::NoPen);
-    p.fillPath(dark, inactive);
-
-    auto tint = [&](double opacity) {
-        QColor c = active;
-        c.setAlphaF(opacity);
-        return c;
-    };
-    auto drawDots = [&](QPainter& q) {
-        for (const auto& dot : dps) {
-            q.setBrush(tint(dot.opacity));
-            q.drawEllipse(dot.rect);
-        }
-    };
+    p.fillPath(dark, rgba(g.inactive, g.inactiveAlpha));
 
     // Glow layers, rendered offscreen at device resolution and blurred.
     const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
-    auto glowLayer = [&](double blurRadius, double layerOpacity, bool decimalPoints) {
+    auto glowLayer = [&](int boxRadius, double layerOpacity) {
         QImage img((rect.size() * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
         if (img.isNull()) return;
         img.setDevicePixelRatio(dpr);
         img.fill(Qt::transparent);
-        QPainter g(&img);
-        g.setRenderHint(QPainter::Antialiasing);
-        g.setPen(Qt::NoPen);
-        g.translate(-rect.topLeft());
-        if (decimalPoints) drawDots(g);
-        else
-            for (const auto& l : lit) g.fillPath(l.path, tint(l.opacity));
-        g.end();
-        blur(img, blurRadius * dpr);
+        QPainter q(&img);
+        q.setRenderHint(QPainter::Antialiasing);
+        q.translate(-rect.topLeft());
+        for (const auto& l : lit) q.fillPath(l.glow, rgba(g.glow, l.opacity));
+        q.end();
+        blur(img, boxRadius);
         p.setOpacity(layerOpacity);
         p.drawImage(rect.topLeft(), img);
         p.setOpacity(1.0);
     };
     if (!lit.empty()) {
         if (style == cu59::LedStyle::Modernized) {
-            glowLayer(glowRadius * sp.glowBlurPerWidth, sp.glowOpacity, false);
-            glowLayer(glowRadius * sp.bloomBlurPerWidth, 1.0, false);
+            // A tighter glow than the numbers say: the look of this frontend.
+            auto tight = [&](double deviation) { return std::max(1, static_cast<int>(std::lround(deviation * dpr / 1.7))); };
+            glowLayer(tight(g.glowBlur), g.glowOpacity);
+            glowLayer(tight(g.bloomBlur), 1.0);
         } else {
-            glowLayer(glowRadius * sp.glowBlurPerWidth, sp.glowOpacity, false);
+            const double s = g.glowBlur * dpr;
+            glowLayer(static_cast<int>(std::lround(std::sqrt(s * s + 0.25) - 0.5)), g.glowOpacity);
         }
     }
-    if (!dps.empty()) glowLayer(dps.front().rect.width() * cu59::kDecimalGlowBlurPerDiameter, cu59::kDecimalGlowOpacity, true);
-
-    for (const auto& l : lit) p.fillPath(l.path, tint(l.opacity));
-    drawDots(p);
+    for (const auto& l : lit) p.fillPath(l.path, rgba(g.active, l.opacity));
     p.restore();
 }
 

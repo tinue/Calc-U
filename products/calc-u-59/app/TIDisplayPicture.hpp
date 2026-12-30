@@ -7,7 +7,7 @@
 // twelve positions and the
 // C indicator in the classic segment style (app/LedGeometry.hpp,
 // LedStyle::Classic), flat (no glow, which each frontend paints its own
-// way), lit dots in the style's active colour on the display's background,
+// way), what is lit in the style's active colour on the display's background,
 // as a PNG (formats::PngWriter). Deterministic: the same output gives the
 // same bytes.
 
