@@ -79,14 +79,15 @@ LED_ON = "#ff1a1a"         # LedGeometry modernized: active (1.0, 0.1, 0.1)
 LED_OFF = "#330000"        # inactive (0.2, 0, 0) at alpha 0.2
 CLASSIC_ON = "#ff3333"     # LedGeometry classic: active (1.0, 0.2, 0.2)
 # --led-style original: the LED chips of a TI-59, measured on macro photos taken without the red
-# window. A segment is a row of separate bars; no glow, and unlit segments do not show behind the
+# window. A segment is a row of separate bars; unlit segments do not show behind the
 # window. Unit: from the centre of the top corner bars to the centre of the bottom ones; origin at
 # the top left corner bar, before the shear. An upright half is a square, four long bars and a
 # square; a horizontal segment a short, three long and a short bar. The thin splits the photos show
 # in segments A and D are bond wires in front of them, at another place in every digit. The slant
 # is between the 0.08 and 0.15 that the lenses show. The bars are 0.050 wide on the chip: they are
-# drawn wider, because a screen cannot be as bright as the LEDs.
+# drawn wider and with a slight glow, because a screen cannot be as bright as the LEDs.
 ORIGINAL = dict(width=0.477, slant=0.115, line=0.080, color="#ff3634",
+                glow=(0.023, 0.020, 0.60), glow_color="#ff1a1a",   # how far it reaches past a bar, blur, opacity
                 # an upright starts at the outer edge of the horizontal segment (None)
                 upright=((None, 0.025), (0.037, 0.128), (0.140, 0.231), (0.243, 0.334), (0.346, 0.437), (0.447, 0.487)),
                 level=((0.057, 0.095), (0.103, 0.188), (0.196, 0.281), (0.289, 0.374), (0.382, 0.420)),
@@ -323,6 +324,7 @@ def defs():
   <stop offset="0.36" stop-color="#ffffff" stop-opacity="0"/>
   <stop offset="1" stop-color="#000000" stop-opacity="0"/>
 </linearGradient>
+<filter id="ledOriginalGlow" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['glow'][1] * original_unit():.1f}"/></filter>
 <filter id="ledClassicGlow" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{1.3 * classic_segments(DISPLAY['w'] / CELLS, DISPLAY['h'])[1] / 2:.1f}"/></filter>
 {legend_gradient()}
 <clipPath id="cardClip"><rect x="{CARD['x']}" y="{CARD['y']}" width="{CARD['w']}" height="{CARD['h']}"/></clipPath>
@@ -398,6 +400,10 @@ def classic_segments(w, h):
     return segs, largest
 
 
+def original_unit():
+    return DISPLAY["h"] * 0.8 / (1 + ORIGINAL["line"])   # the digit is as high as those of the app
+
+
 def original_bars():
     """The bars of segments A..G and of the decimal point as (x0, y0, x1, y1), in the units of ORIGINAL."""
     o = ORIGINAL
@@ -418,7 +424,7 @@ def original_bars():
 
 def led_original(cells, cw, ch):
     o = ORIGINAL
-    unit = ch * 0.8 / (1 + o["line"])   # the digit is as high as those of the app
+    unit = original_unit()
     segs, point = original_bars()
     path = ""
     for col, (c, dp) in enumerate(cells):
@@ -429,6 +435,9 @@ def led_original(cells, cw, ch):
         bars = [b for i, seg in enumerate(segs) if "ABCDEFG"[i] in GLYPHS.get(c, "") for b in seg]
         for x0, y0, x1, y1 in bars + ([point] if dp else []):
             path += f"M{at(x0, y0)}L{at(x1, y0)}L{at(x1, y1)}L{at(x0, y1)}Z"
+    reach, _, alpha = o["glow"]
+    emit(f'<path id="led-glow" d="{path}" fill="{o["glow_color"]}" stroke="{o["glow_color"]}" stroke-width="{2 * reach * unit:.1f}" '
+         f'stroke-linejoin="round" opacity="{alpha}" filter="url(#ledOriginalGlow)"/>')
     emit(f'<path id="led-on" d="{path}" fill="{o["color"]}"/>')
 
 
