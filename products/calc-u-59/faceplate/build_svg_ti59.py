@@ -78,19 +78,19 @@ GAP = "#030303"            # the black gap around every cap
 LED_ON = "#ff1a1a"         # LedGeometry modernized: active (1.0, 0.1, 0.1)
 LED_OFF = "#330000"        # inactive (0.2, 0, 0) at alpha 0.2
 CLASSIC_ON = "#ff3333"     # LedGeometry classic: active (1.0, 0.2, 0.2)
-# --led-style original, after a photo of a lit TI-59: a segment is a thin line, nearly white in
-# its middle, in a wide halo of saturated red that also half fills the digit; unlit segments do
-# not show. The line is a row of about five light spots that nearly merge (the photo shows a
-# shallow ripple, clearest on the uprights). The corners touch; only the middle bar and the
-# uprights above and below it leave a small gap. Lengths are fractions of the digit height. The camera turns the red to magenta; the
-# colours here are the red the eye sees.
-ORIGINAL = dict(aspect=0.50, slant=0.09, line=0.052,                   # digit width, shear, line
-                corner_gap=0.003, middle_gap=0.009,                                  # at the corners, around the middle bar
-                beads=5, bead=(0.86, 0.74), bead_blur=0.010,                         # light spots per segment, length of the pitch (bars, uprights)
-                halo=0.15, halo_blur=0.022, halo_color="#f5001d", halo_alpha=0.80,   # the red band around a line
-                glow_blur=0.085, glow_color="#ff0a22", glow_alpha=0.85,              # the light spilt around it
-                edge_color="#ff5a58", core_color="#ffa39b", core=0.70,               # line, and its hot middle (of its width)
-                dot=0.105, dot_gap=0.125)                                             # decimal point, distance from segment C
+# --led-style original: the LED chips of a TI-59, measured on macro photos taken without the red
+# window. A segment is a row of separate bars; no glow, and unlit segments do not show behind the
+# window. Unit: from the centre of the top corner bars to the centre of the bottom ones; origin at
+# the top left corner bar, before the shear. An upright half is a square, four long bars and a
+# square; a horizontal segment a short, three long and a short bar. The thin splits the photos show
+# in segments A and D are bond wires in front of them, at another place in every digit. The slant
+# is between the 0.08 and 0.15 that the lenses show. The bars are 0.050 wide on the chip: they are
+# drawn wider, because a screen cannot be as bright as the LEDs.
+ORIGINAL = dict(width=0.477, slant=0.115, line=0.080, color="#ff3634",
+                # an upright starts at the outer edge of the horizontal segment (None)
+                upright=((None, 0.025), (0.037, 0.128), (0.140, 0.231), (0.243, 0.334), (0.346, 0.437), (0.447, 0.487)),
+                level=((0.057, 0.095), (0.103, 0.188), (0.196, 0.281), (0.289, 0.374), (0.382, 0.420)),
+                point=(0.72, 0.963, 0.075, 0.130))   # decimal point: centre, width, height
 WASH, WASH_ALPHA = "#1a0505", 0.4   # app/CueCard.hpp kCueCardWashColor / kCueCardWashAlpha
 
 # ---------------------------------------------------------------- geometry
@@ -323,10 +323,6 @@ def defs():
   <stop offset="0.36" stop-color="#ffffff" stop-opacity="0"/>
   <stop offset="1" stop-color="#000000" stop-opacity="0"/>
 </linearGradient>
-<filter id="ledHalo" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['halo_blur'] * digit_height():.1f}"/></filter>
-<filter id="ledSpill" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['glow_blur'] * digit_height():.1f}"/></filter>
-<filter id="ledSoft" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{0.006 * digit_height():.1f}"/></filter>
-<filter id="ledBeads" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{ORIGINAL['bead_blur'] * digit_height():.1f}"/></filter>
 <filter id="ledClassicGlow" x="-5%" y="-50%" width="110%" height="200%"><feGaussianBlur stdDeviation="{1.3 * classic_segments(DISPLAY['w'] / CELLS, DISPLAY['h'])[1] / 2:.1f}"/></filter>
 {legend_gradient()}
 <clipPath id="cardClip"><rect x="{CARD['x']}" y="{CARD['y']}" width="{CARD['w']}" height="{CARD['h']}"/></clipPath>
@@ -402,60 +398,38 @@ def classic_segments(w, h):
     return segs, largest
 
 
-def digit_height():
-    return DISPLAY["h"] * 0.8
+def original_bars():
+    """The bars of segments A..G and of the decimal point as (x0, y0, x1, y1), in the units of ORIGINAL."""
+    o = ORIGINAL
+    t, w = o["line"] / 2, o["width"]
 
+    def level(y):
+        return [(a, y - t, b, y + t) for a, b in o["level"]]
 
-def original_lines(w, h):
-    """The centre lines of segments A..G in one cell: the emulator's digit height, the original's proportions."""
-    dh = digit_height()
-    dw = dh * ORIGINAL["aspect"]
-    sw, gap, corner = ORIGINAL["line"] * dh, ORIGINAL["middle_gap"] * dh, ORIGINAL["corner_gap"] * dh
-    hot = sw * ORIGINAL["core"] / 2   # the horizontal lines run up to the uprights' hot middle
-    x0, y0 = (w - dw) / 2 + sw / 2, (h - dh) / 2 + sw / 2
-    x1, y1, ym = x0 + dw - sw, y0 + dh - sw, h / 2
-    a, b, c, d = x0 + hot + corner, x1 - hot - corner, x0 + hot + gap, x1 - hot - gap
-    top, bottom = y0 - sw / 2, y1 + sw / 2
-    return [(a, y0, b, y0), (x1, top, x1, ym - gap), (x1, ym + gap, x1, bottom), (a, y1, b, y1),
-            (x0, ym + gap, x0, bottom), (x0, top, x0, ym - gap), (c, ym, d, ym)]
+    def upper(x):
+        return [(x - t, -t if a is None else a, x + t, b) for a, b in o["upright"]]
+
+    def lower(x):   # the upper half mirrored
+        return [(x0, 1 - y1, x1, 1 - y0) for x0, y0, x1, y1 in upper(x)]
+    x, y, dx, dy = o["point"]
+    return ([level(0), upper(w), lower(w), level(1), lower(0), upper(0), level(0.5)],
+            (x - dx / 2, y - dy / 2, x + dx / 2, y + dy / 2))
 
 
 def led_original(cells, cw, ch):
-    o, dh = ORIGINAL, digit_height()
-    lines, points = original_lines(cw, ch), []
-    path = beads = ""
-    n = o["beads"]
+    o = ORIGINAL
+    unit = ch * 0.8 / (1 + o["line"])   # the digit is as high as those of the app
+    segs, point = original_bars()
+    path = ""
     for col, (c, dp) in enumerate(cells):
-        ox, oy = DISPLAY["x"] + col * cw, DISPLAY["y"]
+        ox, oy = DISPLAY["x"] + (col + 0.5) * cw, DISPLAY["y"] + ch / 2   # the middle of the cell and of the digit
 
-        def at(x, y):   # sheared about the middle: the digit stays centred in its cell
-            return ox + x + o["slant"] * (ch / 2 - y), oy + y
-        for i, (xa, ya, xb, yb) in enumerate(lines):
-            if "ABCDEFG"[i] in GLYPHS.get(c, ""):
-                (x0, y0), (x1, y1) = at(xa, ya), at(xb, yb)
-                path += f"M{x0:.1f},{y0:.1f}L{x1:.1f},{y1:.1f}"
-                bead = o["bead"][0 if ya == yb else 1]
-                pitch = 1 / (n - 1 + bead)   # the first and the last spot reach the ends
-                for t in (k * pitch for k in range(n)):
-                    u = t + bead * pitch
-                    beads += (f"M{x0 + t * (x1 - x0):.1f},{y0 + t * (y1 - y0):.1f}"
-                              f"L{x0 + u * (x1 - x0):.1f},{y0 + u * (y1 - y0):.1f}")
-        if dp:
-            x, y = at(lines[2][0] + o["dot_gap"] * dh, (ch + dh) / 2 - o["dot"] * dh / 2)
-            points.append((x, y))
-
-    def draw(name, path, width, color, alpha=1.0, blur=""):
-        """All lit lines at one width; a decimal point grows by as much as a line does."""
-        r = (o["dot"] * dh + (width - o["line"]) * dh) / 2 if width >= o["line"] else o["dot"] * dh * width / o["line"] / 2
-        dots = "".join(f'<rect x="{x - r:.1f}" y="{y - r:.1f}" width="{2 * r:.1f}" height="{2 * r:.1f}" rx="{r * 0.5:.1f}" '
-                       f'stroke="none" fill="{color}"/>' for x, y in points)
-        cap = "round" if width > o["line"] else "butt"   # the halo closes round the corners
-        emit(f'<g id="{name}" fill="none" stroke="{color}" stroke-width="{width * dh:.1f}" stroke-linecap="{cap}" opacity="{alpha}"'
-             f'{f""" filter="url(#{blur})" """ if blur else ""}><path d="{path}"/>{dots}</g>')
-    draw("led-spill", path, o["halo"], o["glow_color"], o["glow_alpha"], "ledSpill")
-    draw("led-halo", path, o["halo"], o["halo_color"], o["halo_alpha"], "ledHalo")
-    draw("led-on", path, o["line"], o["edge_color"], blur="ledSoft")
-    draw("led-core", beads, o["line"] * o["core"], o["core_color"], blur="ledBeads")
+        def at(x, y):
+            return f"{ox + unit * (x - o['width'] / 2 + o['slant'] * (0.5 - y)):.1f},{oy + unit * (y - 0.5):.1f}"
+        bars = [b for i, seg in enumerate(segs) if "ABCDEFG"[i] in GLYPHS.get(c, "") for b in seg]
+        for x0, y0, x1, y1 in bars + ([point] if dp else []):
+            path += f"M{at(x0, y0)}L{at(x1, y0)}L{at(x1, y1)}L{at(x0, y1)}Z"
+    emit(f'<path id="led-on" d="{path}" fill="{o["color"]}"/>')
 
 
 def led_classic(cells, cw, ch):

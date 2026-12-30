@@ -45,9 +45,10 @@ go next to it). `build_cards.py`: `--keep-svg`, `--no-png`, `-o DIR`.
 The layers of the SVG are listed in the header of `build_svg_ti59.py`.
 
 - **Sample digits** (`--led`): `modernized` and `classic` are the app's two
-  styles (`app/LedGeometry`); `original` follows a photo of a lit TI-59 and
-  exists only here: thin, nearly white-hot lines of merging light spots in a wide red halo, narrower
-  and less slanted digits, no unlit segments. Its numbers are in `ORIGINAL`.
+  styles (`app/LedGeometry`); `original`
+  exists only here: the LED chips of a TI-59 as measured on macro photos, each
+  segment a row of separate small bars, no glow, no unlit segments. Its
+  numbers are in `ORIGINAL`.
 
 ## The cue cards
 
