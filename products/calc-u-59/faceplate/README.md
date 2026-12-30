@@ -46,7 +46,7 @@ The layers of the SVG are listed in the header of `build_svg_ti59.py`.
 
 - **Sample digits** (`--led`): `modernized` and `classic` are the app's two
   styles (`app/LedGeometry`); `original` follows a photo of a lit TI-59 and
-  exists only here: thin, nearly white-hot lines in a wide red halo, narrower
+  exists only here: thin, nearly white-hot lines of merging light spots in a wide red halo, narrower
   and less slanted digits, no unlit segments. Its numbers are in `ORIGINAL`.
 
 ## The cue cards
