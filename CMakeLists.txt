@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.21)
 # directories are its subdirectories and do not configure on their own.
 #
 #   cmake -S . -B build/all -G Ninja                         # everything, Qt6 when found
-#   cmake -S . -B build/tests -G Ninja -DCALCU_FRONTEND_QT=OFF  # cores and tests, no Qt
+#   cmake -S . -B build/core -G Ninja -DCALCU_FRONTEND_QT=OFF   # cores and tests, no Qt
 #   tools/test merge                                         # builds build/tests and runs its Frequent tests
 #   emcmake cmake -S . -B build/web -G Ninja -DCMAKE_BUILD_TYPE=Release  # the Web engines
 #
@@ -124,10 +124,10 @@ endfunction()
 # calcu_add_test_parts(<name> <group> <n> COMMAND <program> [<arguments>…] [the rest as calcu_add_test])
 # A test program of the one runner as <n> entries, <name>.part1 to .part<n>,
 # each with its share of the tests (--part), so that CTest runs them side by
-# side. @PART@ in the arguments and properties is the part's number.
+# side.
 function(calcu_add_test_parts name group n)
   foreach(part RANGE 1 ${n})
-    string(REPLACE "@PART@" "${part}" arguments "${ARGN}")
+    set(arguments ${ARGN})
     list(FIND arguments COMMAND at)
     math(EXPR at "${at} + 2")   # after the program
     list(LENGTH arguments length)

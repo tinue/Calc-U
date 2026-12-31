@@ -3,6 +3,7 @@
 #include "formats/Flow.hpp"
 #include "formats/Number.hpp"
 #include "machine/Names.hpp"
+#include "startup/ProductMachines.hpp"
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
@@ -39,6 +40,18 @@ std::optional<std::vector<std::uint8_t>> ReadContext::readFile(std::string_view 
     if (auto* bytes = std::get_if<std::vector<std::uint8_t>>(&r)) return std::move(*bytes);
     error(line, std::get<std::string>(r));
     return std::nullopt;
+}
+
+std::optional<std::string> ReadContext::pathOnDisk(const std::string& named, const char* what, int line) {
+    std::string path = source_.resolvedName(named);
+    if (files::toPath(path).is_absolute()) return path;
+    error(line, "The preset " + source_.name() + " was handed over without its folder, so the " + what + " " + named +
+                    " it names cannot be used.");
+    return std::nullopt;
+}
+
+bool ReadContext::hasHeaderPeripheral(const machine::PlacePath& place) const {
+    return std::any_of(peripherals_.begin(), peripherals_.end(), [&](const auto& r) { return r.place == place; });
 }
 
 void ReadContext::keep(std::string key, std::shared_ptr<const ProductValue> v) { kept_[std::move(key)] = std::move(v); }
@@ -239,22 +252,17 @@ std::optional<PlaceRequest> readPlace(const std::string& key, const YamlNode& v,
             ctx.error(line, rule.noFile.empty() ? key + ": does not take a reference by file:." : rule.noFile);
             return std::nullopt;
         }
-        // A peripheral's own file. The library opens it, not the source: it
-        // must lie in a folder.
-        if (file && file->isScalar() && ctx.vocabulary().isPeripheralFile(scalarText(*file))) {
-            const std::string resolved = ctx.source().resolvedName(scalarText(*file));
-            if (!files::toPath(resolved).is_absolute()) {
-                ctx.error(line, "The preset " + ctx.source().name() + " was handed over without its folder, so the file " +
-                                    scalarText(*file) + " it names cannot be used.");
+        // A peripheral's own file.
+        startup::ProductMachines* const own = ctx.vocabulary().peripheralFiles();
+        if (file && file->isScalar() && own && own->isPeripheralFile(scalarText(*file))) {
+            const std::optional<std::string> path = ctx.pathOnDisk(scalarText(*file), "file", line);
+            if (!path) return std::nullopt;
+            const startup::ProductMachines::FromFile fromFile = own->peripheralFromFile(*path);
+            if (!fromFile.id) {
+                ctx.error(line, fromFile.problem);
                 return std::nullopt;
             }
-            std::string problem;
-            const auto fromFile = ctx.vocabulary().peripheralFile()(resolved, &problem);
-            if (!fromFile) {
-                ctx.error(line, problem);
-                return std::nullopt;
-            }
-            id = fromFile->value;
+            id = fromFile.id->value;
         } else
         // A module that is a medium, by its name tag or its file.
         if (const PlaceResolver& resolve = ctx.vocabulary().placeResolver()) {

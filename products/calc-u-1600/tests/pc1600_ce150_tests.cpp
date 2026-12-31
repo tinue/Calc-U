@@ -5,8 +5,6 @@
 // LH5803-side ROM window (PV-gated), the ME1 0xB008-0xB00F block, motor
 // writes reaching the shared mechanism, and CE-150 / CE-1600P mutual
 // exclusion on the bus.
-//
-// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

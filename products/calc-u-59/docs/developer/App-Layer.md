@@ -699,7 +699,7 @@ is `speed {full}`); a press on the fitted card's corner goes first to
 § "Physical Keyboard Mapping" ("Injection timing").
 
 **LED.** `LEDDisplayView` draws each cell in a `Canvas` with the shared
-segments and shear, the glow and bloom as blurred copies under the crisp
+shapes (slant included), the glow and bloom as blurred copies under the crisp
 fill, each at the cell's `LedFrame` brightness. Rules:
 § "LED Display Rendering".
 

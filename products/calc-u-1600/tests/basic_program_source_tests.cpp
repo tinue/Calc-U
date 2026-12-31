@@ -4,7 +4,6 @@
 // tokenized BASIC behind a CE-158 / PC-1600 header.
 //
 // Same no-framework, assert-and-tally style as the other Core test files.
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

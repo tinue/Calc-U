@@ -9,9 +9,9 @@
 #include "../core/Connector/SoftwareDefinedCard.hpp"
 
 // Memory modules for the tests, built from definition files the same way
-// the app builds them (SoftwareDefinedCard). Run from the repo root
-// (tools/test): the bundled definitions live in
-// Qt6/resources/cards/.
+// the app builds them (SoftwareDefinedCard). Run from
+// products/calc-u-1600: the bundled definitions live in
+// frontends/qt6/resources/cards/.
 
 // A bundled module, e.g. bundledCard("ce163f.module.yaml", CardHost::PC1500A).
 // nullptr when the file is missing or doesn't fit `host` -- the caller

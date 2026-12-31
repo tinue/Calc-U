@@ -1,8 +1,6 @@
 // Headless C++ tests for AlpsPlotterMechanism -- the CE-1600P plotter's
 // motor-phase-to-pen-stroke simulation. Same no-framework, assert-and-tally
 // style as lh5801_tests.cpp -- see that file's header comment.
-//
-// Build & run: see tools/test
 
 #include <cstdio>
 

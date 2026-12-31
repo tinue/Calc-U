@@ -1,9 +1,7 @@
 // Headless C++ tests for the CE-155 (8 KB) memory module, run against the
-// bundled definition Qt6/resources/cards/ce155.module.yaml
+// bundled definition frontends/qt6/resources/cards/ce155.module.yaml
 // (SoftwareDefinedCard). Same no-framework, assert-and-tally style as the
 // other Core tests.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

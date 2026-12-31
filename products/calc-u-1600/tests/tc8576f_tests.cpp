@@ -2,8 +2,6 @@
 // and the sub-CPU parallel-port handshake in PC1600SubCpu. Expected
 // behaviour: Ref/Serial-Parallel/PC-1600-CPC-TC8576.md ("CPC §n").
 // Same no-framework assert-and-tally style as sc7852_tests.cpp.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

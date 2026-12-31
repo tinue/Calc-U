@@ -27,10 +27,10 @@ struct LedGeometry {
     std::array<LedPart, 7> segments;   ///< A–G (bit 0–6)
     LedPart decimalPoint;              ///< the same in every style
     LedColour active, glow;
-    LedColour inactive;
-    double inactiveAlpha;              ///< 0: an unlit segment does not show
+    LedColour inactive{};
+    double inactiveAlpha = 0;          ///< 0: an unlit segment does not show
     double glowBlur, glowOpacity;      ///< blur: the Gaussian's standard deviation
-    double bloomBlur;                  ///< a second, tighter glow at full opacity; 0: none
+    double bloomBlur = 0;              ///< a second, tighter glow at full opacity; 0: none
 };
 
 /// Modernized: one hexagonal chamfered polygon per segment. Classic: the LED

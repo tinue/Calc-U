@@ -30,25 +30,6 @@ final class FamilyStructureTests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
-    /// The session's notice: an alert on iOS, a sheet on the Mac window.
-    /// Its OK is found by its label (iOS drops the identifier `notice-ok`
-    /// on an alert's button).
-    private func notice(_ app: XCUIApplication) -> XCUIElement {
-        app.alerts.firstMatch
-    }
-
-    /// OK of the notice: a tap on iOS; Return on the Mac, where OK is the
-    /// sheet's default button and a scripted click does not reach it.
-    private func closeNotice(_ app: XCUIApplication) {
-        notice(app).buttons["OK"].firstMatch.tap()
-    }
-
-    /// The notice's text that contains `text` (the alert's label on iOS, a
-    /// text of the sheet on the Mac).
-    private func noticeText(_ app: XCUIApplication, contains text: String) -> XCUIElement {
-        app.alerts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
-    }
-
     /// An ASM overlay file without a HEX: line, which the session refuses with a notice naming it.
     private func badOverlay(_ name: String) throws -> String {
         let file = (NSTemporaryDirectory() as NSString).appendingPathComponent(name)
@@ -59,13 +40,6 @@ final class FamilyStructureTests: XCTestCase {
     private func lcd(_ harness: HarnessClient) -> String {
         let r = harness.command("display-text")
         return r.count > 1 ? r[1] : ""
-    }
-
-    /// The More menu open.
-    private func openMore(_ app: XCUIApplication) {
-        let more = app.buttons["bar-more"]
-        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More button")
-        more.tap()
     }
 
     // MARK: - The bar
@@ -143,8 +117,7 @@ final class FamilyStructureTests: XCTestCase {
 
     func test_an_example() throws {
         let (app, harness) = launch()
-        openMore(app)
-        element(app, "more-item-examples").tap()
+        chooseFromMore(app, "examples")
         let group = app.buttons["Programs"]
         XCTAssertTrue(group.waitForExistence(timeout: 3), "no Programs group")
         group.tap()

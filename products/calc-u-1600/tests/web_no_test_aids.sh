@@ -6,7 +6,7 @@
 #   tests/web_no_test_aids.sh <dist>   checks that folder (CI: the one it zips)
 #   tests/web_no_test_aids.sh          builds a release dist/ into a temporary
 #                                      folder first (CTest CalcU1600WebNoTestAids,
-#                                      Longer; needs emcmake and node)
+#                                      Checkpoint; needs emcmake and node)
 # Run from anywhere; the names are looked for in every file of dist/.
 set -eu
 cd "$(dirname "$0")/.."

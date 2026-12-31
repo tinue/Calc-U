@@ -227,11 +227,14 @@ std::vector<std::string> inventoryView(const Ctx& c) {
     if (cards.empty()) t.addRow({"(nothing attached)"});
     for (const SystemBusCard* card : cards) {
         const std::string name = cardName(*card);
+        const std::vector<CardMemory> mems = card->debugMemories();
+        if (mems.empty()) {
+            t.addRow({name, "I/O only"});
+            continue;
+        }
         const std::string seen = joinDots(romWindowSeenAt(*card, [](uint16_t a, bool pu, bool pv) {
             return PC1500SignalDecode::systemBusPins(a, false, false, pu, pv);
         }));
-        const std::vector<CardMemory> mems = card->debugMemories();
-        if (mems.empty()) t.addRow({name, "I/O only"});
         for (size_t k = 0; k < mems.size(); ++k)
             t.addRow({k == 0 ? name : "  " + mems[k].name, kindName(mems[k].kind), sizeLabel(mems[k].size),
                       mems[k].banks > 1 ? fmt("%u (PU)", mems[k].banks) : "—", k == 0 ? (seen.empty() ? "I/O only" : seen) : ""});

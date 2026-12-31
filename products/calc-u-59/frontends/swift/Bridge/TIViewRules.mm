@@ -187,8 +187,19 @@ static std::vector<cu59::LabelSpan> spansFrom(NSArray<TILabelSpan*>* spans) {
 + (CGFloat)cueCardWashAlpha { return cu59::kCueCardWashAlpha; }
 
 + (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h {
-    return [[TILedGeometry alloc] initWithGeometry:cu59::ledGeometry(static_cast<cu59::LedStyle>(style), w, h)];
+    // The display redraws at every change of brightness, its shapes stay. Main thread only, as the view's Canvas.
+    static TILedGeometry *last;
+    static NSInteger lastStyle;
+    static CGFloat lastW, lastH;
+    if (!last || style != lastStyle || w != lastW || h != lastH) {
+        last = [[TILedGeometry alloc] initWithGeometry:cu59::ledGeometry(static_cast<cu59::LedStyle>(style), w, h)];
+        lastStyle = style; lastW = w; lastH = h;
+    }
+    return last;
 }
++ (CGFloat)ledBackgroundR { return cu59::kLedBackground.r; }
++ (CGFloat)ledBackgroundG { return cu59::kLedBackground.g; }
++ (CGFloat)ledBackgroundB { return cu59::kLedBackground.b; }
 
 + (CGFloat)printerWidthUnits { return double(pc100cpaper::kPaperWidth) / calcu::paper::kPerUnit; }
 + (CGFloat)printerDotRadiusFraction { return pc100cpaper::kDotRadiusFraction; }

@@ -49,8 +49,9 @@ public:
         std::string problem;   // a sentence, when there is no id
     };
     Loaded add(const std::string& path);
-    // A device given as its functions, without a library (the tests).
-    Loaded addTable(const calcu::device::DeviceTable&, const std::string& file, std::shared_ptr<const void> library = {});
+    // A device given as its functions (null: refused), without a library in
+    // the tests.
+    Loaded addTable(const calcu::device::DeviceTable*, const std::string& file, std::shared_ptr<const void> library = {});
 
     // What the devices and this wrote since the last call. Kept until asked
     // for, since a device may write while its machine ends with the session.

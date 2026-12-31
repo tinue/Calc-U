@@ -4,7 +4,6 @@
 //   * the `slot-N:` preset keys and the OUT (28H) -> Slot 2 route
 //
 // Same no-framework, assert-and-tally style as lh5801_tests.cpp.
-// Build & run: see tools/test
 //
 // The card-definition inputs here are inline strings, not the files under
 // examples/pc1500/memory/memory-cards/ (those are demo assets that get renamed/edited);

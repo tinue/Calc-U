@@ -1,5 +1,7 @@
 #include "harness/Commands.hpp"
+#include "files/Files.hpp"
 #include "harness/Protocol.hpp"
+#include <filesystem>
 #include <sstream>
 
 namespace calcu::harness {
@@ -9,6 +11,12 @@ std::vector<std::string> words(const std::string& text) {
     std::istringstream in(text);
     for (std::string w; in >> w;) out.push_back(w);
     return out;
+}
+
+std::string absolutePath(const std::string& typed) {
+    std::error_code ec;
+    const auto path = std::filesystem::absolute(files::toPath(typed), ec);
+    return ec ? typed : files::fromPath(path);
 }
 
 Reply fromSessionReply(const sessions::ReplyMessage& r) { return r.done ? doneReply() : refusedReply(r.reason); }

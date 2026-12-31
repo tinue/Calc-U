@@ -5,7 +5,8 @@
 // machine's display output (lit segments per position, core/TISegments.hpp
 // holds the rules), never from a font: no font reproduces the hardware's
 // lit-segment patterns (see docs/developer/New-GUI-Guide.md). The "C" annunciator's
-// pattern is here. The drawing itself (shear, glow) stays in each frontend;
+// pattern is here. The shapes, slant included, are app/LedGeometry's; each
+// frontend fills them and paints the glow;
 // see docs/developer/App-Layer.md § "LED Display Rendering".
 //
 // Segments: bit 0=A(top) 1=B(upper-right) 2=C(lower-right) 3=D(bottom)

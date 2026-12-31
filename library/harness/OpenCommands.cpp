@@ -17,8 +17,7 @@ namespace {
 Reply openCmd(CommandContext& c) {
     if (c.line.argText.empty()) return refusedReply("usage: open <path>");
     std::error_code ec;
-    const std::filesystem::path abs = std::filesystem::absolute(files::toPath(c.line.argText), ec);
-    const std::filesystem::path p = ec ? files::toPath(c.line.argText) : abs;
+    const std::filesystem::path p = files::toPath(absolutePath(c.line.argText));
     opening::OpenedFile f;
     f.name = files::fromPath(p.filename());
     f.path = files::fromPath(p);

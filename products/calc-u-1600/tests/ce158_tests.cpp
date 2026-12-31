@@ -4,8 +4,6 @@
 // real ROMs -- the whole thing driven by BASIC on a PC1500Machine, alone
 // and chained with a CE-150. Same no-framework, assert-and-tally style as
 // ce150_tests.cpp.
-//
-// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

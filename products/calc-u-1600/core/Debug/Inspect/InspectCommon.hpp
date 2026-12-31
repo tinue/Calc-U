@@ -56,10 +56,8 @@ std::vector<std::string> romWindowSeenAt(const SystemBusCard& card, Pins pins) {
     for (uint16_t base : {uint16_t(0x8000), uint16_t(0xA000)}) {
         bool pvHit[2] = {false, false};
         for (int pv = 0; pv < 2; ++pv)
-            for (int pu = 0; pu < 2; ++pu) {
-                uint8_t v;
-                if (card.respondsToRead(pins(base, pu != 0, pv != 0), v)) pvHit[pv] = true;
-            }
+            for (int pu = 0; pu < 2; ++pu)
+                if (card.debugAnswers(pins(base, pu != 0, pv != 0))) pvHit[pv] = true;
         if (!pvHit[0] && !pvHit[1]) continue;
         where.push_back(range(base, base + 0x1FFFu) + (pvHit[0] != pvHit[1] ? fmt(" (PV=%d)", pvHit[1] ? 1 : 0) : ""));
     }

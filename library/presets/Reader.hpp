@@ -84,6 +84,10 @@ public:
     bool plugged(const machine::PlaceName&, const machine::PeripheralId&) const;
     // A file the preset names; the error is reported at `line`.
     std::optional<std::vector<std::uint8_t>> readFile(std::string_view path, int line);
+    // The absolute path of a file or folder (`what`) that the library opens
+    // itself, not the source: the preset must lie in a folder. Otherwise
+    // the error is reported at `line`.
+    std::optional<std::string> pathOnDisk(const std::string& named, const char* what, int line);
     const PresetSource& source() const { return source_; }
     void keep(std::string key, std::shared_ptr<const ProductValue>);
     // What was kept under `key` in this read so far, or nullptr (media: the
@@ -97,7 +101,7 @@ public:
     // request of the machine plan after the place keys', in the order of the
     // model's places, those of one place in the order added.
     void addPeripheral(machine::PeripheralRequest);
-    const std::vector<machine::PeripheralRequest>& headerPeripherals() const { return peripherals_; }
+    bool hasHeaderPeripheral(const machine::PlacePath&) const;   // one addPeripheral brought for the place
     // The content of what a place key plugs into `place` (Calc-U-1600's
     // slot-N-rom), unless its reference gave one; set once the header is read.
     void setContentAt(const machine::PlaceName&, std::shared_ptr<const machine::ProductData>);

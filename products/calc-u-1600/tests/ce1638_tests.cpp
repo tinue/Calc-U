@@ -1,5 +1,5 @@
 // Headless C++ tests for the CE-1638 banked-RAM module, run against the
-// bundled definition Qt6/resources/cards/ce1638.module.yaml
+// bundled definition frontends/qt6/resources/cards/ce1638.module.yaml
 // (SoftwareDefinedCard). Same no-framework, assert-and-tally style as the
 // other Core tests.
 //
@@ -8,8 +8,6 @@
 // these tests drive the physical pins directly. Which address window a host
 // drives those pins for is the connector's job and is covered by
 // connector_tests.cpp.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

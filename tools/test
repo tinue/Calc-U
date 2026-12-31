@@ -21,6 +21,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -80,7 +81,11 @@ def fingerprint(cwd):
     """The tree of all files as they are, committed or not."""
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index"}
-        git("read-tree", "HEAD", cwd=cwd, env=env)
+        index = Path(cwd) / git("rev-parse", "--git-path", "index", cwd=cwd)
+        if index.exists():   # with its file times, so that git reads only what changed
+            shutil.copyfile(index, f"{tmp}/index")
+        else:
+            git("read-tree", "HEAD", cwd=cwd, env=env)
         git("add", "-A", cwd=cwd, env=env)
         return git("write-tree", cwd=cwd, env=env)
 
@@ -114,11 +119,11 @@ def build(*targets):
     print(f"built in {time.time() - start:.0f} s", flush=True)
 
 
-def ctest(*args, jobs=JOBS):
+def ctest(*args):
     """Runs CTest, showing failures and the summary; its wall time and exit status."""
     start = time.time()
     FAILED.unlink(missing_ok=True)   # CTest writes it only when a test fails
-    r = subprocess.run(["ctest", "--test-dir", str(TREE), "-j", str(jobs), "--output-on-failure", *args],
+    r = subprocess.run(["ctest", "--test-dir", str(TREE), "-j", str(JOBS), "--output-on-failure", *args],
                        cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     times = re.findall(r"Test +#\d+: (\S+) \.*\s*(?:Passed|\*\*\*\S+(?: \w+)?)\s+([\d.]+) sec", r.stdout)
     for line in r.stdout.split("\n"):
@@ -217,15 +222,15 @@ def main():
         print("\n".join(entries(*select) + (entries("-L", "^longer$", "-R", reach) if reach else [])))
         return 0
 
+    if a.what == "release":
+        build()
+        app_builds(entries(*select))
+        return ctest(*select)[1]
     now = state()
     if a.what == "merge" and not a.again and passed.exists() and passed.read_text() == now:
         print("the merge set passed on these files already (--again runs it anyway)")
         return 0
     build()
-    wall, status = 0.0, 0
-    if a.what == "release":
-        app_builds(entries(*select))
-        return ctest(*select)[1]
     wall, status = ctest(*select)
     if status == 0:
         if not light:

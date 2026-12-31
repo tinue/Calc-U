@@ -125,6 +125,9 @@ void addServeCommands(CommandRegistry&, parts::LibraryParts& parts, HarnessProdu
 
 // The words of a command's argument text, parted by white space.
 std::vector<std::string> words(const std::string& text);
+// A path as typed, absolute: a relative one is the run's working directory's,
+// not the session's. As typed where the system cannot say.
+std::string absolutePath(const std::string& typed);
 // A session's reply to a command as the harness's: done (nothing read) or
 // refused with its reason.
 Reply fromSessionReply(const sessions::ReplyMessage&);

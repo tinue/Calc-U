@@ -1,9 +1,7 @@
 // Headless C++ tests for the CE-163F 16-bank module (8 RAM + 8 FLASH banks),
-// run against the bundled definition Qt6/resources/cards/ce163f.module.yaml
+// run against the bundled definition frontends/qt6/resources/cards/ce163f.module.yaml
 // (SoftwareDefinedCard) -- the flash quirks the real CE-163F firmware relies
 // on. Same no-framework, assert-and-tally style as the other Core tests.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

@@ -66,7 +66,7 @@ public:
         if (!m_bundle.devices.empty() || data.empty()) return m_bundle.devices;
         // In a Mac app, code lies in PlugIns, where it is signed with the app.
         constexpr std::string_view kMac = "/Contents/Resources";
-        if (data.size() > kMac.size() && data.compare(data.size() - kMac.size(), kMac.size(), kMac) == 0)
+        if (data.ends_with(kMac))
             return data.substr(0, data.size() - std::string_view("Resources").size()) + "PlugIns/devices";
         return data + "/devices";
     }

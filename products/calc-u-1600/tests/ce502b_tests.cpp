@@ -2,8 +2,6 @@
 // mask ROM -- run against its definition from the ROM set of roms/
 // (`CE-502B.module.yaml`, fetched from PC-1500-ROM;
 // SoftwareDefinedCard, `content: rom`). Same no-framework, assert-and-tally style as the other Core tests.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

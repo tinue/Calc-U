@@ -200,7 +200,7 @@ std::optional<std::string> PC1600Machine::modelRefusal(const PeripheralRequest& 
 void PC1600Machine::corePlug(const PeripheralRequest& req, const PeripheralDescriptor& d) {
     const std::string& place = req.place.steps.at(0).value;
     if (place == sharp::kSlot1 || place == sharp::kSlot2) {
-        auto card = sharp::moduleCardOf(req, d, static_cast<std::uint32_t>(kPC1600TStateHz));
+        auto card = sharp::moduleCardOf(req, d, clockHz());
         if (!card) return;
         if (place == sharp::kSlot1) attachSlot1Card(std::move(card));
         else attachSlot2Card(std::move(card));

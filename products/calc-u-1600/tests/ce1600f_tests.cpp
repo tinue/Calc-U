@@ -3,8 +3,6 @@
 // roms/PC1600-P1-B5-CE1600P-OR-F-new.bin (see CE1600FCard.hpp's class comment
 // for the file-offset citations). Same no-framework, assert-and-tally
 // style as lh5801_tests.cpp -- see that file's header comment.
-//
-// Build & run: see tools/test
 
 #include <cstdio>
 #include <string>

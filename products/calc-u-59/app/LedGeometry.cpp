@@ -65,16 +65,13 @@ private:
 
 LedGeometry classic(double w, double h) {
     const ChipDigit d(w, h);
-    return {{d.level(0), d.upright(kWidth, false), d.upright(kWidth, true), d.level(1), d.upright(0, true), d.upright(0, false),
-             d.level(0.5)},
-            d.point(),
-            {1.0, 0.212, 0.204},
-            {1.0, 0.1, 0.1},
-            {0, 0, 0},
-            0,
-            kGlowBlur * d.unit(),
-            0.6,
-            0};
+    return {.segments = {d.level(0), d.upright(kWidth, false), d.upright(kWidth, true), d.level(1), d.upright(0, true),
+                         d.upright(0, false), d.level(0.5)},
+            .decimalPoint = d.point(),
+            .active = {1.0, 0.212, 0.204},
+            .glow = {1.0, 0.1, 0.1},
+            .glowBlur = kGlowBlur * d.unit(),
+            .glowOpacity = 0.6};
 }
 
 // ── Modernized ──────────────────────────────────────────────────────────────
@@ -98,21 +95,21 @@ LedGeometry modernized(double w, double h) {
     };
     LedPart point = ChipDigit(w, h).point();
     point.glow = point.shapes;
-    return {{hSeg(minX + c + gap, minY),          // A top
-             vSeg(maxX - sw, minY + c + gap),     // B upper-right
-             vSeg(maxX - sw, midY + c + gap),     // C lower-right
-             hSeg(minX + c + gap, maxY - sw),     // D bottom
-             vSeg(minX, midY + c + gap),          // E lower-left
-             vSeg(minX, minY + c + gap),          // F upper-left
-             hSeg(minX + c + gap, midY - c)},     // G middle
-            point,
-            {1.0, 0.1, 0.1},
-            {1.0, 0.1, 0.1},
-            {0.2, 0.0, 0.0},
-            0.2,
-            0.8 * sw,
-            0.6,
-            0.2 * sw};
+    return {.segments = {hSeg(minX + c + gap, minY),          // A top
+                         vSeg(maxX - sw, minY + c + gap),     // B upper-right
+                         vSeg(maxX - sw, midY + c + gap),     // C lower-right
+                         hSeg(minX + c + gap, maxY - sw),     // D bottom
+                         vSeg(minX, midY + c + gap),          // E lower-left
+                         vSeg(minX, minY + c + gap),          // F upper-left
+                         hSeg(minX + c + gap, midY - c)},     // G middle
+            .decimalPoint = point,
+            .active = {1.0, 0.1, 0.1},
+            .glow = {1.0, 0.1, 0.1},
+            .inactive = {0.2, 0.0, 0.0},
+            .inactiveAlpha = 0.2,
+            .glowBlur = 0.8 * sw,
+            .glowOpacity = 0.6,
+            .bloomBlur = 0.2 * sw};
 }
 
 } // namespace

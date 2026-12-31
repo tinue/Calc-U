@@ -7,6 +7,12 @@
 
 namespace calcu::machine {
 
+const PlugEntry* entryAt(const Plugged& plugged, const PlacePath& place, const PeripheralId* id) {
+    for (const auto& e : plugged.byPlace)
+        if (e.place == place && (!id || e.peripheral == *id)) return &e;
+    return nullptr;
+}
+
 std::string placeText(const PlacePath& path) {
     std::string out;
     for (const auto& s : path.steps) {
@@ -22,12 +28,6 @@ PlacePath prefixOf(const PlacePath& p) {
     PlacePath out = p;
     if (!out.steps.empty()) out.steps.pop_back();
     return out;
-}
-
-const PlugEntry* entryAt(const Plugged& plugged, const PlacePath& place, const PeripheralId* id = nullptr) {
-    for (const auto& e : plugged.byPlace)
-        if (e.place == place && (!id || e.peripheral == *id)) return &e;
-    return nullptr;
 }
 
 // The place a path names: on the machine for one step, on the peripheral

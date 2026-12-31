@@ -22,8 +22,6 @@
 //   z80-dd-op  DD or FD before an opcode without an index form, or before
 //              ED: the core runs both as one instruction, cuasm writes the
 //              prefix alone
-//
-// Build & run: see tools/test
 
 #include <algorithm>
 #include <cstdint>

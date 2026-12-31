@@ -19,20 +19,13 @@
 #include "TempFolder.hpp"
 #include "TestHarness.hpp"
 #include "harness/Commands.hpp"
+#include "testing/Files.hpp"
 
 using namespace harnesstest;
+using calcu::testing::readText;
+using calcu::testing::writeText;
 
 namespace {
-
-std::string fileText(const fs::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-}
-
-void writeFile(const fs::path& p, const std::string& bytes) {
-    std::ofstream out(p, std::ios::binary | std::ios::trunc);
-    out << bytes;
-}
 
 // The value of the reply line "<key>: <value>", or "".
 std::string field(const std::string& reply, const std::string& key) {
@@ -144,7 +137,7 @@ TEST(list_basic_pc1600_across_module_banks) {
         lines.push_back(std::to_string(n * 10) + " REM " + std::string(36, char('A' + n % 26)));
         listing += lines.back() + "\n";
     }
-    writeFile(dir.path() / "long.bas", listing);
+    writeText(dir.path() / "long.bas", listing);
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -256,13 +249,13 @@ TEST(record_writes_wav_at_motor_stop_and_eject) {
     CHECK(!fs::exists(wav));   // nothing recorded yet
     csave(r);
     CHECK(fs::exists(wav));   // written when the motor stopped
-    const std::string atStop = fileText(wav);
+    const std::string atStop = readText(wav);
     CHECK(atStop.size() > 44 && atStop.compare(0, 4, "RIFF") == 0);
     // The recording is a tape a loader reads: the file CSAVE wrote.
     CHECK_EQ(r.line("program-kind " + wav.string()),
              std::string("done 4\nkind: basic-pc1500\nname: A\nlength: 7\nfile 1: A\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
-    CHECK(fileText(wav) == atStop);   // nothing new to write
+    CHECK(readText(wav) == atStop);   // nothing new to write
     CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: empty\nmotor: off\n"));
     // Taken out while the motor runs.
     const fs::path second = dir.path() / "second.wav";
@@ -270,10 +263,10 @@ TEST(record_writes_wav_at_motor_stop_and_eject) {
     CHECK_EQ(r.line("type CSAVE \"B\""), std::string("done\n"));
     r.line("wait 2s");
     CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 2.049703077\nmotor: on\n"));
-    const std::size_t before = fs::exists(second) ? fileText(second).size() : 0;   // to the last stop of the motor
+    const std::size_t before = fs::exists(second) ? readText(second).size() : 0;   // to the last stop of the motor
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     // Written: what the deck holds, to its last motor stop.
-    CHECK(fs::exists(second) && fileText(second).size() >= before && fileText(second).compare(0, 4, "RIFF") == 0);
+    CHECK(fs::exists(second) && readText(second).size() >= before && readText(second).compare(0, 4, "RIFF") == 0);
 }
 
 TEST(record_ejects_the_tape_in_first) {
@@ -285,10 +278,10 @@ TEST(record_ejects_the_tape_in_first) {
     CHECK_EQ(r.line("attach printer CE-150"), std::string("done\n"));
     CHECK_EQ(r.line("tape record " + (dir.path() / "a.wav").string()), std::string("done\n"));
     csave(r);
-    const std::string a = fileText(dir.path() / "a.wav");
+    const std::string a = readText(dir.path() / "a.wav");
     // A second record: the first tape is written and taken out, a new one goes in.
     CHECK_EQ(r.line("tape record " + (dir.path() / "b.wav").string()), std::string("done\n"));
-    CHECK(fileText(dir.path() / "a.wav") == a && a.size() > 44);
+    CHECK(readText(dir.path() / "a.wav") == a && a.size() > 44);
     CHECK(!fs::exists(dir.path() / "b.wav"));
     CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 0.000000000\nmotor: off\n"));
 }
@@ -299,7 +292,7 @@ TEST(ce150_on_pc1600_has_its_cassette) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-ce150-pc1600-tape");
     fs::copy_file("tests/fixtures/tape/pc1500_tape.wav", dir.path() / "t.wav");
-    writeFile(dir.path() / "t.cassette.yaml",
+    writeText(dir.path() / "t.cassette.yaml",
               "format: cassette\nformat-version: 1\ncassette-name: \"T\"\naudio: { file: t.wav }\n");
     Run r;
     CHECK(r.ok());
@@ -328,7 +321,7 @@ TEST(status_playing_recording_empty) {
     CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: recording 12.399006923\nmotor: off\n"));
     CHECK_EQ(r.line("eject cassette"), std::string("done\n"));
     // The recording played back: a cassette definition beside it.
-    writeFile(dir.path() / "rec.cassette.yaml",
+    writeText(dir.path() / "rec.cassette.yaml",
               "format: cassette\nformat-version: 1\ncassette-name: \"Rec\"\naudio: { file: \"rec.wav\" }\n");
     CHECK_EQ(r.line("cassette { file: " + (dir.path() / "rec.cassette.yaml").string() + " }"), std::string("done\n"));
     CHECK_EQ(r.line("tape status"), std::string("done 2\ncassette: playing 0.000000000 of 12.399000000\nmotor: off\n"));
@@ -361,7 +354,7 @@ TEST(tape_without_cassette_refused) {
 TEST(unwritable_path_notice_at_motor_stop) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-5-ec6");
-    writeFile(dir.path() / "file", "not a folder");
+    writeText(dir.path() / "file", "not a folder");
     const fs::path wav = dir.path() / "file" / "x.wav";   // its folder is a file
     Run r;
     CHECK(r.ok());
@@ -393,7 +386,7 @@ void echoProgram(Run& r) {
 TEST(feed_one_byte_per_character_time_and_hold) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-serial-feed");
-    writeFile(dir.path() / "in.bin", std::string(200, 'x'));
+    writeText(dir.path() / "in.bin", std::string(200, 'x'));
     for (int hold : {0, 10}) {
         Run r;
         CHECK(r.ok());
@@ -412,8 +405,8 @@ TEST(feed_one_byte_per_character_time_and_hold) {
 TEST(second_feed_replaces_rest) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-serial-second");
-    writeFile(dir.path() / "a.bin", std::string(200, 'a'));
-    writeFile(dir.path() / "b.bin", "HELLO\r");
+    writeText(dir.path() / "a.bin", std::string(200, 'a'));
+    writeText(dir.path() / "b.bin", "HELLO\r");
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -430,19 +423,19 @@ TEST(second_feed_replaces_rest) {
 TEST(capture_complete_at_quit_and_switch) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-serial-capture");
-    writeFile(dir.path() / "in.txt", "HELLO\r");
+    writeText(dir.path() / "in.txt", "HELLO\r");
     {
         Run r;
         CHECK(r.ok());
         if (!r.ok()) return;
         echoProgram(r);
         CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "a.bin").string()), std::string("done\n"));
-        CHECK(fs::exists(dir.path() / "a.bin") && fileText(dir.path() / "a.bin").empty());
+        CHECK(fs::exists(dir.path() / "a.bin") && readText(dir.path() / "a.bin").empty());
         CHECK_EQ(r.line("type RUN"), std::string("done\n"));
         r.line("wait 2s");
         // Another capture file: the first is complete.
         CHECK_EQ(r.line("c1600 serial ce158 capture " + (dir.path() / "b.bin").string()), std::string("done\n"));
-        CHECK_EQ(fileText(dir.path() / "a.bin"), std::string("TYPE A LINE AND PRESS RETURN\r"));
+        CHECK_EQ(readText(dir.path() / "a.bin"), std::string("TYPE A LINE AND PRESS RETURN\r"));
         CHECK_EQ(r.line("c1600 serial ce158 feed " + (dir.path() / "in.txt").string()), std::string("done\n"));
         r.line("wait 2s");
         CHECK_EQ(r.line("c1600 serial ce158 report"),
@@ -463,7 +456,7 @@ TEST(capture_complete_at_quit_and_switch) {
         r.line("type RUN");
         r.line("wait 2s");
     }
-    CHECK_EQ(fileText(dir.path() / "b.bin"), std::string("TYPE A LINE AND PRESS RETURN\r"));
+    CHECK_EQ(readText(dir.path() / "b.bin"), std::string("TYPE A LINE AND PRESS RETURN\r"));
 }
 
 TEST(link_gives_the_path_and_refuses_feed) {
@@ -472,7 +465,7 @@ TEST(link_gives_the_path_and_refuses_feed) {
     SKIP_UNLESS(false, "no pseudo-terminals on Windows");
 #endif
     calcu::testing::TempFolder dir("c1600-serial-link");
-    writeFile(dir.path() / "in.bin", "x");
+    writeText(dir.path() / "in.bin", "x");
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -524,7 +517,7 @@ TEST(rs232c_on_pc1600) {
     CHECK(has(rep, "\n| 61010 SETCOM \"COM1:\",9600,8,N,1,N,N\n"));
     CHECK(has(rep, "\n| <1A>\n"));   // a byte that is no printable ASCII
     CHECK(!has(rep, "\nprinter: "));   // the CE-158's alone
-    const std::string sent = fileText(dir.path() / "com1.txt");
+    const std::string sent = readText(dir.path() / "com1.txt");
     CHECK(sent.size() == 308 && sent.find("61110 SAVE \"COM1:\",A") != std::string::npos);
 }
 
@@ -567,7 +560,7 @@ TEST(no_host_link_unless_asked) {
 TEST(port_missing_refused_not_held) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder dir("c1600-5-ec3");
-    writeFile(dir.path() / "in.bin", "x");
+    writeText(dir.path() / "in.bin", "x");
     const std::string feed = "c1600 serial ce158 feed " + (dir.path() / "in.bin").string();
     Run r;
     CHECK(r.ok());
@@ -590,8 +583,8 @@ TEST(port_missing_refused_not_held) {
 TEST(host_drive_attach_folder_and_off) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder one("c1600-host-drive-one"), two("c1600-host-drive-two");
-    writeFile(one.path() / "HELLO.TXT", "hi\n");
-    writeFile(two.path() / "OTHER.TXT", "hi\n");
+    writeText(one.path() / "HELLO.TXT", "hi\n");
+    writeText(two.path() / "OTHER.TXT", "hi\n");
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -625,7 +618,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
     for (int i = 1; i <= 200; ++i)
         program += std::to_string(10 * i) + " PRINT \"LINE " + std::to_string(i) + " ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n";
     // Not p.bas: SAVE would write into that file and keep its name.
-    writeFile(drive.path() / "source.bas", program);
+    writeText(drive.path() / "source.bas", program);
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;
@@ -655,7 +648,7 @@ TEST(wait_lasts_until_a_direct_save_and_load_end) {
 TEST(host_drive_by_model_and_for_no_folder) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched (roms/fetch_roms.sh)");
     calcu::testing::TempFolder one("c1600-5-ec5");
-    writeFile(one.path() / "file", "x");
+    writeText(one.path() / "file", "x");
     Run r;
     CHECK(r.ok());
     if (!r.ok()) return;

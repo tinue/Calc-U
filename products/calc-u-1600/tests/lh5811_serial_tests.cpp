@@ -1,8 +1,6 @@
 // core/CPU/LH5811Serial.hpp: the PC-1500's tape transmitter and timer.
 // Synthetic only: the machine-level CSAVE/CLOAD tests drive the real ROMs in
 // pc1500_tape_tests.cpp / pc1600_tape_tests.cpp.
-//
-// Build & run: see tools/test
 #include <cstdint>
 #include <utility>
 #include <vector>

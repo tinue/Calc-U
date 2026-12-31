@@ -413,9 +413,9 @@ ModuleMedium* MediaPart::moduleCap(Machine& m, const Place& p) const {
 }
 
 std::optional<machine::PeripheralId> MediaPart::pluggedAt(const Machine& m, const Place& p) const {
-    for (const auto& e : m.plugged().byPlace)
-        if (e.place == p.path) return e.peripheral;
-    return std::nullopt;
+    const machine::Plugged now = m.plugged();
+    const machine::PlugEntry* e = machine::entryAt(now, p.path);
+    return e ? std::optional(e->peripheral) : std::nullopt;
 }
 
 std::uint64_t MediaPart::revisionOf(Machine& m, const Place& p) const {

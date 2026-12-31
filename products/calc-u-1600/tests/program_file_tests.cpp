@@ -1,8 +1,6 @@
 // Headless tests for core/ProgramFile -- what libsharpdx's sde_file_info
 // says a program file is, as the loaders see it. Same no-framework,
 // assert-and-tally style as the other Core test files.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

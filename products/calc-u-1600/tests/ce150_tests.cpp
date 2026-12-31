@@ -3,8 +3,6 @@
 // AlpsPlotterMechanism, and its integration into PC1500Machine over the
 // 60-pin SystemBus (including the ME1 0xB00x shadow of the internal
 // LH5811). Same no-framework, assert-and-tally style as lh5801_tests.cpp.
-//
-// Build & run: see tools/test
 
 #include <cstdio>
 #include <cstdint>

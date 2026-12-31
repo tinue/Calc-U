@@ -35,8 +35,8 @@ std::unique_ptr<ExpansionCard> moduleCardOf(const PeripheralRequest& req, const 
     if (auto* m = dynamic_cast<const ModuleCard*>(req.content.get()); m && m->card) return std::move(m->card);
     if (auto* m = dynamic_cast<const ModuleContent*>(req.content.get()))   // a module medium
         return std::make_unique<SoftwareDefinedCard>(m->definition);
-    if (auto* device = dynamic_cast<const DeviceData*>(d.productData.get())) {
-        auto card = std::make_unique<SlotDeviceCard>(*device, clockHz);
+    if (auto device = std::dynamic_pointer_cast<const DeviceData>(d.productData)) {
+        auto card = std::make_unique<SlotDeviceCard>(std::move(device), clockHz);
         giveFolder(*card->device(), req);
         return card;
     }
@@ -223,9 +223,9 @@ void SharpMachine::unplug(const PlacePath& path, const PeripheralId& id) {
 }
 
 void SharpMachine::plugNow(const PeripheralRequest& req, const PeripheralDescriptor& d) {
-    const auto* device = dynamic_cast<const DeviceData*>(d.productData.get());
+    auto device = std::dynamic_pointer_cast<const DeviceData>(d.productData);
     if (device && !isSlot(req.place.steps.at(0))) {
-        m_busDevice = std::make_unique<BusDeviceCard>(*device, clockHz());
+        m_busDevice = std::make_unique<BusDeviceCard>(std::move(device), clockHz());
         giveFolder(*m_busDevice->device(), req);
         coreSystemBus().attach(m_busDevice.get());
     } else {
@@ -299,14 +299,14 @@ void SharpMachine::offerCommon(std::vector<Offered>& offered) {
     for (const PlugEntry& e : m_plugged) {
         const PlaceName& place = e.place.steps.at(0);
         if (auto* t = switchesAt(place)) offered.push_back(byPeripheral(e, *t));
-        const DeviceInstance* device = nullptr;
+        DeviceInstance* device = nullptr;
         if (isSlot(place)) {
             if (const ExpansionCard* card = moduleNow(place)) device = card->device();
         } else if (place.value == kBusDevicePlace && m_busDevice) {
             device = m_busDevice->device();
         }
         if (device)
-            if (auto* folder = const_cast<DeviceInstance*>(device)->folder()) offered.push_back(byPeripheral(e, *folder));
+            if (auto* folder = device->folder()) offered.push_back(byPeripheral(e, *folder));
         SlotModuleMedium* medium = place.value == kSlot1 ? &m_slotMedia[0] : place.value == kSlot2 ? &m_slotMedia[1] : nullptr;
         if (medium && medium->present()) offered.push_back(byPeripheral(e, *medium));   // a module medium
     }

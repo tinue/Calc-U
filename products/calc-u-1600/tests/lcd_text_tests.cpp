@@ -3,8 +3,6 @@
 // bitmap from a hand-made font; the ROM-gated ones print through the real
 // ROM and read the screen back. ROM-gated tests SKIP (not fail) when
 // images are absent.
-//
-// Build & run: see tools/test
 
 #include <algorithm>
 #include <cstdint>
