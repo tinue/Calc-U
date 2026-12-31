@@ -49,6 +49,11 @@ image_of() {
   if ! pm image exists "$image"; then
     echo "::: building $image" >&2
     pm build --target "$1" -t "$image" -f "$HERE/Containerfile" "$HERE" >&2
+    # The target's images of earlier Containerfiles: tagged, so prune keeps
+    # them. Without -f, one that a container still uses stays.
+    pm images --format '{{.Repository}}:{{.Tag}}' \
+      | grep "^localhost/calcu-ci-$1:" | grep -vxF "$image" \
+      | while read -r old; do pm rmi "$old" </dev/null >/dev/null || true; done
     pm image prune -f >/dev/null || true
   fi
   echo "$image"
