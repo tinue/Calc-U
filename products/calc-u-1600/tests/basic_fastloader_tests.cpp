@@ -7,8 +7,6 @@
 // the exact bytes and pointers the ROM produced, wrap them in a CE-158
 // transfer file, load that the fast way on a fresh machine, and require a
 // byte-identical program area + identical pointers.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

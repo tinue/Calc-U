@@ -8,8 +8,6 @@
 // the ROM's BASIC prompt and analyse the PCM that falls out of the ROM's
 // own bit-banging loop -- they SKIP (not fail) when the ROM images are
 // absent from their repo-root paths.
-//
-// Build & run: see tools/test
 
 #include <algorithm>
 #include <cmath>

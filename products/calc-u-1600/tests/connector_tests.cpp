@@ -6,8 +6,6 @@
 // connectors via PC1500Machine, using a small lambda-backed test-only
 // card (StubCard on the 40-pin plug, BusStub on the 60-pin one) instead of
 // a software-defined card.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

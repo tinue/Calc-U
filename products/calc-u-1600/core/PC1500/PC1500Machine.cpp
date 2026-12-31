@@ -133,7 +133,7 @@ ExpansionCard* PC1500Machine::moduleIn(const PlaceName& p) {
 void PC1500Machine::corePlug(const PeripheralRequest& req, const PeripheralDescriptor& d) {
     const std::string& place = req.place.steps.at(0).value;
     if (place == sharp::kSlot1) {
-        if (auto card = sharp::moduleCardOf(req, d, kPC1500CpuHz)) attachExpansionCard(std::move(card));
+        if (auto card = sharp::moduleCardOf(req, d, clockHz())) attachExpansionCard(std::move(card));
         return;
     }
     if (const auto* b = dynamic_cast<const sharp::BusRomRequest*>(req.content.get())) {

@@ -41,7 +41,7 @@ struct LEDDisplayView: View, Equatable {
                      opacity: Double(dpLevels[i]) / 255.0)
             }
         }
-        .background(Color(red: 0.05, green: 0.0, blue: 0.0))
+        .background(Color(red: TIViewRules.ledBackgroundR, green: TIViewRules.ledBackgroundG, blue: TIViewRules.ledBackgroundB))
     }
 
     // Segment patterns (bit 0=A top … 6=G middle) come from

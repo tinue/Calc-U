@@ -1,10 +1,8 @@
 // Headless C++ tests for the CE-161 (16 KB) memory module, run against the
-// bundled definition Qt6/resources/cards/ce161.module.yaml
+// bundled definition frontends/qt6/resources/cards/ce161.module.yaml
 // (SoftwareDefinedCard). Same no-framework, assert-and-tally style as the
 // other Core tests. The PC-1600 slot cases are in
 // pc1600_slot_module_tests.cpp.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

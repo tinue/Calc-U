@@ -86,8 +86,9 @@ typedef struct {
 @property (class, readonly) uint32_t cueCardWashColor;
 @property (class, readonly) CGFloat cueCardWashAlpha;
 // ── LED (app/LedGeometry.hpp, app/SevenSegment.hpp) ───────────────────
-/// style: 0 modernized, 1 classic.
+/// style: 0 modernized, 1 classic. Main thread only.
 + (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h;
+@property (class, readonly) CGFloat ledBackgroundR, ledBackgroundG, ledBackgroundB;
 
 // ── PC-100C paper (core/PC100CPaper.hpp; the paper panel) ─────────────────
 /// The paper's width in the unit (the dot pitch): the 2.5 inch roll, 147.67.

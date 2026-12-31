@@ -101,10 +101,11 @@ uint8_t PC1500Memory::readOpenBus(uint16_t addr, bool direct) const {
 
 void PC1500Memory::snoop(uint16_t addr, bool forWrite, bool me1, uint8_t value) {
     if (const ExpansionCard* card = m_expansionConnector.attachedCard(); card && !me1)
-        if (sharp::DeviceInstance* d = card->device())
+        if (sharp::DeviceInstance* d = card->device(); d && d->wants(calcu::device::Snoop))
             d->snoop(sharp::deviceCycle(m_expansionConnector.decode(addr, forWrite, m_pu, m_pv)), value);
     for (const SystemBusCard* card : m_systemBus.chain())
-        if (sharp::DeviceInstance* d = card->device()) d->snoop(sharp::deviceCycle(busPins(addr, forWrite, me1)), value);
+        if (sharp::DeviceInstance* d = card->device(); d && d->wants(calcu::device::Snoop))
+            d->snoop(sharp::deviceCycle(busPins(addr, forWrite, me1)), value);
 }
 
 uint8_t PC1500Memory::readME0(uint16_t addr) {

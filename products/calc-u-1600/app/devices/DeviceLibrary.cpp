@@ -25,8 +25,12 @@ using calcu::machine::PeripheralId;
 
 namespace {
 
-bool endsWith(std::string_view s, std::string_view end) {
-    return s.size() >= end.size() && s.substr(s.size() - end.size()) == end;
+// The path without the suffix that means a device; the path itself without one.
+std::string_view withoutDeviceSuffix(std::string_view path) {
+    for (const HostSystem s : {HostSystem::MacOS, HostSystem::Linux, HostSystem::Windows})
+        if (const std::string suffix = deviceSuffix(s); path.ends_with(suffix)) return path.substr(0, path.size() - suffix.size());
+    if (path.ends_with(kDevicePart)) path.remove_suffix(kDevicePart.size());
+    return path;
 }
 
 // The library's functions, or null with the reason.
@@ -106,17 +110,11 @@ std::string deviceSuffix(HostSystem s) {
 }
 
 bool isDeviceFile(std::string_view path) {
-    for (const HostSystem s : {HostSystem::MacOS, HostSystem::Linux, HostSystem::Windows})
-        if (endsWith(path, deviceSuffix(s))) return true;
-    return endsWith(path, kDevicePart);
+    return withoutDeviceSuffix(path).size() != path.size();
 }
 
 std::string deviceFileFor(std::string_view path, HostSystem system) {
-    for (const HostSystem s : {HostSystem::MacOS, HostSystem::Linux, HostSystem::Windows})
-        if (const std::string suffix = deviceSuffix(s); endsWith(path, suffix))
-            return std::string(path.substr(0, path.size() - suffix.size())) + deviceSuffix(system);
-    if (endsWith(path, kDevicePart)) path.remove_suffix(kDevicePart.size());
-    return std::string(path) + deviceSuffix(system);
+    return std::string(withoutDeviceSuffix(path)) + deviceSuffix(system);
 }
 
 DeviceLibrary::DeviceLibrary(calcu::machine::Catalogue& catalogue, std::function<std::string(const std::string&)> dataFolder)
@@ -131,7 +129,7 @@ void DeviceLibrary::addFolder(const std::string& folder) {
         std::error_code ignored;
         if (!it->is_regular_file(ignored)) continue;
         std::string file = calcu::files::fromPath(it->path());
-        if (endsWith(file, suffix)) files.push_back(std::move(file));
+        if (file.ends_with(suffix)) files.push_back(std::move(file));
     }
     if (ec && ec != std::errc::no_such_file_or_directory)
         m_log->push_back({dev::LogLevel::Warning, "The devices in " + folder + " cannot be read: " + ec.message()});
@@ -149,18 +147,15 @@ DeviceLibrary::Loaded DeviceLibrary::add(const std::string& path) {
     if (const auto it = m_byFile.find(key); it != m_byFile.end()) return {it->second, {}};
     Opened o = openLibrary(key);
     if (!o.problem.empty()) return {std::nullopt, "The device " + file + " cannot be loaded: " + o.problem + "."};
-    dev::DeviceTable table{};
-    if (const std::string why = takeTable(o.table, table); !why.empty())
-        return {std::nullopt, "The device " + file + " cannot be used: " + why + "."};
-    Loaded l = addTable(table, file, std::move(o.library));
+    Loaded l = addTable(o.table, file, std::move(o.library));
     if (l.id) m_byFile.emplace(key, *l.id);
     return l;
 }
 
-DeviceLibrary::Loaded DeviceLibrary::addTable(const dev::DeviceTable& given, const std::string& file,
+DeviceLibrary::Loaded DeviceLibrary::addTable(const dev::DeviceTable* given, const std::string& file,
                                               std::shared_ptr<const void> library) {
     auto data = std::make_shared<sharp::DeviceData>();
-    if (const std::string why = takeTable(&given, data->table); !why.empty())
+    if (const std::string why = takeTable(given, data->table); !why.empty())
         return {std::nullopt, "The device " + file + " cannot be used: " + why + "."};
     const std::string name = data->name();
     if (const auto* there = m_catalogue.peripheral(PeripheralId{name})) {

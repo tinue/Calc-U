@@ -4,8 +4,6 @@
 // (confirmed CE-1600P ROM -- see roms/README.md) wired in via PC1600Machine::attachCE1600P().
 // Same no-framework, assert-and-tally style as lh5801_tests.cpp -- see that
 // file's header comment.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

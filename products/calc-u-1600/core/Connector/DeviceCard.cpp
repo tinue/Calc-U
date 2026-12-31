@@ -40,9 +40,8 @@ dev::Cycle deviceCycle(const SystemBusPins& p) {
 
 // ── DeviceInstance ──────────────────────────────────────────────────────
 
-DeviceInstance::DeviceInstance(const DeviceData& d, std::uint32_t clockHz)
-    : m_library(d.library), m_table(d.table), m_name(d.name()), m_version(d.version()), m_dataFolder(d.dataFolder),
-      m_log(d.log), m_clockHz(clockHz) {
+DeviceInstance::DeviceInstance(std::shared_ptr<const DeviceData> d, std::uint32_t clockHz)
+    : m_data(std::move(d)), m_clockHz(clockHz) {
     m_host.size = sizeof m_host;
     m_host.version = dev::kInterfaceVersion;
     m_host.context = this;
@@ -50,26 +49,26 @@ DeviceInstance::DeviceInstance(const DeviceData& d, std::uint32_t clockHz)
     m_host.clockHz = [](void* c) { return static_cast<DeviceInstance*>(c)->m_clockHz; };
     m_host.dataFolder = [](void* c) {
         auto& self = *static_cast<DeviceInstance*>(c);
-        self.m_dataFolderText = self.m_dataFolder ? self.m_dataFolder() : std::string();
+        self.m_dataFolderText = self.m_data->dataFolder ? self.m_data->dataFolder() : std::string();
         return self.m_dataFolderText.c_str();
     };
     m_host.log = [](void* c, std::int32_t level, const char* text) {
         const auto& self = *static_cast<DeviceInstance*>(c);
-        if (self.m_log && text) self.m_log(static_cast<dev::LogLevel>(level), text);
+        if (self.m_data->log && text) self.m_data->log(static_cast<dev::LogLevel>(level), text);
     };
-    m_device = m_table.create(&m_host);
-    if (!m_device && m_log) m_log(dev::LogLevel::Error, "It could not be made; the plug stays without an answer.");
+    m_device = table().create(&m_host);
+    if (!m_device && m_data->log) m_data->log(dev::LogLevel::Error, "It could not be made; the plug stays without an answer.");
 }
 
 DeviceInstance::~DeviceInstance() {
     power(false);
-    if (m_device) m_table.destroy(m_device);
+    if (m_device) table().destroy(m_device);
 }
 
 bool DeviceInstance::read(const dev::Cycle& c, std::uint8_t& data) {
     if (!m_device) return false;
     std::uint8_t v = 0xFF;
-    const bool answered = m_table.read(m_device, &c, &v) != 0;
+    const bool answered = table().read(m_device, &c, &v) != 0;
     if (answered) data = v;
     if (!c.debug) m_answered = answered;
     return answered;
@@ -77,7 +76,7 @@ bool DeviceInstance::read(const dev::Cycle& c, std::uint8_t& data) {
 
 bool DeviceInstance::write(const dev::Cycle& c, std::uint8_t data) {
     if (!m_device) return false;
-    const bool answered = m_table.write(m_device, &c, data) != 0;
+    const bool answered = table().write(m_device, &c, data) != 0;
     if (!c.debug) m_answered = answered;
     return answered;
 }
@@ -85,32 +84,32 @@ bool DeviceInstance::write(const dev::Cycle& c, std::uint8_t data) {
 void DeviceInstance::snoop(const dev::Cycle& c, std::uint8_t data) {
     const bool own = m_answered;
     m_answered = false;
-    if (!own && m_device && wants(dev::Snoop)) m_table.snoop(m_device, &c, data);
+    if (!own && m_device) table().snoop(m_device, &c, data);
 }
 
 void DeviceInstance::advance(std::uint32_t clocks) {
-    if (m_device && wants(dev::Time)) m_table.advance(m_device, clocks);
+    if (m_device && wants(dev::Time)) table().advance(m_device, clocks);
 }
 
 void DeviceInstance::power(bool on) {
     if (on == m_on) return;
     m_on = on;
-    if (m_device) m_table.power(m_device, static_cast<std::int32_t>(on ? dev::Power::On : dev::Power::Off));
+    if (m_device) table().power(m_device, static_cast<std::int32_t>(on ? dev::Power::On : dev::Power::Off));
 }
 
 void DeviceInstance::powerLost() {
     power(false);
-    if (m_device) m_table.power(m_device, static_cast<std::int32_t>(dev::Power::Lost));
+    if (m_device) table().power(m_device, static_cast<std::int32_t>(dev::Power::Lost));
 }
 
 void DeviceInstance::FolderKind::setFolder(const std::string& path) {
     m_path = path;
-    if (m_device.m_device) m_device.m_table.folder(m_device.m_device, path.c_str());
+    if (m_device.m_device) m_device.table().folder(m_device.m_device, path.c_str());
 }
 
 bool DeviceInstance::saved(std::vector<std::uint8_t>& out) const {
     if (!m_device) return true;
-    return m_table.save(m_device, &out, [](void* sink, const std::uint8_t* bytes, std::size_t n) {
+    return table().save(m_device, &out, [](void* sink, const std::uint8_t* bytes, std::size_t n) {
                auto& v = *static_cast<std::vector<std::uint8_t>*>(sink);
                v.insert(v.end(), bytes, bytes + n);
            }) != 0;
@@ -124,24 +123,24 @@ bool DeviceInstance::canSave() const {
 void DeviceInstance::saveState(StateWriter& w) const {
     std::vector<std::uint8_t> bytes;
     saved(bytes);   // canSave() was asked before
-    w(m_name)(m_version)(m_on)(m_inhibit)(bytes);
+    w(name())(version())(m_on)(m_inhibit)(bytes);
 }
 
 void DeviceInstance::restoreState(StateReader& r) {
-    std::string name, version;
+    std::string savedName, savedVersion;
     bool on = false, inhibit = false;
     std::vector<std::uint8_t> bytes;
-    r(name)(version)(on)(inhibit)(bytes);
+    r(savedName)(savedVersion)(on)(inhibit)(bytes);
     if (!r.ok()) return;
-    if (name != m_name || version != m_version) {
-        r.fail("The state was saved with " + name + " " + version + ", and this is " + m_name + " " + m_version + ".");
+    if (savedName != name() || savedVersion != version()) {
+        r.fail("The state was saved with " + savedName + " " + savedVersion + ", and this is " + name() + " " + version() + ".");
         return;
     }
     // The device's own state says what it does with or without power.
     m_on = on;
     m_answered = false;
-    if (m_device && !m_table.restore(m_device, bytes.data(), bytes.size()))
-        r.fail("The device " + m_name + " did not take its state back.");
+    if (m_device && !table().restore(m_device, bytes.data(), bytes.size()))
+        r.fail("The device " + name() + " did not take its state back.");
     m_inhibit = inhibit;
 }
 

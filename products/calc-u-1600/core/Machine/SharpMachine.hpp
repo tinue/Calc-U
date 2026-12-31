@@ -169,6 +169,9 @@ protected:
     // when the module is plugged in.
     calcu::peripherals::ControlTable* switchesAt(const calcu::machine::PlaceName&);
 
+    // What a device counts its time in.
+    std::uint32_t clockHz() const { return static_cast<std::uint32_t>(m_descriptor.tickRate); }
+
 private:
     // The module in a slot as plugged() shows it: one that waits for the off
     // point already, one that waits to come out no longer.
@@ -187,7 +190,6 @@ private:
     void unplugNow(const calcu::machine::PlaceName&, const calcu::machine::PeripheralId&);
     // The devices on the plugs now are the ones the core serves.
     void findDevices();
-    std::uint32_t clockHz() const { return static_cast<std::uint32_t>(m_descriptor.tickRate); }
     void makeSwitches(const calcu::machine::PlaceName&, const std::vector<calcu::machine::SwitchPosition>&);
 
     // PowerCycleSequence::Actions

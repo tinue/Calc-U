@@ -77,14 +77,7 @@ CAPS = {  # face, label; the lettering on the brown caps is the same cream as th
 GAP = "#030303"            # the black gap around every cap
 LED_ON = "#ff1a1a"         # LedGeometry modernized: active (1.0, 0.1, 0.1)
 LED_OFF = "#330000"        # inactive (0.2, 0, 0) at alpha 0.2
-# --led-style classic, as app/LedGeometry: the LED chips of a TI-59, measured on macro photos taken without the red
-# window. A segment is a row of separate bars; unlit segments do not show behind the
-# window. Unit: from the centre of the top corner bars to the centre of the bottom ones; origin at
-# the top left corner bar, before the shear. An upright half is a square, four long bars and a
-# square; a horizontal segment a short, three long and a short bar. The thin splits the photos show
-# in segments A and D are bond wires in front of them, at another place in every digit. The slant
-# is between the 0.08 and 0.15 that the lenses show. The bars are 0.050 wide on the chip: they are
-# drawn wider and with a slight glow, because a screen cannot be as bright as the LEDs.
+# --led-style classic: the numbers of app/LedGeometry.cpp, which says what they were measured on; keep them equal.
 CLASSIC = dict(width=0.477, slant=0.115, line=0.080, color="#ff3634",
                 glow=(0.023, 0.020, 0.60), glow_color="#ff1a1a",   # how far it reaches past a bar, blur, opacity
                 # an upright starts at the outer edge of the horizontal segment (None)

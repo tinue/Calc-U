@@ -111,16 +111,16 @@ void SharpModelRules::checkHeader(const calcu::presets::LoadPlan& plan, calcu::p
         ctx.error(std::max(printer->line, interface->line), "The CE-1600P and the CE-158 cannot be used together.");
     // The PC-1500's host drive is a module, and the slot takes one: the folder
     // goes to the module of slot-1: when that one takes a folder.
-    const std::vector<calcu::machine::PeripheralRequest> fromKeys = ctx.headerPeripherals();
-    for (const auto& h : fromKeys)
-        for (const auto& r : plan.places) {
-            if (!(r.request.place == h.place) || h.place.steps.front().value != sharp::kSlot1) continue;
-            const auto* module = ctx.catalogue().peripheral(r.request.peripheral);
-            if (module && module->takesHostFolder) ctx.giveToPlaceKey(h.place);
-            else
-                ctx.error(r.line, "The host drive takes " + h.place.steps.front().value + " of the " + m_model +
-                                      ", so host-drive: and " + h.place.steps.front().value + ": cannot be used together.");
-        }
+    const std::string slot = sharp::kSlot1;
+    for (const auto& r : plan.places) {
+        const calcu::machine::PlacePath& place = r.request.place;
+        if (place.steps.front().value != slot || !ctx.hasHeaderPeripheral(place)) continue;
+        const auto* module = ctx.catalogue().peripheral(r.request.peripheral);
+        if (module && module->takesHostFolder) ctx.giveToPlaceKey(place);
+        else
+            ctx.error(r.line, "The host drive takes " + slot + " of the " + m_model + ", so host-drive: and " + slot +
+                                  ": cannot be used together.");
+    }
     checkSharpHeader(plan, ctx);
 }
 

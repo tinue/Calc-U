@@ -18,10 +18,7 @@ namespace {
 
 // A path relative to the working directory, or a bundle path as written.
 std::string refOf(const std::string& written) {
-    if (settings::isBundled(written)) return written;
-    std::error_code ec;
-    const std::string abs = files::fromPath(std::filesystem::absolute(files::toPath(written), ec));
-    return ec ? written : abs;
+    return settings::isBundled(written) ? written : absolutePath(written);
 }
 
 Reply presetCmd(CommandContext& c) {

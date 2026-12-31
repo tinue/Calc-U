@@ -1,10 +1,8 @@
 // The startup harness commands: at the top level, each sent as the session
 // command of the StartupPart with the reply of its operation, run in one go.
-#include "files/Files.hpp"
 #include "harness/Commands.hpp"
 #include "harness/HarnessHost.hpp"
 #include "startup/StartupPart.hpp"
-#include <filesystem>
 #include <string>
 
 namespace calcu::harness {
@@ -45,12 +43,9 @@ Reply attachCmd(CommandContext& c) {
     const char* usage = "attach <place> <peripheral>[:<variant>], or attach <place> file:<path>";
     const auto [place, rest] = split(c.line.argText);
     constexpr std::string_view kFile = "file:";
-    if (!place.empty() && rest.rfind(kFile, 0) == 0 && rest.size() > kFile.size()) {
-        std::error_code ec;   // a relative path is the run's, not the session's
-        const auto path = std::filesystem::absolute(files::toPath(rest.substr(kFile.size())), ec);
+    if (!place.empty() && rest.rfind(kFile, 0) == 0 && rest.size() > kFile.size())
         return sent(c, startup::kAttachCommand,
-                    sessions::Value::object({{"place", place}, {"file", ec ? rest.substr(kFile.size()) : files::fromPath(path)}}));
-    }
+                    sessions::Value::object({{"place", place}, {"file", absolutePath(rest.substr(kFile.size()))}}));
     if (place.empty() || rest.empty() || rest.find_first_of("\t") != std::string::npos) return needs(usage);
     const auto colon = rest.find(':');
     sessions::Value::Object args{{"place", place}, {"peripheral", rest.substr(0, colon)}};

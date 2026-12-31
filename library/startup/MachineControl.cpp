@@ -42,12 +42,6 @@ std::optional<BuildRefusal> checkPlug(const machine::Catalogue& cat, const machi
     return std::nullopt;
 }
 
-const machine::PlugEntry* entryAt(const machine::Plugged& plugged, const PlacePath& place) {
-    for (const auto& e : plugged.byPlace)
-        if (e.place == place) return &e;
-    return nullptr;
-}
-
 // "A.bin is missing.", "A.bin and B.bin are missing."; "... missing or bad."
 // when a file of them is there but bad.
 std::string missingText(const std::vector<std::string>& files, const roms::RomsMissing& m) {

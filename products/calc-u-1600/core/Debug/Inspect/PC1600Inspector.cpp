@@ -324,11 +324,9 @@ std::string banksCell(const CardMemory& mem) {
 std::string busCardSeenAt(const SystemBusCard* card) {
     std::vector<std::string> where;
     std::string z80;
-    for (uint8_t bank = 4; bank <= 7; ++bank) {
-        const SystemBusPins pins = PC1600BusDrive::z80MemPins(0x4000, false, bank);
-        uint8_t v;
-        if (card->respondsToRead(pins, v)) z80 += (z80.empty() ? "" : "/") + fmt("%u", bank);
-    }
+    for (uint8_t bank = 4; bank <= 7; ++bank)
+        if (card->debugAnswers(PC1600BusDrive::z80MemPins(0x4000, false, bank)))
+            z80 += (z80.empty() ? "" : "/") + fmt("%u", bank);
     if (!z80.empty()) where.push_back("Z80 4000–7FFF (B bank " + z80 + ")");
     for (const std::string& w : romWindowSeenAt(*card, [](uint16_t a, bool pu, bool pv) {
              return PC1600BusDrive::lh5803Pins(a, false, false, pu, pv);

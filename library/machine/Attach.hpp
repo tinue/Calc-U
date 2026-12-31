@@ -60,6 +60,13 @@ struct ChangeResult {
     AfterChange follows = AfterChange::Nothing;
 };
 
+struct PlugEntry;
+struct Plugged;
+
+// What is plugged in at `place` (`id`: only if it is that peripheral), or
+// nullptr. The entry is `plugged`'s own.
+const PlugEntry* entryAt(const Plugged& plugged, const PlacePath& place, const PeripheralId* id = nullptr);
+
 // "slot-1", "a/jack": a place path as the sentences name it.
 std::string placeText(const PlacePath&);
 

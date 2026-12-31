@@ -110,13 +110,7 @@ LibraryParts::LibraryParts(LibraryPartsSetup s)
     m.files = setup_.mediaFiles;
     media_ = std::make_unique<media::MediaPart>(std::move(m));
     media::addMediaToPresets(presets_->vocabulary(), *media_);
-    presets_->vocabulary().setPeripheralFile(
-        [&machines = *setup_.machines](const std::string& path) { return machines.isPeripheralFile(path); },
-        [&machines = *setup_.machines](const std::string& path, std::string* problem) {
-            startup::ProductMachines::FromFile f = machines.peripheralFromFile(path);
-            *problem = std::move(f.problem);
-            return f.id;
-        });
+    presets_->vocabulary().setPeripheralFiles(setup_.machines);
     if (setup_.programLoader) {
         program_ = std::make_unique<opening::ProgramPart>(
             setup_.programLoader,

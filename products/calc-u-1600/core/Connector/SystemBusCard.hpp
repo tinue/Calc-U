@@ -77,6 +77,14 @@ public:
     /// data register), so a debugger view must not read it.
     virtual bool readHasSideEffects(const SystemBusPins& /*pins*/) const { return false; }
 
+    /// Whether this card answers the cycle, for a debugger view. A register
+    /// a read would disturb is still the card's: it says so without being read.
+    bool debugAnswers(SystemBusPins pins) const {
+        pins.direct = true;
+        uint8_t v;
+        return readHasSideEffects(pins) || respondsToRead(pins, v);
+    }
+
     /// Cassette lines (CMTOUT 29, CMTIN 27). The main unit drives CMTOUT;
     /// a card with a tape interface passes it to its MIC jack.
     virtual void cmtOut(bool /*level*/) {}

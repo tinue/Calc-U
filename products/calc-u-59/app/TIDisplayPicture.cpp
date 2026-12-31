@@ -3,6 +3,7 @@
 #include "SevenSegment.hpp"
 #include "formats/Png.hpp"
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <variant>
 
@@ -12,17 +13,22 @@ namespace {
 
 constexpr int kCellW = 34, kCellH = 40, kCells = 12, kMargin = 8;   // a cell as on the faceplate
 
-std::uint8_t byteOf(double c) { return static_cast<std::uint8_t>(std::lround(c * 255)); }
+using Rgb8 = std::array<std::uint8_t, 3>;
+
+Rgb8 bytesOf(const LedColour& c) {
+    auto byte = [](double v) { return static_cast<std::uint8_t>(std::lround(v * 255)); };
+    return {byte(c.r), byte(c.g), byte(c.b)};
+}
 
 struct Canvas {
     int w, h;
     std::vector<std::uint8_t> rgb;
     Canvas(int width, int height) : w(width), h(height), rgb(static_cast<std::size_t>(width * height * 3)) {
-        for (std::size_t i = 0; i < rgb.size(); i += 3)
-            rgb[i] = byteOf(kLedBackground.r), rgb[i + 1] = byteOf(kLedBackground.g), rgb[i + 2] = byteOf(kLedBackground.b);
+        const Rgb8 background = bytesOf(kLedBackground);
+        for (std::size_t i = 0; i < rgb.size(); ++i) rgb[i] = background[i % 3];
     }
     // A filled convex polygon at (ox, oy), each pixel covered by the share of its 8 × 8 points inside.
-    void polygon(const LedShape& s, double ox, double oy, const std::uint8_t (&colour)[3]) {
+    void polygon(const LedShape& s, double ox, double oy, const Rgb8& colour) {
         constexpr int kSub = 8;
         double x0 = w, y0 = h, x1 = 0, y1 = 0;
         for (const LedPoint& p : s) {
@@ -42,7 +48,7 @@ struct Canvas {
                 for (int k = 0; k < kSub * kSub; ++k)
                     n += inside(x + (k % kSub + 0.5) / kSub - ox, y + (k / kSub + 0.5) / kSub - oy);
                 std::uint8_t* p = &rgb[static_cast<std::size_t>((y * w + x) * 3)];
-                for (int c = 0; c < 3; ++c)
+                for (std::size_t c = 0; c < 3; ++c)
                     p[c] = static_cast<std::uint8_t>((p[c] * (kSub * kSub - n) + colour[c] * n + kSub * kSub / 2) / (kSub * kSub));
             }
     }
@@ -53,7 +59,7 @@ struct Canvas {
 std::vector<std::uint8_t> displayPicture(const calcu::machine::DisplayOutput& o) {
     Canvas c(kCells * kCellW + 2 * kMargin, kCellH + 2 * kMargin);
     const LedGeometry g = ledGeometry(LedStyle::Classic, kCellW, kCellH);
-    const std::uint8_t active[3] = {byteOf(g.active.r), byteOf(g.active.g), byteOf(g.active.b)};
+    const Rgb8 active = bytesOf(g.active);
     const auto* frame = std::get_if<calcu::machine::SegmentFrame>(&o.frame);
     double calc = 0;
     for (const auto& i : o.indicators)

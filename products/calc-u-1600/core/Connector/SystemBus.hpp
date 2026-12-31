@@ -39,14 +39,10 @@ public:
     bool readHasSideEffects(const SystemBusPins& pins) const { return m_chain.readHasSideEffects(pins); }
 
     /// The card that answers this cycle, null for none -- debugger views
-    /// only. A register a read would disturb is still the card's: it says
-    /// so without being read.
-    const SystemBusCard* debugResponder(SystemBusPins pins) const {
-        pins.direct = true;
-        for (const SystemBusCard* card : m_chain.cards()) {
-            uint8_t v;
-            if (card->readHasSideEffects(pins) || card->respondsToRead(pins, v)) return card;
-        }
+    /// only.
+    const SystemBusCard* debugResponder(const SystemBusPins& pins) const {
+        for (const SystemBusCard* card : m_chain.cards())
+            if (card->debugAnswers(pins)) return card;
         return nullptr;
     }
 

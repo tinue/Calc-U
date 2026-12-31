@@ -1,8 +1,6 @@
 // Headless C++ tests for the SC7852 (Z-80-compatible) core
 // (core/CPU/SC7852/SC7852.hpp/.cpp). Same no-framework, assert-and-
 // tally style as lh5801_tests.cpp -- see that file's header comment.
-//
-// Build & run: see tools/test
 
 #include <cstdint>
 #include <cstdio>

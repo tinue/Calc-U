@@ -16,9 +16,12 @@
 #include "harness/HarnessRun.hpp"
 #include "media/HostDrive.hpp"
 #include "media/MediaTopics.hpp"
+#include "testing/Files.hpp"
 
 using namespace harnesstest;
+using calcu::testing::readText;
 using calcu::testing::TempFolder;
+using calcu::testing::writeText;
 using cu1600::DeviceLibrary;
 using cu1600::HostSystem;
 namespace dev = calcu::device;
@@ -28,12 +31,6 @@ namespace {
 const fs::path kProbes = PROBES_DIR;
 
 std::string probeFile() { return (kProbes / ("good/probe" + cu1600::deviceSuffix(cu1600::thisSystem()))).generic_string(); }
-
-std::string bytesOf(const fs::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), {}};
-}
-void writeBytes(const fs::path& p, const std::string& bytes) { std::ofstream(p, std::ios::binary) << bytes; }
 
 // A catalogue with the test device in it.
 struct Loaded {
@@ -72,7 +69,7 @@ std::string typed(Run& r, const std::string& line, const char* wait = "wait") {
 bool startHostDrive(Run& r, const fs::path& scratch, const fs::path& folder, const std::string& model,
                     const std::string& more = {}) {
     const fs::path preset = scratch / "t.pc1500";
-    writeBytes(preset, "format-version: 2\nmodel: " + model + "\nhost-drive: { folder: \"" + folder.generic_string() + "\" }\n" + more +
+    writeText(preset, "format-version: 2\nmodel: " + model + "\nhost-drive: { folder: \"" + folder.generic_string() + "\" }\n" + more +
                            "keys:\n  - key: cl\n  - type: NEW0\n");
     const std::string reply = r.line("preset " + preset.generic_string());
     if (!starts(reply, "done")) std::fprintf(stderr, "  %s", reply.c_str());
@@ -115,8 +112,8 @@ TEST(device_folder_passes_over_what_is_no_device) {
     TempFolder folder("calcu-device-test");
     for (const auto& f : fs::directory_iterator(kProbes / "bad"))
         if (cu1600::isDeviceFile(f.path().generic_string())) fs::copy_file(f.path(), folder.path() / f.path().filename());
-    writeBytes(folder.path() / ("broken" + cu1600::deviceSuffix(cu1600::thisSystem())), "not a library");
-    writeBytes(folder.path() / "other.txt", "x");
+    writeText(folder.path() / ("broken" + cu1600::deviceSuffix(cu1600::thisSystem())), "not a library");
+    writeText(folder.path() / "other.txt", "x");
     Loaded l;
     const std::size_t count = l.catalogue.peripherals().size();
     l.devices.addFolder(folder.str());
@@ -141,18 +138,18 @@ TEST(device_table_is_checked) {
     if (!data) return;
     dev::DeviceTable t = data->table;
     t.info.name = "a/b";
-    CHECK(has(l.devices.addTable(t, "f").problem, "cannot be used"));
+    CHECK(has(l.devices.addTable(&t, "f").problem, "cannot be used"));
     t.info.name = "Two";
     t.info.connectors = 0;
-    CHECK(has(l.devices.addTable(t, "f").problem, "it fits no connector"));
+    CHECK(has(l.devices.addTable(&t, "f").problem, "it fits no connector"));
     t.info.connectors = dev::SlotPC1500;
     t.read = nullptr;
-    CHECK(has(l.devices.addTable(t, "f").problem, "a function is missing"));
+    CHECK(has(l.devices.addTable(&t, "f").problem, "a function is missing"));
     t.read = data->table.read;
     t.size -= 8;
-    CHECK(has(l.devices.addTable(t, "f").problem, "too short"));
+    CHECK(has(l.devices.addTable(&t, "f").problem, "too short"));
     t.size += 8;
-    CHECK(l.devices.addTable(t, "f").id.has_value());
+    CHECK(l.devices.addTable(&t, "f").id.has_value());
 }
 
 // ── On the plugs ─────────────────────────────────────────────────────────
@@ -272,12 +269,12 @@ TEST(device_by_name_and_by_file) {
     fs::copy_file(probeFile(), folder.path() / fs::path(probeFile()).filename());
     // Relative to the preset, without the system's suffix.
     Run p;
-    writeBytes(folder.path() / "a.pc1500a", "format-version: 2\nmodel: PC-1500A\nslot-1: { file: probe.device }\n");
+    writeText(folder.path() / "a.pc1500a", "format-version: 2\nmodel: PC-1500A\nslot-1: { file: probe.device }\n");
     CHECK(starts(p.line("preset " + (folder.path() / "a.pc1500a").generic_string()), "done"));
     CHECK(has(p.line("capabilities"), "Probe"));
-    writeBytes(folder.path() / "b.pc1500a", "format-version: 2\nmodel: PC-1500A\nbus-device: { name: Probe }\n");
+    writeText(folder.path() / "b.pc1500a", "format-version: 2\nmodel: PC-1500A\nbus-device: { name: Probe }\n");
     CHECK(starts(p.line("preset " + (folder.path() / "b.pc1500a").generic_string()), "done"));
-    writeBytes(folder.path() / "c.pc1500a", "format-version: 2\nmodel: PC-1500A\nslot-1: { file: none.device }\n");
+    writeText(folder.path() / "c.pc1500a", "format-version: 2\nmodel: PC-1500A\nslot-1: { file: none.device }\n");
     CHECK(has(p.line("preset " + (folder.path() / "c.pc1500a").generic_string()), "line 3: The device"));
 }
 
@@ -311,7 +308,7 @@ TEST(host_drive_1500_programs) {
         TempFolder scratch("calcu-hostdrive-test");
         const fs::path folder = scratch.path() / "files";
         fs::create_directories(folder / "SUB");
-        writeBytes(scratch.path() / "OUTSIDE", "x");
+        writeText(scratch.path() / "OUTSIDE", "x");
         Run r;
         if (!startHostDrive(r, scratch.path(), folder, model)) {
             CHECK(false);
@@ -320,7 +317,7 @@ TEST(host_drive_1500_programs) {
         typed(r, "10 PRINT \"HELLO\"");
         typed(r, "20 END");
         CHECK_EQ(typed(r, "CSAVE \"first\""), std::string(">"));
-        const std::string file = bytesOf(folder / "first.BAS");
+        const std::string file = readText(folder / "first.BAS");
         // The lines as in memory and the end mark, as the Pocket Pi's SDSAVE writes them.
         CHECK(file == std::string("\x00\x0A\x0A\xF0\x97\"HELLO\"\x0D\x00\x14\x03\xF1\x8E\x0D\xFF", 20));
         typed(r, "NEW");
@@ -332,7 +329,7 @@ TEST(host_drive_1500_programs) {
         r.line("wait");
         // Folders, and what is not reachable.
         CHECK_EQ(typed(r, "CSAVE \"SUB/A\""), std::string(">"));
-        CHECK_EQ(bytesOf(folder / "SUB/A.BAS").size(), file.size());
+        CHECK_EQ(readText(folder / "SUB/A.BAS").size(), file.size());
         CHECK_EQ(typed(r, "CLOAD \"NOPE\""), std::string("ERROR 152"));
         CHECK_EQ(typed(r, "CLOAD \"../OUTSIDE\""), std::string("ERROR 157"));
         CHECK_EQ(typed(r, "CSAVE \"SUB/\""), std::string("ERROR 157"));
@@ -349,11 +346,11 @@ TEST(host_drive_1500_machine_code) {
     fs::create_directories(folder);
     Run r;
     CHECK(startHostDrive(r, scratch.path(), folder, "PC-1500A"));
-    const std::string rom = bytesOf("roms/PC-1500_A04.ROM");
+    const std::string rom = readText("roms/PC-1500_A04.ROM");
     // One byte, a whole block, and more than one.
     for (const int n : {1, 256, 769}) {
         CHECK_EQ(typed(r, "CSAVE M \"MC\";&C000,&C000+" + std::to_string(n - 1)), std::string(">"));
-        CHECK(bytesOf(folder / "MC.BIN").substr(4) == rom.substr(0, static_cast<std::size_t>(n)));
+        CHECK(readText(folder / "MC.BIN").substr(4) == rom.substr(0, static_cast<std::size_t>(n)));
     }
     CHECK_EQ(typed(r, "CLOAD M \"MC\";&100"), std::string(">"));
     auto& mem = sharp::pc1500Of(*r.machine())->memory();
@@ -363,19 +360,19 @@ TEST(host_drive_1500_machine_code) {
             break;
         }
     CHECK_EQ(typed(r, "CSAVE M \"E\";&C000,&C001,&1234"), std::string(">"));
-    CHECK(bytesOf(folder / "E.BIN") == std::string("\xC0\x00\x12\x34", 4) + rom.substr(0, 2));
-    CHECK(bytesOf(folder / "MC.BIN").substr(0, 4) == std::string("\xC0\x00\x00\x00", 4));   // no start address
+    CHECK(readText(folder / "E.BIN") == std::string("\xC0\x00\x12\x34", 4) + rom.substr(0, 2));
+    CHECK(readText(folder / "MC.BIN").substr(0, 4) == std::string("\xC0\x00\x00\x00", 4));   // no start address
     CHECK_EQ(typed(r, "CSAVE M \"Q\";5,3"), std::string("ERROR 22"));
     CHECK_EQ(typed(r, "CLOAD \"MC.BIN\""), std::string("ERROR 61"));
     // With an entry address the program starts: LDI A,55H; STA (0200H); RTN by the
     // system ROM's next-statement call.
     const std::string code("\xB5\x55\xAE\x02\x00\xE2", 6);
-    writeBytes(folder / "GO", std::string("\x01\x80\x01\x80", 4) + code);
+    writeText(folder / "GO", std::string("\x01\x80\x01\x80", 4) + code);
     typed(r, "CLOAD M \"GO\"");
     CHECK_EQ(int(mem.peek(0x0200)), 0x55);
     // Without one it is only loaded.
     mem.poke(0x0200, 0);
-    writeBytes(folder / "STAY", std::string("\x01\x90\x00\x00", 4) + code);
+    writeText(folder / "STAY", std::string("\x01\x90\x00\x00", 4) + code);
     CHECK_EQ(typed(r, "CLOAD M \"STAY\""), std::string(">"));
     CHECK_EQ(int(mem.peek(0x0190)), 0xB5);
     CHECK_EQ(int(mem.peek(0x0200)), 0);
@@ -385,24 +382,24 @@ TEST(host_drive_1500_machine_code) {
     const std::string ce158 = std::string("\x01" "@COM", 5) + std::string(16, '\0') + std::string("\x00\x00\x00\x05\xFF\xFF", 6) + line;
     for (const std::string& bytes : {line + end, ce158, std::string("\xFF" "B\x01\x80\x01", 5) + code,
                                      std::string("\x01\x80\x00\x00", 4), std::string(), std::string("\xFF\xFE\x00\x00", 4) + code}) {
-        writeBytes(folder / "BAD.BIN", bytes);
+        writeText(folder / "BAD.BIN", bytes);
         CHECK_EQ(typed(r, "CLOAD M \"BAD\""), std::string("ERROR 61"));
     }
     // What is no program: no end mark, bytes behind it, numbers that do not
     // rise, number 0, a line that ends elsewhere, no line, text.
-    writeBytes(folder / "GOOD.BAS", line + later + end);
+    writeText(folder / "GOOD.BAS", line + later + end);
     CHECK_EQ(typed(r, "CLOAD \"GOOD\""), std::string(">"));
     for (const std::string& bytes : {line + later, line + end + "x", later + line + end, line + line + end,
                                      std::string("\x00\x00\x03\xF1\x8E\x0D\xFF", 7), std::string("\x00\x0A\x02\xF1\x8E\x0D\xFF", 7),
                                      line.substr(0, 4), end, std::string(), ce158, std::string(100, 'x')}) {
-        writeBytes(folder / "BAD.BAS", bytes);
+        writeText(folder / "BAD.BAS", bytes);
         CHECK_EQ(typed(r, "CLOAD \"BAD\""), std::string("ERROR 61"));
     }
     // Longer than the room for a program.
     std::string big;
     for (int n = 1; n <= 300; ++n)
         big += std::string{static_cast<char>(n >> 8), static_cast<char>(n), static_cast<char>(100)} + std::string(99, 'A') + '\x0D';
-    writeBytes(folder / "BIG", big + end);
+    writeText(folder / "BIG", big + end);
     CHECK_EQ(typed(r, "CLOAD \"BIG\""), std::string("ERROR 22"));
     // The same in a program.
     for (const char* l : {"NEW", "10 CSAVE M \"P\";&C000,&C00F", "20 CLOAD M \"P\";&300:PRINT PEEK &301", "30 CLOAD \"P.BIN\""}) typed(r, l);
@@ -418,9 +415,9 @@ TEST(host_drive_1500_folder_and_list) {
     TempFolder scratch("calcu-hostdrive-test");
     const fs::path folder = scratch.path() / "files";
     fs::create_directories(folder / "SUB");
-    writeBytes(folder / "b.txt", "12345");
-    writeBytes(folder / ".hidden", "x");
-    writeBytes(folder / "A NAME THAT IS LONGER THAN THE DISPLAY", "1");
+    writeText(folder / "b.txt", "12345");
+    writeText(folder / ".hidden", "x");
+    writeText(folder / "A NAME THAT IS LONGER THAN THE DISPLAY", "1");
     Run r;
     CHECK(startHostDrive(r, scratch.path(), folder, "PC-1500A"));
     r.line("key cl");
@@ -463,9 +460,9 @@ TEST(host_drive_1500_mount_and_unmount) {
         return reply.done ? std::string("done") : reply.reason;
     };
     const auto inSlot = [&] {
-        for (const auto& e : r.machine()->plugged().byPlace)
-            if (e.place == sharptest::place("slot-1")) return e.peripheral.value;
-        return std::string();
+        const auto now = r.machine()->plugged();
+        const auto* e = sharptest::pluggedAt(now, "slot-1");
+        return e ? e->peripheral.value : std::string();
     };
     CHECK(starts(r.line("model PC-1500"), "done"));
     CHECK_EQ(mount(""), std::string("done"));   // nothing to take away
@@ -513,7 +510,7 @@ TEST(host_drive_1500_mount_and_unmount) {
     CHECK(starts(r.line("variant A04"), "done"));
     CHECK(!has(r.line("state control-state"), "Unmount \\\"b\\\""));
     // The slot holds one module.
-    writeBytes(scratch.path() / "two.pc1500", "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-155 }\nhost-drive: { folder: a }\n");
+    writeText(scratch.path() / "two.pc1500", "format-version: 2\nmodel: PC-1500\nslot-1: { name: CE-155 }\nhost-drive: { folder: a }\n");
     CHECK(has(r.line("preset " + (scratch.path() / "two.pc1500").generic_string()), "cannot be used together"));
 }
 
@@ -552,7 +549,7 @@ TEST(host_drive_1500_folder_for_the_module_of_slot_1) {
     for (const std::string& keys : {slot + folder, folder + slot}) {
         Run r;
         const fs::path preset = scratch.path() / "one.pc1500";
-        writeBytes(preset, "format-version: 2\nmodel: PC-1500\n" + keys + "keys:\n  - key: cl\n  - type: NEW0\n");
+        writeText(preset, "format-version: 2\nmodel: PC-1500\n" + keys + "keys:\n  - key: cl\n  - type: NEW0\n");
         CHECK_EQ(r.line("preset " + preset.generic_string()), std::string("done\n"));
         r.line("wait");
         CHECK_EQ(r.machine()->plugged().byPlace.size(), std::size_t{1});

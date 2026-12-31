@@ -4,8 +4,6 @@
 //   cuasm/memtest.*             examples/pc1500/machine-code/memtest.asm (ENTRY 0x40C5),
 //                               assembled by cuasm (fixtures/cuasm/README.md)
 //   listings/symbols.sym        a .SYMBOLS: table
-//
-// Build & run: see tools/test (from the repo root)
 
 #include <cstdint>
 #include <string>
