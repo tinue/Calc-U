@@ -8,7 +8,7 @@ import XCTest
 ///     -testPlan Screenshots \
 ///     -destination "platform=iOS Simulator,name=iPad Pro 13-inch (M5)"
 ///
-/// Landscape shots run through bin/run-screenshots are taken by that script;
+/// Shots run through bin/run-screenshots are taken by that script;
 /// see saveScreenshot(fallbackName:).
 final class ScreenshotTests: XCTestCase {
 
@@ -72,26 +72,17 @@ final class ScreenshotTests: XCTestCase {
         return s
     }
 
-    /// Capture the screen and write it to `screenshotDir` as `screenshotName`
-    /// (or `<fallbackName>-<device>.png` when run straight from Xcode).
-    ///
-    /// Since Xcode 27 (Device Hub), XCUIScreen hands back landscape shots in
-    /// portrait pixel order, tagged with the orientation that turns them
-    /// upright (.left on the iPad, .right on the open iPhone Duo), and the open
-    /// Duo's come out a pixel short of the size App Store Connect wants. So
-    /// bin/run-screenshots takes those shots with simctl; run straight from
-    /// Xcode, the tagged shot is written as is.
+    /// The picture of the screen as it is. bin/run-screenshots takes it itself
+    /// with simctl: XCUIScreen hands back landscape shots as portrait pixels
+    /// with a rotation tag, the open iPhone Duo's a pixel short, and fails on
+    /// the Duo's dark display. Run straight from Xcode, the main screen's shot
+    /// goes to `<fallbackName>-<device>.png` as it comes.
     private func saveScreenshot(fallbackName: String) throws {
-        let dest = URL(fileURLWithPath: "\(screenshotDir)/\(screenshotName ?? "\(fallbackName)-\(UIDevice.current.name)").png")
-        // The largest screen: XCUIScreen.main is the iPhone Duo's outer
-        // display, dark while the device is open.
-        let shot = XCUIScreen.screens.map { $0.screenshot() }.max {
-            $0.image.size.width * $0.image.size.height < $1.image.size.width * $1.image.size.height
-        } ?? XCUIScreen.main.screenshot()
-        if shot.image.imageOrientation != .up, screenshotName != nil {
+        if screenshotName != nil {
             waitForScriptCapture()
         } else {
-            try shot.pngRepresentation.write(to: dest)
+            let dest = URL(fileURLWithPath: "\(screenshotDir)/\(fallbackName)-\(UIDevice.current.name).png")
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: dest)
         }
     }
 
@@ -323,21 +314,16 @@ final class ScreenshotTests: XCTestCase {
     ///
     /// The file must be present on the device — run bin/setup-simulator-state-files first.
     func testScreenshotCalcDebugger() throws {
-        // Try landscape; a plain iPhone stays in portrait (page arrows), so
-        // relaunch it upright for the paged flow and an unrotated screenshot.
-        var app = launchForScreenshot(orientation: .landscapeLeft)
+        // The open iPhone Duo is wide in its portrait orientation.
+        let app = launchForScreenshot(orientation: UIDevice.current.userInterfaceIdiom == .pad ? .landscapeLeft : .portrait)
         XCTAssertTrue(app.buttons["bar-more"].waitForExistence(timeout: 5), "More button not found")
-        let isPad = !app.buttons["btn-page-right"].exists  // side by side
-        if !isPad {
-            app.terminate()
-            app = launchForScreenshot(orientation: .portrait)
-        }
+        let sideBySide = !app.buttons["btn-page-right"].exists
 
         // Step 1: load test_cdebug.ti59
         loadPreset(app, file: "test_cdebug.ti59", idleTimeout: 40, harness: harness, endsPaused: true)
 
         // Step 2 (iPhone): navigate left to debug panel for screenshot
-        if !isPad {
+        if !sideBySide {
             let left = app.buttons["btn-page-left"]
             XCTAssertTrue(left.waitForExistence(timeout: 3), "btn-page-left not found")
             left.tap()
