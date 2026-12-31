@@ -97,10 +97,9 @@ SWIFT
     "$REMOVE_ALPHA" "$1"
 }
 
-# A landscape test asks for its shot by creating $CAPTURE_REQUEST and holds the
-# screen until the file is gone: XCUIScreen's landscape shots are portrait
-# pixels with a rotation tag, and on the open Duo a pixel short. If this fails,
-# the file stays and the test fails.
+# A test asks for its shot by creating $CAPTURE_REQUEST and holds the screen
+# until the file is gone (ScreenshotTests.swift says why XCUIScreen does not
+# do). If this fails, the file stays and the test fails.
 capture_on_request() {
     local udid="$1" dest="$2" display
     until [[ -e "$CAPTURE_REQUEST" ]]; do sleep 0.25; done
@@ -175,8 +174,8 @@ duo_is_open() {
 }
 
 # ── Run tests ──────────────────────────────────────────────────────────────────
-# run_named_test writes the target filename to /tmp before each xcodebuild call;
-# a portrait test reads it and names its PNG accordingly.
+# run_named_test writes the target name to /tmp before each xcodebuild call:
+# the test sees from it that this script takes the picture.
 # iPhone — order here determines the NN sequence numbers.
 
 run_named_test "iphone-01-plain-calculator" "$IPHONE_UDID" testScreenshotPlainCalculator

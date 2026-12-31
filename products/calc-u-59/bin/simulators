@@ -221,10 +221,9 @@ def runtime_display(runtime_id):
 
 
 def find_device(name, runtime_id, devices_by_runtime):
-    for d in devices_by_runtime.get(runtime_id, []):
-        if d["name"] == name and d.get("isAvailable"):
-            return d
-    return None
+    """The device of that name; of several the booted one, which somebody set up (an opened iPhone Duo)."""
+    found = [d for d in devices_by_runtime.get(runtime_id, []) if d["name"] == name and d.get("isAvailable")]
+    return next((d for d in found if d.get("state") == "Booted"), found[0] if found else None)
 
 
 def device_type_for(name, runtime):
