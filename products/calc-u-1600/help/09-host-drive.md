@@ -144,12 +144,9 @@ from the cassette to the folder.
   `.BIN`; a name with a dot is used as typed. `CSAVE "HELLO"` and
   `CSAVE "HELLO.BAS"` write the same file, and the program's name in it is
   `HELLO`. `CLOAD "HELLO"` looks for `HELLO.BAS`, then for `HELLO`.
-- **Files** are the same as those of the Pocket Pi 1500: what one saves, the
-  other loads. **File ▸ Load Program…** and
-  [Sharp-Data-Exchange](https://github.com/tinue/Sharp-Data-Exchange) do not read
-  them, and `CLOAD` does not read files with a CE-158 header.
-- **Machine code files** have nothing that tells what they are. `CLOAD M` loads almost
-  any file and may start it, so give it only files saved with `CSAVE M` or `SDSAVE M`.
+- **Files** have the CE-158's header. **File ▸ Load Program…** and
+  [Sharp-Data-Exchange](https://github.com/tinue/Sharp-Data-Exchange) read them.
+  So does the Pocket Pi 1500 from its firmware 0.22 on, and `CLOAD` reads what it saves.
 - **Code with a start address** is started as from the cassette, by a jump: it must
   end with `VEJ (E2)`. The Pocket Pi calls it, so there it ends with `RTN`. Code
   for the other one is loaded, but a wrong end crashes the computer or gives an error.
@@ -178,7 +175,7 @@ from the cassette to the folder.
 | 1 | The command is not written as above |
 | 22 | The program does not fit into the memory, or the end lies below the start |
 | 26 | RESERVE mode, or `CLOAD` of a BASIC program inside a program |
-| 61 | `CLOAD`: the file is no BASIC program, or not complete. `CLOAD M`: it is a BASIC program, has a CE-158 header or does not fit into the memory |
+| 61 | The file is of the other kind (BASIC or machine code), or not a saved file |
 | 152 | No such file or folder |
 | 157 | The name is not allowed, or leads out of the folder |
 | 160 | No folder is chosen |

@@ -318,8 +318,9 @@ TEST(host_drive_1500_programs) {
         typed(r, "20 END");
         CHECK_EQ(typed(r, "CSAVE \"first\""), std::string(">"));
         const std::string file = readText(folder / "first.BAS");
-        // The lines as in memory and the end mark, as the Pocket Pi's SDSAVE writes them.
-        CHECK(file == std::string("\x00\x0A\x0A\xF0\x97\"HELLO\"\x0D\x00\x14\x03\xF1\x8E\x0D\xFF", 20));
+        CHECK_EQ(file.size(), std::size_t{27 + 13 + 6});
+        CHECK_EQ(file.substr(0, 6), std::string("\x01@COMf"));
+        CHECK_EQ(file.substr(27, 12), std::string("\x00\x0A\x0A\xF0\x97\"HELLO\"", 12));
         typed(r, "NEW");
         CHECK_EQ(typed(r, "CLOAD \"FIRST\""), std::string(">"));   // in any case of its letters
         CHECK_EQ(typed(r, "LIST"), std::string("10:PRINT \"HELLO\""));
@@ -350,7 +351,7 @@ TEST(host_drive_1500_machine_code) {
     // One byte, a whole block, and more than one.
     for (const int n : {1, 256, 769}) {
         CHECK_EQ(typed(r, "CSAVE M \"MC\";&C000,&C000+" + std::to_string(n - 1)), std::string(">"));
-        CHECK(readText(folder / "MC.BIN").substr(4) == rom.substr(0, static_cast<std::size_t>(n)));
+        CHECK(readText(folder / "MC.BIN").substr(27) == rom.substr(0, static_cast<std::size_t>(n)));
     }
     CHECK_EQ(typed(r, "CLOAD M \"MC\";&100"), std::string(">"));
     auto& mem = sharp::pc1500Of(*r.machine())->memory();
@@ -360,46 +361,28 @@ TEST(host_drive_1500_machine_code) {
             break;
         }
     CHECK_EQ(typed(r, "CSAVE M \"E\";&C000,&C001,&1234"), std::string(">"));
-    CHECK(readText(folder / "E.BIN") == std::string("\xC0\x00\x12\x34", 4) + rom.substr(0, 2));
-    CHECK(readText(folder / "MC.BIN").substr(0, 4) == std::string("\xC0\x00\x00\x00", 4));   // no start address
+    CHECK_EQ(readText(folder / "E.BIN").substr(21, 6), std::string("\xC0\x00\x00\x01\x12\x34", 6));
     CHECK_EQ(typed(r, "CSAVE M \"Q\";5,3"), std::string("ERROR 22"));
     CHECK_EQ(typed(r, "CLOAD \"MC.BIN\""), std::string("ERROR 61"));
     // With an entry address the program starts: LDI A,55H; STA (0200H); RTN by the
     // system ROM's next-statement call.
     const std::string code("\xB5\x55\xAE\x02\x00\xE2", 6);
-    writeText(folder / "GO", std::string("\x01\x80\x01\x80", 4) + code);
+    writeText(folder / "GO", std::string("\x01" "BCOM", 5) + std::string(16, '\0') + std::string("\x01\x80\x00\x05\x01\x80", 6) + code);
     typed(r, "CLOAD M \"GO\"");
     CHECK_EQ(int(mem.peek(0x0200)), 0x55);
     // Without one it is only loaded.
     mem.poke(0x0200, 0);
-    writeText(folder / "STAY", std::string("\x01\x90\x00\x00", 4) + code);
+    writeText(folder / "STAY", std::string("\x01" "BCOM", 5) + std::string(16, '\0') + std::string("\x01\x90\x00\x05\xFF\xFF", 6) + code);
     CHECK_EQ(typed(r, "CLOAD M \"STAY\""), std::string(">"));
     CHECK_EQ(int(mem.peek(0x0190)), 0xB5);
     CHECK_EQ(int(mem.peek(0x0200)), 0);
-    // What is no machine code, as far as it shows: a program, the CE-158's
-    // header, several banks, no byte of code, more than fits behind its address.
-    const std::string line("\x00\x0A\x03\xF1\x8E\x0D", 6), later("\x00\x14\x03\xF1\x8E\x0D", 6), end("\xFF");
-    const std::string ce158 = std::string("\x01" "@COM", 5) + std::string(16, '\0') + std::string("\x00\x00\x00\x05\xFF\xFF", 6) + line;
-    for (const std::string& bytes : {line + end, ce158, std::string("\xFF" "B\x01\x80\x01", 5) + code,
-                                     std::string("\x01\x80\x00\x00", 4), std::string(), std::string("\xFF\xFE\x00\x00", 4) + code}) {
-        writeText(folder / "BAD.BIN", bytes);
-        CHECK_EQ(typed(r, "CLOAD M \"BAD\""), std::string("ERROR 61"));
-    }
-    // What is no program: no end mark, bytes behind it, numbers that do not
-    // rise, number 0, a line that ends elsewhere, no line, text.
-    writeText(folder / "GOOD.BAS", line + later + end);
-    CHECK_EQ(typed(r, "CLOAD \"GOOD\""), std::string(">"));
-    for (const std::string& bytes : {line + later, line + end + "x", later + line + end, line + line + end,
-                                     std::string("\x00\x00\x03\xF1\x8E\x0D\xFF", 7), std::string("\x00\x0A\x02\xF1\x8E\x0D\xFF", 7),
-                                     line.substr(0, 4), end, std::string(), ce158, std::string(100, 'x')}) {
-        writeText(folder / "BAD.BAS", bytes);
-        CHECK_EQ(typed(r, "CLOAD \"BAD\""), std::string("ERROR 61"));
-    }
+    // Cut off, and no file of these kinds.
+    writeText(folder / "CUT", readText(folder / "GO").substr(0, 30));
+    CHECK_EQ(typed(r, "CLOAD M \"CUT\""), std::string("ERROR 162"));
+    writeText(folder / "TEXT", std::string(100, 'x'));
+    CHECK_EQ(typed(r, "CLOAD M \"TEXT\""), std::string("ERROR 61"));
     // Longer than the room for a program.
-    std::string big;
-    for (int n = 1; n <= 300; ++n)
-        big += std::string{static_cast<char>(n >> 8), static_cast<char>(n), static_cast<char>(100)} + std::string(99, 'A') + '\x0D';
-    writeText(folder / "BIG", big + end);
+    writeText(folder / "BIG", std::string("\x01@COM", 5) + std::string(16, '\0') + std::string("\x00\x00\x70\x00\xFF\xFF", 6) + std::string(0x7001, 'x'));
     CHECK_EQ(typed(r, "CLOAD \"BIG\""), std::string("ERROR 22"));
     // The same in a program.
     for (const char* l : {"NEW", "10 CSAVE M \"P\";&C000,&C00F", "20 CLOAD M \"P\";&300:PRINT PEEK &301", "30 CLOAD \"P.BIN\""}) typed(r, l);
@@ -560,7 +543,7 @@ TEST(host_drive_1500_folder_for_the_module_of_slot_1) {
     }
 }
 
-// .BAS and .BIN are added to a name without an extension.
+// .BAS and .BIN are added to a name without an extension; the header never has them.
 TEST(host_drive_1500_extensions) {
     SKIP_UNLESS(romsPresent(), "the ROMs are not fetched");
     TempFolder scratch("calcu-hostdrive-test");
@@ -568,6 +551,8 @@ TEST(host_drive_1500_extensions) {
     fs::create_directories(folder / "SUB");
     Run r;
     CHECK(startHostDrive(r, scratch.path(), folder, "PC-1500A"));
+    const auto header = [&](const char* file) { return readText(folder / file).substr(5, 16); };
+    const auto padded = [](std::string name) { name.resize(16); return name; };
     const auto list = [&](const char* load) {
         typed(r, "NEW");
         CHECK_EQ(typed(r, load), std::string(">"));
@@ -575,25 +560,25 @@ TEST(host_drive_1500_extensions) {
     };
     typed(r, "10 REM ONE");
     CHECK_EQ(typed(r, "CSAVE \"HANOI\""), std::string(">"));
-    CHECK(fs::exists(folder / "HANOI.BAS"));
+    CHECK(header("HANOI.BAS") == padded("HANOI"));
     CHECK(!fs::exists(folder / "HANOI"));
     CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  ONE"));
     CHECK_EQ(list("CLOAD \"HANOI.BAS\""), std::string("10:REM  ONE"));
-    // The extension typed: the same file.
+    // The extension typed: the same file and header.
     typed(r, "10 REM TWO");
     CHECK_EQ(typed(r, "CSAVE \"HANOI.BAS\""), std::string(">"));
-    CHECK(fs::exists(folder / "HANOI.BAS"));
+    CHECK(header("HANOI.BAS") == padded("HANOI"));
     CHECK(!fs::exists(folder / "HANOI.BAS.BAS"));
     CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  TWO"));
     // In a subfolder, and a program with the name of a folder.
     CHECK_EQ(typed(r, "CSAVE \"SUB/HANOI\""), std::string(">"));
-    CHECK(fs::exists(folder / "SUB/HANOI.BAS"));
+    CHECK(header("SUB/HANOI.BAS") == padded("HANOI"));
     CHECK_EQ(typed(r, "CSAVE \"SUB\""), std::string(">"));
     CHECK(fs::exists(folder / "SUB.BAS"));
     CHECK_EQ(list("CLOAD \"SUB\""), std::string("10:REM  TWO"));
     // Another extension stays as it is typed.
     CHECK_EQ(typed(r, "CSAVE \"HANOI.OLD\""), std::string(">"));
-    CHECK(fs::exists(folder / "HANOI.OLD"));
+    CHECK(header("HANOI.OLD") == padded("HANOI.OLD"));
     // A file without one is found, but .BAS comes first.
     fs::rename(folder / "HANOI.OLD", folder / "PLAIN");
     CHECK_EQ(list("CLOAD \"PLAIN\""), std::string("10:REM  TWO"));
@@ -602,7 +587,7 @@ TEST(host_drive_1500_extensions) {
     CHECK_EQ(list("CLOAD \"PLAIN\""), std::string("10:REM  THREE"));
     // Machine code beside the program of the same name.
     CHECK_EQ(typed(r, "CSAVE M \"HANOI\";&C000,&C00F"), std::string(">"));
-    CHECK(fs::exists(folder / "HANOI.BIN"));
+    CHECK(header("HANOI.BIN") == padded("HANOI"));
     CHECK_EQ(typed(r, "CLOAD M \"HANOI\";&100"), std::string(">"));
     CHECK_EQ(list("CLOAD \"HANOI\""), std::string("10:REM  TWO"));
     CHECK_EQ(typed(r, "CLOAD M \"SUB\""), std::string("ERROR 152"));
