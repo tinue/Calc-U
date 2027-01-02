@@ -124,6 +124,11 @@ endforeach()
 qt_add_resources(CalcU59Qt "artwork" PREFIX "/img" FILES ${ARTWORK})
 set(CALCU59_QT_ARTWORK ${ARTWORK})
 
+# The cue cards' font (faceplate/build_card_font.py); its licence travels with every build.
+set(CARD_FONT_DIR ${REPO_ROOT}/frontends/swift/App/Fonts)
+set_source_files_properties(${CARD_FONT_DIR}/CalcU59Card-Bold.ttf PROPERTIES QT_RESOURCE_ALIAS CalcU59Card-Bold.ttf)
+qt_add_resources(CalcU59Qt "card_font" PREFIX "/fonts" FILES ${CARD_FONT_DIR}/CalcU59Card-Bold.ttf)
+
 target_include_directories(CalcU59Qt PRIVATE ${CORE_ROOT} ${SHARED_ROOT} app ${CMAKE_CURRENT_BINARY_DIR}/generated)
 # generated/BuildId.h (the build ID, the package) and BuildTime.cpp, at each build.
 calcu_build_id_header(CalcU59QtBuildId ${REPO_ROOT} CalcU59Qt)
@@ -163,6 +168,7 @@ endif()
 # Info.plist.in with the preset document types) and the install rules: the
 # library's calcu_qt6_app (library/qt6/CMakeLists.txt has the conventions
 # and the layouts). ----
+calcu_qt6_bundle_files(CalcU59Qt licenses ${CARD_FONT_DIR}/CalcU59Card-OFL.txt)
 calcu_qt6_app(CalcU59Qt NAME Calc-U-59 VERSION ${APP_VERSION})
 
 # CalcU59QtTests: the app's widgets
@@ -176,6 +182,7 @@ if(CALCU_TESTS)
                  ${CMAKE_CURRENT_SOURCE_DIR}/../../../../library/qt6/tests/QtTestMain.cpp)
   qt_add_resources(CalcU59QtTests "roms" PREFIX "/roms" FILES ${CALCU59_QT_ROM_FILES})
   qt_add_resources(CalcU59QtTests "artwork" PREFIX "/img" FILES ${CALCU59_QT_ARTWORK})
+  qt_add_resources(CalcU59QtTests "card_font" PREFIX "/fonts" FILES ${CARD_FONT_DIR}/CalcU59Card-Bold.ttf)
   set_target_properties(CalcU59QtTests PROPERTIES AUTOMOC ON)
   calcu_qt6_moc_compat(CalcU59QtTests)
   calcu_use_build_id(CalcU59QtBuildId CalcU59QtTests)

@@ -11,6 +11,8 @@
   src:url("fonts/archivo-400.woff2") format("woff2"); }
 @font-face { font-family:"Calc-U Archivo"; font-style:normal; font-weight:700; font-display:swap;
   src:url("fonts/archivo-700.woff2") format("woff2"); }
+@font-face { font-family:"Calc-U 59 Card"; font-style:normal; font-weight:700; font-display:swap;
+  src:url("fonts/CalcU59Card-Bold.woff2") format("woff2"); }
 
 /* ---------- Tokens ------------------------------------------------------ */
 /* The colours and the panels' and the bar's sizes are the product's chrome

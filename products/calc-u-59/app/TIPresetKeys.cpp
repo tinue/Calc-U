@@ -1,5 +1,6 @@
 #include "TIPresetKeys.hpp"
 #include "Bcd.hpp"
+#include "CueCardMarkup.hpp"
 #include "CueCardYaml.hpp"
 #include "TIMagneticCardsKey.hpp"
 #include "../core/PC100C.hpp"
@@ -271,7 +272,7 @@ public:
     }
     After after() const override { return After::TakenEffect; }
     bool needsRunningMachine() const override { return false; }
-    std::string logText() const override { return "cue-card: " + card.title; }
+    std::string logText() const override { return "cue-card: " + cueCardPlainText(card.title); }
 };
 
 // ── printer-trace: ──────────────────────────────────────────────────────

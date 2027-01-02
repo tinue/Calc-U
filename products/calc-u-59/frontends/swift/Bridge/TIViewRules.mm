@@ -1,7 +1,9 @@
 #import "TIViewRules.h"
 #import "BridgeConvert.h"
 #import "TIFileFormats+Cpp.h"
-#include <calcu59/app/KeyboardLayout.hpp>
+#include <calcu59/app/CueCardDrawing.hpp>
+#include <calcu59/app/CueCardFont.hpp>
+#include <calcu59/app/CueCardMarkup.hpp>
 #include <calcu59/app/DebugSnapshots.hpp>
 #include <calcu59/app/DebugText.hpp>
 #include <calcu59/app/TIChrome.hpp>
@@ -11,44 +13,39 @@
 #include <calcu59/app/RomHeatmap.hpp>
 
 
-@interface TILabelSpan ()
-@property (nonatomic, readwrite) NSInteger startCol;
-@property (nonatomic, readwrite) NSInteger endCol;
-@property (nonatomic, readwrite, copy) NSString *label;
+@interface TICueCardDrawItem ()
+@property (nonatomic, readwrite) TICueCardDrawKind kind;
+@property (nonatomic, readwrite) uint32_t color;
+@property (nonatomic, readwrite) CGFloat alpha;
+@property (nonatomic, readwrite, copy) NSString *text;
+@property (nonatomic, readwrite) CGPoint origin;
+@property (nonatomic, readwrite) CGFloat size, scaleX;
+@property (nonatomic, readwrite) CGFloat lineWidth;
+@property (nonatomic, strong) id shape;   // CGPath
 @end
-@interface TICardCorner () {
-@public
-    cu59::CardCornerGeometry _g;
-}
-@end
-
-@implementation TICardCorner
-- (CGRect)frame { return CGRectMake(_g.x, _g.y, _g.width, _g.height); }
-- (CGFloat)radius { return _g.radius; }
-- (NSInteger)arrowPointCount { return static_cast<NSInteger>(_g.arrow.size()); }
-- (CGPoint)arrowPoint:(NSInteger)index {
-    const auto& p = _g.arrow[static_cast<size_t>(index)];
-    return CGPointMake(p.x, p.y);
-}
+@implementation TICueCardDrawItem
+- (CGPathRef)path { return (__bridge CGPathRef)_shape; }
 @end
 
-@implementation TILabelSpan
-@end
-
-@interface TICueCardGeometry ()
-@property (nonatomic, readwrite) CGFloat titleFontSize, gridFontSize, bankFontSize;
-@property (nonatomic, readwrite) CGFloat titleY, gridY0, gridY1;
-@property (nonatomic, readwrite) CGFloat gridCenter, gridWidth, titleWidth;
-@property (nonatomic, readwrite) CGRect bankLeft, bankRight, row2Left, row2Right;
-@property (nonatomic, readwrite) CGFloat dividerHeight, washHeight, buttonPadX, buttonPadY;
-@property (nonatomic, readwrite) BOOL drawsDividers;
-@property (nonatomic, readwrite) BOOL hasId;
-@end
-@implementation TICueCardGeometry
-@end
-
-static CGRect cgFrame(const cu59::CueCardFrame& f) {
-    return CGRectMake(f.cx - f.width / 2, f.cy - f.height / 2, f.width, f.height);
+static id cardPath(const cu59::CueCardDrawItem& i) {
+    CGMutablePathRef path = CGPathCreateMutable();
+    if (i.kind == cu59::CueCardDrawItem::Kind::Rect) {
+        const CGFloat r = i.x + i.w, b = i.y + i.h;
+        CGPathMoveToPoint(path, nullptr, i.x, b);
+        CGPathAddArcToPoint(path, nullptr, i.x, i.y, r, i.y, i.radiusLeft);
+        CGPathAddArcToPoint(path, nullptr, r, i.y, r, b, i.radiusRight);
+        CGPathAddLineToPoint(path, nullptr, r, b);
+        CGPathCloseSubpath(path);
+        return CFBridgingRelease(path);
+    }
+    bool first = true;
+    for (const auto& p : i.points) {
+        if (first) CGPathMoveToPoint(path, nullptr, p.x, p.y);
+        else CGPathAddLineToPoint(path, nullptr, p.x, p.y);
+        first = false;
+    }
+    if (!first && (i.closed || i.kind == cu59::CueCardDrawItem::Kind::Polygon)) CGPathCloseSubpath(path);
+    return CFBridgingRelease(path);
 }
 
 static id cgPath(const std::vector<cu59::LedShape>& shapes) {
@@ -105,12 +102,6 @@ static id cgPath(const std::vector<cu59::LedShape>& shapes) {
 - (CGFloat)bloomBlur { return _g.bloomBlur; }
 @end
 
-static std::vector<cu59::LabelSpan> spansFrom(NSArray<TILabelSpan*>* spans) {
-    std::vector<cu59::LabelSpan> out;
-    for (TILabelSpan* s in spans) out.push_back({static_cast<int>(s.startCol), static_cast<int>(s.endCol), cpp(s.label)});
-    return out;
-}
-
 @interface TIDebugHeaderButton ()
 @property (nonatomic, readwrite, copy) NSString *buttonID;
 @property (nonatomic, readwrite, copy) NSString *label;
@@ -122,69 +113,31 @@ static std::vector<cu59::LabelSpan> spansFrom(NSArray<TILabelSpan*>* spans) {
 
 @implementation TIViewRules
 
-+ (NSArray<TILabelSpan *> *)labelSpansOf:(TICueCard *)card row:(NSInteger)row {
++ (NSArray<TICueCardDrawItem *> *)cueCardDrawing:(TICueCard *)card width:(CGFloat)width height:(CGFloat)height
+                                       litCorner:(NSNumber *)litCorner {
+    using Kind = cu59::CueCardDrawItem::Kind;
+    const std::optional<int> lit = litCorner ? std::optional<int>(litCorner.intValue) : std::nullopt;
     NSMutableArray* out = [NSMutableArray array];
-    for (const auto& s : cu59::labelSpans(CueCardFrom(card), static_cast<int>(row))) {
-        TILabelSpan* t = [[TILabelSpan alloc] init];
-        t.startCol = s.startCol;
-        t.endCol = s.endCol;
-        t.label = ns(s.label);
+    for (const auto& i : cu59::cueCardDrawing(CueCardFrom(card), width, height, lit)) {
+        TICueCardDrawItem* t = [[TICueCardDrawItem alloc] init];
+        t.kind = i.kind == Kind::Text ? TICueCardDrawText
+               : i.kind == Kind::Line ? TICueCardDrawLine
+               : i.kind == Kind::Rect ? TICueCardDrawRect : TICueCardDrawPolygon;
+        t.color = i.color;
+        t.alpha = i.alpha;
+        t.text = ns(i.text);
+        t.origin = CGPointMake(i.x, i.y);
+        t.size = i.size;
+        t.scaleX = i.scaleX;
+        t.lineWidth = i.width;
+        t.shape = cardPath(i);
         [out addObject:t];
     }
     return out;
 }
 
-+ (NSArray<NSNumber *> *)dividersBetween:(NSArray<TILabelSpan *> *)spans {
-    NSMutableArray* out = [NSMutableArray array];
-    for (int i : cu59::dividersBetween(spansFrom(spans))) [out addObject:@(i)];
-    return out;
-}
-
-+ (CGFloat)cellFittingFontSize:(NSArray<TILabelSpan *> *)spans templateKind:(NSInteger)templateKind
-                     cardWidth:(CGFloat)cardWidth scaledGridFontSize:(CGFloat)scaled {
-    return cu59::cellFittingFontSize(spansFrom(spans), cu59::cueCardLayout(static_cast<cu59::CueCardTemplate>(templateKind)),
-                                     cardWidth, scaled);
-}
-
-+ (TICueCardGeometry *)cueCardGeometry:(TICueCard *)card width:(CGFloat)width height:(CGFloat)height {
-    cu59::CueCardContent c = CueCardFrom(card);
-    cu59::CueCardGeometry g = cu59::cueCardGeometry(c, width, height);
-    const cu59::CueCardLayout& l = cu59::cueCardLayout(c.template_);
-    TICueCardGeometry* t = [[TICueCardGeometry alloc] init];
-    t.titleFontSize = g.titleFontSize; t.gridFontSize = g.gridFontSize; t.bankFontSize = g.bankFontSize;
-    t.titleY = g.titleY; t.gridY0 = g.gridY0; t.gridY1 = g.gridY1;
-    t.gridCenter = g.gridCenter; t.gridWidth = g.gridWidth;
-    t.titleWidth = g.titleWidth;
-    t.bankLeft = cgFrame(g.bankLeft); t.bankRight = cgFrame(g.bankRight);
-    t.row2Left = cgFrame(g.row2Left); t.row2Right = cgFrame(g.row2Right);
-    t.dividerHeight = g.dividerHeight; t.washHeight = g.washHeight;
-    t.buttonPadX = g.buttonPadX; t.buttonPadY = g.buttonPadY;
-    t.drawsDividers = l.drawsDividers; t.hasId = l.hasId;
-    return t;
-}
-
-+ (TICardCorner *)cardCorner:(NSInteger)side width:(CGFloat)width height:(CGFloat)height {
-    TICardCorner* t = [[TICardCorner alloc] init];
-    t->_g = cu59::cardCornerGeometry(static_cast<int>(side), width, height);
-    return t;
-}
-
-+ (uint32_t)cardCornerLitColor { return cu59::kCardCornerLitRGB; }
-
-+ (CGFloat)cueCardDividerX:(NSInteger)index templateKind:(NSInteger)templateKind width:(CGFloat)width {
-    return cu59::cueCardDividerX(cu59::cueCardLayout(static_cast<cu59::CueCardTemplate>(templateKind)),
-                                 static_cast<int>(index), width);
-}
-
-+ (CGRect)cueCardSpanFrame:(TILabelSpan *)span templateKind:(NSInteger)templateKind y:(CGFloat)y width:(CGFloat)width {
-    cu59::LabelSpan s{static_cast<int>(span.startCol), static_cast<int>(span.endCol), cpp(span.label)};
-    return cgFrame(cu59::cueCardSpanFrame(cu59::cueCardLayout(static_cast<cu59::CueCardTemplate>(templateKind)), s, y, width));
-}
-
-+ (uint32_t)cueCardInk:(TICueCard *)card { return cu59::cueCardInk(CueCardFrom(card)); }
-+ (uint32_t)cueCardDividerColor { return cu59::kCueCardDividerColor; }
-+ (uint32_t)cueCardWashColor { return cu59::kCueCardWashColor; }
-+ (CGFloat)cueCardWashAlpha { return cu59::kCueCardWashAlpha; }
++ (NSString *)cueCardPlainText:(NSString *)text { return ns(cu59::cueCardPlainText(cpp(text))); }
++ (NSString *)cueCardFontName { return ns(cu59::kCueCardFontPostScript); }
 
 + (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h {
     // The display redraws at every change of brightness, its shapes stay. Main thread only, as the view's Canvas.

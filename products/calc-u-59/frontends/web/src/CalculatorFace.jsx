@@ -101,6 +101,12 @@ function CueCardCanvas({ shell, width, height }) {
   const [loaded, setLoaded] = React.useState(0);
 
   React.useEffect(() => {
+    let here = true;
+    cardFontLoaded().then(() => { if (here) setLoaded((n) => n + 1); });
+    return () => { here = false; };
+  }, []);
+
+  React.useEffect(() => {
     if (shell) shell.send("c59.web.cue-card-size", { width, height });
   }, [shell, width, height]);
 

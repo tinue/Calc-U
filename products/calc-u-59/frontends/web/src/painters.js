@@ -73,65 +73,54 @@ function paintLed(ctx, width, height, cells, g, paths) {
 
 // ── Cue card ────────────────────────────────────────────────────────────────
 
-const CARD_FONT = '"Calc-U Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif';
+// The cards' own font (calc.css), the same in every frontend; the system's
+// for a character it lacks.
+const CARD_FONT = '"Calc-U 59 Card", "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-/// One line elided to `width` with "…", like SwiftUI's lineLimit(1).
-function elide(ctx, text, width) {
-  if (ctx.measureText(text).width <= width) return text;
-  const chars = [...text];
-  while (chars.length && ctx.measureText(chars.join("") + "…").width > width) chars.pop();
-  return chars.join("") + "…";
+// A canvas does not ask for a web font by itself, and keeps what it drew in the fallback.
+function cardFontLoaded() {
+  if (typeof document === "undefined" || !document.fonts) return Promise.resolve();
+  return document.fonts.load('700 21px "Calc-U 59 Card"').catch(() => {});
 }
 
+function cardPath(ctx, points, closed) {
+  ctx.beginPath();
+  ctx.moveTo(points[0], points[1]);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
+  if (closed) ctx.closePath();
+}
+
+// The template's artwork, and on it the drawing of app/CueCardDrawing.
 function paintCueCard(ctx, card, onImage) {
   ctx.clearRect(0, 0, card.width, card.height);
   const img = calcImage(`${card.template}.png`, onImage);
   if (img) ctx.drawImage(img, 0, 0, card.width, card.height);
-  ctx.textBaseline = "middle";
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
   for (const it of card.items) {
-    if (it.kind === "rect") {
+    ctx.fillStyle = it.color;
+    if (it.kind === "text") {
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      ctx.scale(it["scale-x"], 1);
+      ctx.font = `700 ${it.size}px ${CARD_FONT}`;
+      ctx.fillText(it.text, 0, 0);
+      ctx.restore();
+    } else if (it.kind === "line") {
+      cardPath(ctx, it.points, it.closed);
+      ctx.strokeStyle = it.color;
+      ctx.lineWidth = it.width;
+      ctx.stroke();
+    } else if (it.kind === "polygon") {
+      cardPath(ctx, it.points, true);
+      ctx.fill();
+    } else {
       const [x, y, w, h] = it.rect;
       ctx.globalAlpha = it.alpha;
-      ctx.fillStyle = it.color;
-      ctx.fillRect(x, y, w, h);
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, [it.radii[0], it.radii[1], 0, 0]);
+      ctx.fill();
       ctx.globalAlpha = 1;
-    } else if (it.kind === "corner") {
-      const [x, y, w, h] = it.rect;
-      const r = it.radius;
-      ctx.fillStyle = it.color;
-      ctx.beginPath();
-      ctx.roundRect(x, y, w, h, it.side === 0 ? [r, 0, 0, 0] : [0, r, 0, 0]);
-      ctx.fill();
-      ctx.fillStyle = "#000";
-      ctx.beginPath();
-      ctx.moveTo(it.arrow[0], it.arrow[1]);
-      for (let i = 2; i < it.arrow.length; i += 2) ctx.lineTo(it.arrow[i], it.arrow[i + 1]);
-      ctx.closePath();
-      ctx.fill();
-    } else if (it.kind === "badge") {
-      const [x, y, w, h] = it.frame;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(x, y, w, h);
-      ctx.clip();
-      ctx.font = `700 ${Math.round(it.size)}px ${CARD_FONT}`;
-      ctx.fillStyle = "#000";
-      ctx.textAlign = "center";
-      ctx.fillText(it.text, x + w / 2, y + h / 2);
-      ctx.restore();
-    } else {
-      ctx.font = `700 ${Math.max(1, Math.round(it.size))}px ${CARD_FONT}`;
-      ctx.fillStyle = it.color;
-      ctx.strokeStyle = it.color;
-      ctx.textAlign = it.align;
-      const left = it.cx - it.width / 2;
-      const x = it.align === "left" ? left : it.align === "right" ? left + it.width : it.cx;
-      ctx.fillText(elide(ctx, it.text, it.width), x, it.cy);
-      if (it.box) {
-        const lineH = it.size * 1.2, [padX, padY] = it.box;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(left - padX, it.cy - lineH / 2 - padY, it.width + 2 * padX, lineH + 2 * padY);
-      }
     }
   }
 }

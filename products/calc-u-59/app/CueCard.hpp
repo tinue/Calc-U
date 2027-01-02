@@ -20,7 +20,10 @@ namespace cu59 {
 /// round trip through a file.
 inline constexpr const char* kCueCardInvisibleMarker = "​";
 
-/// Expand math-notation shorthand (`\lambda` → λ, `^{2}` → ², `_{i}` → ᵢ, …).
+/// The signs' shorthand (`\lambda` → λ, `\to` → →, …), as a card's texts keep
+/// them; `_{…}`, `^{…}` and the commands stay markup (app/CueCardMarkup).
+std::string expandSymbolTokens(std::string_view input);
+/// The same, and the scripts UTF-8 has characters for (`^{2}` → ², `_{i}` → ᵢ).
 std::string expandMathTokens(std::string_view input);
 
 enum class TextAlign { Left, Center, Right };
@@ -62,7 +65,7 @@ struct CueCardContent {
     bool operator!=(const CueCardContent& o) const { return !(*this == o); }
 };
 
-// ── Rendering rules (the drawing itself is per frontend) ─────────────────────
+// ── Layout rules (app/CueCardDrawing makes the drawing of them) ─────────────────────
 
 /// A label and the grid columns (0–4) it covers. A label extends only into
 /// following columns explicitly blanked with `\blank`; trailing empty columns
@@ -74,10 +77,6 @@ std::vector<LabelSpan> labelSpans(const CueCardContent& card, int row);
 
 /// Column dividers (between column i and i+1, i = 0–3) not inside a span.
 std::vector<int> dividersBetween(const std::vector<LabelSpan>& spans);
-
-/// Characters as the eye counts them (combining marks such as the overline
-/// in x̄ don't count), for shrink-to-fit.
-int displayLength(std::string_view text);
 
 /// Per-template geometry, as fractions of the card (reference width 800 px
 /// for the font sizes; scale by width / 800).
@@ -93,15 +92,10 @@ struct CueCardLayout {
 };
 const CueCardLayout& cueCardLayout(CueCardTemplate t);
 
-/// Largest font (≤ the grid size) at which every span fits its cells, using
-/// the 0.64 × size bold character width; never below 40 % of the grid size.
-double cellFittingFontSize(const std::vector<LabelSpan>& spans, const CueCardLayout& layout, double cardWidth,
-                           double scaledGridFontSize);
-
-/// A text frame by its centre, as both renderers position cue-card text.
+/// A text frame by its centre.
 struct CueCardFrame { double cx, cy, width, height; };
 
-/// Everything a renderer needs to place a card's text on a w × h card,
+/// Where a card's text goes on a w × h card, for app/CueCardDrawing,
 /// beyond the per-template CueCardLayout: scaled fonts, the grid's usable
 /// width (charW = 0.64 × grid font; ½ charW in from the left cell edge, one
 /// charW in from the right), the title frames, MagnetCard bank badges, the
@@ -113,11 +107,11 @@ struct CueCardGeometry {
     double titleWidth;                    ///< centred title (no id): its frame width, centred at w / 2
     CueCardFrame bankLeft, bankRight;     ///< MagnetCard bank numbers (clip to the frame)
     CueCardFrame row2Left, row2Right;     ///< Row2 + Row2R on one line (height 0: one text line)
-    double dividerHeight;                 ///< SolidState column dividers, centred on the row
+    double dividerWidth, dividerHeight;   ///< SolidState column dividers, centred on the row
     double washHeight;                    ///< the dark wash over the top of the card
     double buttonPadX, buttonPadY;        ///< Style: button box around row text
 };
-CueCardGeometry cueCardGeometry(const CueCardContent& card, double width, double height);
+CueCardGeometry cueCardGeometry(CueCardTemplate t, double width, double height);
 
 /// A lit corner of a fitted MagnetCard on a w × h card (side 0 top-left, 1
 /// top-right). Drawn above the wash: the corner filled with kCardCornerLitRGB
