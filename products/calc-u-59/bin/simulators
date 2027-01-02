@@ -585,12 +585,17 @@ def install_files(dest, dry_run=False):
 
 def plan_cleanup(config, runtimes):
     """(devices_to_delete, unneeded_runtimes, orphan_dirs, keep_udids)"""
-    keep_pairs, needed = set(), set()
+    devices_by_runtime = simctl_json("list", "devices")["devices"]
+    keep_udids, needed = set(), set()
     for d in config:
         rt = runtime_for(d, runtimes)
         if rt:
-            keep_pairs.add((rt["identifier"], d["name"]))
             needed.add(rt["identifier"])
+            # Only the device the other commands use: a second one of the same
+            # name on that runtime is a duplicate.
+            dev = find_device(d["name"], rt["identifier"], devices_by_runtime)
+            if dev:
+                keep_udids.add(dev["udid"])
         else:
             # Without its runtime there is nothing to pin the device to, so any
             # copy of it on another runtime would be swept up. Say so loudly.
@@ -599,14 +604,9 @@ def plan_cleanup(config, runtimes):
 
     unneeded = [r for r in runtimes if r["identifier"] not in needed]
 
-    devices_by_runtime = simctl_json("list", "devices")["devices"]
-    to_delete, keep_udids = [], set()
-    for runtime_id, devs in devices_by_runtime.items():
-        for d in devs:
-            if (runtime_id, d["name"]) in keep_pairs:
-                keep_udids.add(d["udid"])
-            else:
-                to_delete.append((runtime_display(runtime_id), d["name"], d["udid"]))
+    to_delete = [(runtime_display(runtime_id), d["name"], d["udid"])
+                 for runtime_id, devs in devices_by_runtime.items()
+                 for d in devs if d["udid"] not in keep_udids]
 
     known = {d["udid"] for devs in devices_by_runtime.values() for d in devs}
     orphans = [p for p in DEVICES_DIR.iterdir()
@@ -730,7 +730,7 @@ def cmd_status(args):
 
     to_delete, unneeded, orphans, _ = plan_cleanup(load_config(args.config), runtimes)
     print("\nHousekeeping")
-    print(f"  {len(to_delete)} device(s) not in the config")
+    print(f"  {len(to_delete)} device(s) not in the config or duplicates")
     print(f"  {len(unneeded)} installed runtime(s) no configured device needs")
     print(f"  {len(orphans)} orphaned director{'y' if len(orphans) == 1 else 'ies'}")
     if DEVICES_DIR.is_dir():
@@ -1125,7 +1125,7 @@ def build_parser():
              "what the app saved (cards, TI-58C memory).", only=True, dry=True)
     sp.add_argument("--role", choices=["iphone", "ipad", "duo"],
                     help="only the device with this screenshots role")
-    add("cleanup", cmd_cleanup, "Delete simulators, stale records and orphans not in the config.",
+    add("cleanup", cmd_cleanup, "Delete simulators not in the config, duplicates, stale records and orphans.",
         cleanup_flags=True, yes=True)
     add("update", cmd_update, "Refresh runtimes, recreate devices on them, then clean up.",
         only=True, net=True, download=True, setup_flags=True, cleanup_flags=True, dry=True, yes=True)
