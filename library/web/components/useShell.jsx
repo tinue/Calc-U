@@ -58,11 +58,14 @@ function calcuShellNow() {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
 }
 
-// While `open`: a pointer down outside `ref`'s element calls `close`.
+// While `open`: a pointer down outside `ref`'s element (or a list of them) calls `close`.
 function useShellAway(ref, open, close) {
   React.useEffect(() => {
     if (!open) return undefined;
-    const away = (e) => { if (ref.current && !ref.current.contains(e.target)) close(); };
+    const away = (e) => {
+      const inside = [].concat(ref).filter((r) => r.current);
+      if (inside.length && !inside.some((r) => r.current.contains(e.target))) close();
+    };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
   }, [open]);

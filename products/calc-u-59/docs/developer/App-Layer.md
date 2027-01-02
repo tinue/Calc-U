@@ -397,7 +397,9 @@ is the library's media part:
   puts the module card on top, a card fitted the fitted card (the
   registers show only which program is selected, so selecting the same one
   again changes nothing). While the module card covers it, the fitted
-  card's corners do nothing.
+  card's corners do nothing. With no card or a module card on show a click
+  on the card area offers the items of Machine ▸ Program ▸
+  (`TICueCardState::picksProgram`; each GUI opens them as a pop-up).
   A fitted magnetic card shows its own cue card or one titled with its name,
   the banks of its sides in the corners. A new machine has nothing fitted;
   a Reset, power cycle or Cold boot keep it.

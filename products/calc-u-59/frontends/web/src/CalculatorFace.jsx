@@ -7,7 +7,9 @@
 // image, distance 0, the display's full-speed hold): a key is fixed at
 // pointer down. A press on a corner of the fitted magnetic card is the
 // product's first: `c59.tap-card` (the corner rule of app/KeyboardLayout,
-// which sends `media.feed`). The key drawn pressed is the last one live
+// which sends `media.feed`). Where the card area picks a program (no card,
+// or a module's: `picks-program`), a click on it opens the items of Machine ▸
+// Program ▸ (ShellPopupMenu). The key drawn pressed is the last one live
 // input holds (`held-keys`).
 //
 // Transparent buttons over the keys, named by the key's face label, make
@@ -128,12 +130,17 @@ function CueCardCanvas({ shell, width, height }) {
 }
 
 // `faceplate`: the reply of `c59.faceplate-map` for `model` (null until it came).
-function CalculatorFace({ shell, faceplate, model, width }) {
+// `s`: the React set's shell, for the card area's pop-up.
+function CalculatorFace({ shell, s, faceplate, model, width }) {
   const held = useTopic(shell, "held-keys");
   const fullSpeed = useTopic(shell, "busy", (b) => !!b && b.speed === "full");   // the session's speed now
   const media = useTopic(shell, "media");
   const reader = ((media && media.places) || []).find((p) => p.place === "card-reader") || null;
   const cardFitted = !!(reader && reader.holds);
+  const picksProgram = useTopic(shell, "c59.web.cue-card", (c) => !c || !!c["picks-program"]);
+  const [picking, setPicking] = React.useState(false);
+  const stopPicking = React.useCallback(() => setPicking(false), []);
+  const pickRef = React.useRef(null);
   const height = width / CANVAS_ASPECT;
   const scale = width / CANVAS_WIDTH;
   const baseRef = React.useRef(null);
@@ -172,16 +179,22 @@ function CalculatorFace({ shell, faceplate, model, width }) {
   scaleRef.current = scale;
   const fittedRef = React.useRef(cardFitted);
   fittedRef.current = cardFitted;
+  const picksRef = React.useRef(picksProgram);
+  picksRef.current = picksProgram;
+  const onCard = (x, y) => {
+    const c = faceplate && faceplate.card;
+    return !!c && x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h;
+  };
   const onCorner = (x, y) => {
-    if (!faceplate || !fittedRef.current) return false;
+    if (!fittedRef.current || !onCard(x, y)) return false;
     const c = faceplate.card;
-    if (x < c.x || x >= c.x + c.w || y < c.y || y >= c.y + c.h) return false;
     const fx = (x - c.x) / c.w, fy = (y - c.y) / c.h;
     return faceplate.cardCorners.some(([cx, cy, cw, ch]) => fx >= cx && fx < cx + cw && fy >= cy && fy < cy + ch);
   };
   useShellFaceplate(shell, hitMap, faceRef, {
     scale: () => scaleRef.current,
     productFirst: (x, y, secondary) => {
+      if (picksRef.current) return onCard(x, y);   // the click is the card area's button's
       if (!onCorner(x, y)) return false;
       if (secondary) return true;
       shell.send("c59.tap-card", { x: x / faceplate.canvas.w, y: y / faceplate.canvas.h });
@@ -201,6 +214,7 @@ function CalculatorFace({ shell, faceplate, model, width }) {
   const d = faceplate && faceplate.map.display ? frac(faceplate.map.display) : DISPLAY_RECT;
   const c = faceplate ? frac(faceplate.card) : CARD_RECT;
   return (
+    <React.Fragment>
     <div
       className="calcu-face"
       ref={faceRef}
@@ -245,6 +259,22 @@ function CalculatorFace({ shell, faceplate, model, width }) {
           />
         );
       })}
+      {faceplate && picksProgram && s && s.started && (
+        <button
+          ref={pickRef}
+          type="button"
+          tabIndex={-1}
+          className="calcu-card-programs"
+          data-calcu="card-programs"
+          aria-label="Choose a program"
+          aria-haspopup="true"
+          aria-expanded={picking}
+          onClick={() => setPicking(!picking)}
+          style={{ left: c.x * width, top: c.y * height, width: c.w * width, height: c.h * height }}
+        />
+      )}
     </div>
+    {picking && picksProgram && <ShellPopupMenu shell={s} id="program" anchor={pickRef} onClose={stopPicking} />}
+    </React.Fragment>
   );
 }

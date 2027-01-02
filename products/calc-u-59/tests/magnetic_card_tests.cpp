@@ -319,12 +319,12 @@ TEST(partition_of_the_item_or_the_calculators) {
 
 TEST(the_modules_have_their_cue_cards) {
     SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
-    // Programs with a card of their own. SE and AG have none (no card or manual is
-    // known); the last program of RE is empty; the user runs only program 1 of RP, the
+    // Programs with a card of their own. SE's seven and AG's sixteen are
+    // written from their ROMs and TI's short guide of AG; the last program of RE, SE and AG is empty; the user runs only program 1 of RP, the
     // others are subroutines of the programs it converts.
     const std::map<std::string, int> own = {{"ML", 25}, {"ST", 22}, {"RE", 16}, {"SY", 25}, {"NG", 30}, {"AV", 23},
-                                            {"LE", 21}, {"SA", 15}, {"BD", 11}, {"MU", 21}, {"EE", 19}, {"SE", 0},
-                                            {"AG", 0},  {"RP", 1}};
+                                            {"LE", 21}, {"SA", 15}, {"BD", 11}, {"MU", 21}, {"EE", 19}, {"SE", 7},
+                                            {"AG", 16},  {"RP", 1}};
     for (const auto& m : allModuleMetadata(*testroms::romSet())) {
         const auto cards = moduleCueCards(*testroms::romSet(), m.id);
         int have = 0;
@@ -340,6 +340,18 @@ TEST(the_modules_have_their_cue_cards) {
     CHECK(ml.count(1) && ml.at(1).id == "ML-01" && ml.at(1).title == "MASTER LIBRARY DIAGNOSTIC");
     CHECK(ml.count(2) && ml.at(2).labels[3].empty() && ml.at(2).labels[1] == "→A^{-1}");
     CHECK(ml.count(20) && ml.at(20).labels[1] == kCueCardInvisibleMarker);   // its A′ is two cells wide
+}
+
+// The list has the user's programs; the card of any other says what it is.
+TEST(programs_that_are_not_the_users) {
+    SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
+    const std::map<std::string, std::size_t> left = {{"RE", 1}, {"SE", 2}, {"AG", 1}, {"RP", 63}};
+    for (const auto& m : tiModules()) {
+        const auto cards = moduleCueCards(*testroms::romSet(), m.id);
+        const auto labels = programLabels(cards, m.id);
+        CHECK_EQ(cards.size() - labels.size(), left.count(m.id) ? left.at(m.id) : std::size_t{0});
+        for (const auto& [n, c] : cards) CHECK_EQ(labels.count(n) == 0, c.row1 == "INTERNAL MODULE USE");
+    }
 }
 
 TEST(every_program_of_every_module_has_a_card) {

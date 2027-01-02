@@ -45,6 +45,16 @@ final class ShellBridgeTests: XCTestCase {
         XCTAssertTrue(menuItems.allSatisfy { more.contains($0) || section.contains($0) }, "More lacks menu items: \(menuItems) vs \(more)")
     }
 
+    /// Without a card the card area offers the module's programs: Program ▸'s items.
+    func test_card_area_offers_the_programs() throws {
+        let t = try started()
+        XCTAssertNil(t.session.cueCard)
+        XCTAssertTrue(t.session.cardPicksProgram)
+        let items = try XCTUnwrap(t.session.shell.item("program")).children
+        XCTAssertEqual(items.first?.itemID, "program-1")
+        XCTAssertEqual(items.last?.itemID, "program-unload")
+    }
+
     /// An entry that is not available now is disabled, with its reason.
     func test_disabled_with_reason() throws {
         let t = try started()

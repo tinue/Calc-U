@@ -3,6 +3,7 @@
 #include "EmulatorController.hpp"
 #include "LedRenderer.hpp"
 #include "TIShellProduct.hpp"
+#include <QCursor>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QPainter>
@@ -18,6 +19,7 @@ KeyboardWidget::KeyboardWidget(EmulatorController& controller, QWidget* parent)
     : QWidget(parent), m_controller(controller) {
     setObjectName(QStringLiteral("faceplate"));
     setFocusPolicy(Qt::StrongFocus);
+    setMouseTracking(true);   // the hand over the card area
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     auto reload = [this] {
         // The TI-59's art with the card slot; the TI-58 and TI-58C share the other.
@@ -39,6 +41,7 @@ KeyboardWidget::KeyboardWidget(EmulatorController& controller, QWidget* parent)
             [this] { update(norm(canvasRect(), cu59::kDisplayRect).toAlignedRect()); });
     for (auto sig : {&EmulatorController::cueCardChanged, &EmulatorController::runStateChanged, &EmulatorController::cardStateChanged})
         connect(&m_controller, sig, this, qOverload<>(&QWidget::update));
+    connect(&m_controller, &EmulatorController::cueCardChanged, this, [this] { showPointer(mapFromGlobal(QCursor::pos())); });
 }
 
 int KeyboardWidget::heightForWidth(int w) const { return static_cast<int>(w / cu59::kCanvasAspect); }
@@ -57,7 +60,7 @@ QRectF KeyboardWidget::canvasRect() const {
 double KeyboardWidget::scale() const { return canvasRect().width() / cu59::kCanvasWidth; }
 
 bool KeyboardWidget::cardTakes(double x, double y) const {
-    if (!m_controller.cardOnShow()) return false;
+    if (!m_controller.cardOnShow() && !m_controller.cardPicksProgram()) return false;
     return cu59::kCardRect.contains(x / cu59::kCanvasWidth, y / cu59::kCanvasHeight);
 }
 
@@ -95,15 +98,35 @@ void KeyboardWidget::paintEvent(QPaintEvent* e) {
     }
 }
 
+bool KeyboardWidget::onCard(const QPointF& at) const { return norm(canvasRect(), cu59::kCardRect).contains(at); }
+
+void KeyboardWidget::showPointer(const QPointF& at) {
+    if (m_controller.cardPicksProgram() && onCard(at)) setCursor(Qt::PointingHandCursor);
+    else unsetCursor();
+}
+
 // The shell lets through only a press cardTakes() said is the product's: a
-// tap on the fitted card, whose top corner feeds that side.
+// tap on the fitted card, whose top corner feeds that side, or a click that
+// offers the module's programs, at its release: the pop-up then never gets
+// the release of the click that opened it.
 void KeyboardWidget::mousePressEvent(QMouseEvent* e) {
     setFocus();   // a click on the calculator claims the physical keyboard
     if (e->button() != Qt::LeftButton) return;
     const QRectF c = canvasRect();
     if (c.isEmpty()) return;
+    m_picksProgram = m_controller.cardPicksProgram();
+    if (m_picksProgram) return;
     m_controller.tapCard((e->position().x() - c.left()) / c.width(), (e->position().y() - c.top()) / c.height());
 }
+
+void KeyboardWidget::mouseReleaseEvent(QMouseEvent* e) {
+    if (e->button() != Qt::LeftButton || !m_picksProgram) return;
+    m_picksProgram = false;
+    if (onCard(e->position()) && m_controller.cardPicksProgram())
+        emit programsRequested(mapToGlobal(norm(canvasRect(), cu59::kCardRect).bottomLeft().toPoint()));
+}
+
+void KeyboardWidget::mouseMoveEvent(QMouseEvent* e) { showPointer(e->position()); }
 
 void KeyboardWidget::keyPressEvent(QKeyEvent* e) {
     if (e->isAutoRepeat()) return;   // the host's repeat: ignored

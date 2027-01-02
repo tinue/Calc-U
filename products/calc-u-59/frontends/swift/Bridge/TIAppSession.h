@@ -280,6 +280,8 @@ typedef NS_ENUM(NSInteger, TIAppLogLevel) {
 
 // ── Cue card, printer ────────────────────────────────────────────────────────
 @property (nonatomic, readonly, nullable) TICueCard *cueCard;
+/// A tap on the card area offers the module's programs (TICueCardState::picksProgram).
+@property (nonatomic, readonly) BOOL cardPicksProgram;
 // The PC-100C's paper (the paper panel on the library's paper): the library's
 // topic `paper PC-100C`, kept here as it arrives; emptied by a cut (paperCut).
 /// Its text layer: one line per printed line or feed ("" for a feed).

@@ -214,6 +214,8 @@ class EmulatorViewModel {
 
     // ── Cue card and module ──────────────────────────────────────────────────
     var cueCardContent: CueCardContent? = nil
+    /// A tap on the card area offers the module's programs.
+    private(set) var cardPicksProgram = false
     /// The fitted card's corner lit while that side is read: 0 left, 1 right.
     var litCardCorner: Int? = nil
 
@@ -587,7 +589,10 @@ class EmulatorViewModel {
             if dpLevels != dp { dpLevels = dp }
             if calcIndicatorOpacity != controller.calcIndicatorOpacity { calcIndicatorOpacity = controller.calcIndicatorOpacity }
         }
-        if c.contains(.cueCard) { cueCardContent = controller.cueCard.swiftValue }
+        if c.contains(.cueCard) {
+            cueCardContent = controller.cueCard.swiftValue
+            if cardPicksProgram != controller.cardPicksProgram { cardPicksProgram = controller.cardPicksProgram }
+        }
         if c.contains(.cueCard) || c.contains(.card) {
             let lit = controller.litCardCorner
             let corner = lit >= 0 ? lit : nil

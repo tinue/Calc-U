@@ -81,10 +81,19 @@ void ShellMenus::set(const std::vector<shell::Menu>& model) {
     }
 }
 
-void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
+void ShellMenus::popUp(const std::vector<MenuItem>& items, const QPoint& at, QWidget* parent) {
+    if (items.empty()) return;
+    auto* menu = new QMenu(parent);
+    menu->setObjectName(QString::fromLatin1(shell::names::kPopupMenu));
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    fill(*menu, items, QStringLiteral("popup-"));
+    menu->popup(at);
+}
+
+void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items, const QString& prefix) {
     menu.setToolTipsVisible(true);   // a disabled item's reason
     for (const auto& item : items) {
-        const QString name = QString::fromStdString(shell::names::item(item.id));
+        const QString name = prefix + QString::fromStdString(shell::names::item(item.id));
         if (item.kind == MenuItem::Kind::Separator) {
             menu.addSeparator();
             continue;
@@ -95,7 +104,7 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
             showItemState(*sub->menuAction(), item);
-            fill(*sub, item.children);
+            fill(*sub, item.children, prefix);
             menu.addMenu(sub);
             continue;
         }

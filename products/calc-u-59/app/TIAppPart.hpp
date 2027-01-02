@@ -100,12 +100,16 @@ struct TICueCardState final : calcu::sessions::PayloadOf<TICueCardState> {
     std::optional<CueCardContent> card;
     bool onShow = false;
     std::optional<int> litCorner;
+    /// A click on the card area offers the module's programs (the items of
+    /// Machine ▸ Program ▸): no card is there, or a module's.
+    bool picksProgram() const { return !card || card->template_ == CueCardTemplate::SolidState; }
     bool same(const TICueCardState& o) const { return card == o.card && onShow == o.onShow && litCorner == o.litCorner; }
     calcu::sessions::Value toValue() const override;
 };
 /// The programs of the module in the slot as the items of Machine ▸ Program ▸
 /// (the shell's ProductItem::childrenFrom), by number, then Unload Program.
-/// Each types `2nd Pgm` and its number, as the user would.
+/// Each types `2nd Pgm` and its number, as the user would. Without programs the
+/// one item says why, for the pop-up of the card area.
 struct TIModulePrograms final : calcu::sessions::PayloadOf<TIModulePrograms> {
     static constexpr calcu::sessions::PayloadKind kKind{"c59.module-programs"};
     bool module = false;                 ///< a module is in the slot

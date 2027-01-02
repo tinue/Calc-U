@@ -259,6 +259,9 @@ bool EmulatorController::tapCard(double nx, double ny) {
     const auto* f = cs::payloadAs<cu59::TIFlag>(r.result);
     return r.done && f && f->value;
 }
+bool EmulatorController::cardPicksProgram() const {
+    return orNone(state<cu59::TICueCardState>(cu59::topics::kCueCard), kNoCue).picksProgram();
+}
 bool EmulatorController::cardOnShow() const { return orNone(state<cu59::TICueCardState>(cu59::topics::kCueCard), kNoCue).onShow; }
 std::optional<int> EmulatorController::litCardCorner() const {
     return orNone(state<cu59::TICueCardState>(cu59::topics::kCueCard), kNoCue).litCorner;

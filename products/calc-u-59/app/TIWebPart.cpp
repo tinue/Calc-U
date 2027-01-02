@@ -282,7 +282,8 @@ Value TIWebPart::cueCard(const TICueCardState& state) const {
                           {"width", w},
                           {"height", h},
                           {"items", Value(std::move(items))},
-                          {"label", label}});
+                          {"label", label},
+                          {"picks-program", state.picksProgram()}});
 }
 
 } // namespace cu59

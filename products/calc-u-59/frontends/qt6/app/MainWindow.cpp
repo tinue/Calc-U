@@ -81,11 +81,13 @@ MainWindow::MainWindow(QWidget* parent, calcu::pacing::WallClock clock)
     m_splitter->setStretchFactor(2, 1);  // the debug panel absorbs extra width
 
     // The pointer on the faceplate: the hit map in base-image pixels at the
-    // canvas's scale and corner; a tap on the fitted card is the product's.
+    // canvas's scale and corner; a press on the card area is the product's.
     m_shell->setFaceplate(m_keyboard, cu59::faceplateHitMap(calcu::machine::ModelId{"TI-59"}),
                           calcu::qt6::Shell::FaceplateGeometry{[this] { return m_keyboard->scale(); },
                                                                [this] { return m_keyboard->origin(); },
                                                                [this](double x, double y) { return m_keyboard->cardTakes(x, y); }});
+    connect(m_keyboard, &KeyboardWidget::programsRequested, this,
+            [this](const QPoint& below) { m_shell->popUp(cu59::kItemProgram, below); });
     // The magnetic card controls (the module slot's picker is the shell's).
     m_shell->registerMediaControls("magnetic-card", [this](const calcu::sessions::Value&, QWidget* p) -> QWidget* {
         auto* cards = new CardControls(*m_controller, p);

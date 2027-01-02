@@ -12,6 +12,10 @@ inline std::string menu(const std::string& id) { return "menu-" + id; }   // men
 // item-load-preset, item-settings, item-reset, item-cold-boot, item-resume,
 // item-help, item-about, item-model-<model>, item-peripheral-<place>-<peripheral>
 inline std::string item(const std::string& id) { return "item-" + id; }
+// A submenu's items as a pop-up of its own (Qt Shell::popUp, Web
+// ShellPopupMenu): popup-item-<id>.
+inline const char* const kPopupMenu = "popup-menu";
+inline std::string popupItem(const std::string& id) { return "popup-item-" + id; }
 inline const char* const kControlBar = "control-bar";
 inline const char* const kBarModel = "bar-model";
 // The list of a model picker with two levels and its entries: "bar-model-PC-1500".

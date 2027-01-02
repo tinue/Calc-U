@@ -450,15 +450,49 @@ TEST(module_and_program_menus) {
     CHECK_EQ(r.part().activeProgram(), 0);
     CHECK(r.part().cueCard() && r.part().cueCard()->title == "Mine");
 
-    // A module whose cards name only the module; then the empty slot.
+    // Another module, the simulator, then the empty slot.
     choose(byLabel("Agriculture"));
     ms = menus();
-    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{19});
-    CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("Pgm 02"));
+    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{18});   // 16, its empty program 17 left out
+    CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("02  DATA STORAGE AND RETRIEVAL"));
+    // The simulator's other programs are its own: not in the list, but they can be keyed in.
+    choose(byLabel("RPN Simulator"));
+    ms = menus();
+    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{3});
+    CHECK(r.step("key", "Pgm 1 7").done);
+    r.runFor(600ms);
+    CHECK_EQ(r.part().activeProgram(), 17);
+    CHECK(r.part().cueCard() && r.part().cueCard()->row1 == "INTERNAL MODULE USE");
+    ms = menus();
+    CHECK(shell::findItem(ms, "program-unload")->enabled);
     choose(byLabel("(empty)"));
     ms = menus();
     CHECK(!shell::findItem(ms, "program")->enabled);
     CHECK_EQ(shell::findItem(ms, "program")->reason, std::string("No module in the slot."));
+    // What the card area's pop-up shows then: one line that says why.
+    const auto& none = shell::findItem(ms, "program")->children;
+    CHECK(none.size() == 1 && !none[0].enabled && none[0].label == "No module in the slot.");
+}
+
+// A click on the card area offers the programs: no card, or a module's.
+TEST(card_area_picks_a_program_without_a_card_of_ones_own) {
+    NEEDS_ROMS;
+    CardRig r;
+    auto picks = [&] {
+        r.runFor(600ms);
+        return r.state<TICueCardState>(topics::kCueCard)->picksProgram();
+    };
+    CHECK(!r.part().cueCard() && picks());
+    CHECK(r.step("key", "Pgm 0 3").done);
+    CHECK(picks() && r.part().cueCard()->id == "ML-03");
+    CHECK(r.armFresh("Mine").done);
+    CHECK(!picks() && r.part().cueCard()->title == "Mine");
+    CHECK(r.step("key", "Pgm 0 4").done);   // the module's card over the fitted one
+    CHECK(picks());
+    CHECK(r.step("key", "Pgm 0 0").done);
+    CHECK(!picks());
+    CHECK(r.load("format-version: 2\nmodel: TI-59\ncue-card:\n  title: Own\n").done);
+    CHECK(!picks() && r.part().cueCard()->title == "Own");
 }
 
 TEST(cue_card_follows_within_half_a_second) {

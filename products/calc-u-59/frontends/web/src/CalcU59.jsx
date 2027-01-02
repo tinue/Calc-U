@@ -131,7 +131,7 @@ function CalculatorColumn({ page, faceWidth, width }) {
   const fit = useShellBarFit(barRef, body);   // the labels ("Crd", "Preset") and the width
   return (
     <div className="calcu-calc" style={{ width: Math.max(width || body, fit.width) }}>
-      <div className="calcu-face-pad"><CalculatorFace shell={shell} faceplate={faceplate} model={model} width={faceWidth} /></div>
+      <div className="calcu-face-pad"><CalculatorFace shell={shell} s={s} faceplate={faceplate} model={model} width={faceWidth} /></div>
       <div ref={barRef} className="calcu-bar">
         <ShellControlBar shell={s} compact={!fit.labels} slotPicker={SlotPicker} mediaControls={C59_MEDIA_CONTROLS} />
       </div>
@@ -333,7 +333,7 @@ function CalcU59(props) {
   // Control, Alt or Command is the browser's; the product's keyboard map in
   // the worker (app/TITyping's TIKeyboardMap) decides what the others press.
   const ownsKeys = (e) => keyboard && shell && s.started &&
-    (e.target === rootRef.current || (e.target.classList && e.target.classList.contains("calcu-key")));
+    (e.target === rootRef.current || (e.target.matches && e.target.matches(".calcu-key, .calcu-card-programs")));
   const claimed = (e) => {
     if (!ownsKeys(e) || e.ctrlKey || e.altKey || e.metaKey) return false;
     const k = calcuHostKeyEvent(e);
