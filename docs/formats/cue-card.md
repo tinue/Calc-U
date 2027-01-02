@@ -69,9 +69,12 @@ selected is the machine's state, read from the machine.
 
 ## 4. Text
 
-`title`, `id`, the rows and every label expand the tokens below. Tokens
-are matched as written (case matters), in the order of the table, so a
-longer token is matched before a shorter one it begins with.
+`title`, `id`, the rows and every label take signs and markup.
+
+**Signs.** Tokens are matched as written (case matters), in the order of
+the table, so a longer token is matched before a shorter one it begins
+with. The character itself can be written too: `→A` is `\to` and `A`
+without a space.
 
 | Group | Tokens |
 |---|---|
@@ -80,8 +83,29 @@ longer token is matched before a shorter one it begins with.
 | Arrows | `\leftrightarrows` ⇄, `\leftrightarrow` ↔, `\updownarrow` ↕, `\leftarrow` ←, `\to` → |
 | Signs | `\sqrt` √, `\cbrt` ∛, `\fourthroot` ∜, `\triangle` △, `\angle` ∠, `\inf` ∞, `\sum` ∑, `\product` ∏, `\integral` ∫, `\approx` ≈, `\neq` ≠, `\leq` ≤, `\geq` ≥ |
 | Layout | `\blank`: an empty cell (§3) |
-| Superscript | `^{-1}` ⁻¹, `^{-2}` ⁻², `^{-3}` ⁻³, `^{-}` ⁻, `^{+}` ⁺, `^{*}` ˣ, `^{n}` ⁿ, `^{T}` ᵀ, `^{x}` / `^{X}` ˣ, `^{y}` / `^{Y}` ʸ, `^{z}` / `^{Z}` ᶻ, `^{0}` … `^{9}` ⁰ … ⁹ |
-| Subscript | `_{-1}` ₋₁, `_{-}` ₋, `_{+}` ₊, `_{0}` … `_{9}` ₀ … ₉, `_{i}` ᵢ, `_{j}` ⱼ, `_{a}` ₐ, `_{e}` ₑ, `_{o}` ₒ, `_{x}` / `_{X}` ₓ, `_{y}` / `_{Y}` ᵧ, `_{n}` ₙ, `_{m}` ₘ, `_{k}` ₖ |
+
+**Markup.**
+
+| Markup | Drawn as |
+|---|---|
+| `_{…}`, `^{…}` | subscript, superscript: any text, also markup. Scripts that follow each other belong to the same letter: `a_{ij}^{-1}` has the −1 above the ij. `^{*}` is `^{x}` |
+| `\key{SBR}` | a key: its name in a box, all boxes of the same width |
+| `\small{…}` | smaller text |
+| `\bar{X}` | a line above the text |
+| `\root{X}{Y}` | the X-th root of Y, the line over Y; `\root{}{Y}` is the square root |
+| `\stack{n}{r}` | n above r, as in `P(\stack{n}{r})` |
+| `\angl{n}` | the actuarial angle over n, as in `S_{\angl{n}i}` |
+
+- Markup without its `{…}` is text. Markup can stand inside markup.
+- The small raised and lowered characters of UTF-8 (², ⁻¹, ₀, ᵢ) are drawn
+  as `^{…}` and `_{…}`, a combining overline (U+0305) as `\bar{…}`.
+- The characters the cards' font has are Latin, Greek, the signs above and
+  the usual mathematical ones; any other comes from a font of the system.
+
+**Fit.** Each text fits its own room: a label its cell (or the cells it
+spans), a row text the row, the title the line up to the `id`. A text that
+is too wide is condensed down to 80 %, then made smaller, down to 40 %,
+then cut, with … at its end.
 
 Quoted values have no escapes. A text is written in quotes when it
 contains `: ` or ` #`, or starts with `[`, `{`, `"` or `'`; one that
@@ -92,9 +116,9 @@ cue-cards:
   - program: 2
     title: "DETERMINANT, MATRIX, & SIMUL. EQ."
     id: ML-02
-    "A'": "i; \to x_{i}"
-    "B'": \to A^{-1}
-    "D'": \blank
+    "A'": i;→x_{i}
+    "B'": →A^{-1}
+    "C'": j;→a_{ij}^{-1}
     A: n
-    B: "j: a_{i}_{j}"
+    B: j;a_{ij}
 ```

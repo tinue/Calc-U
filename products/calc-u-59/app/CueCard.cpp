@@ -48,6 +48,7 @@ const std::pair<const char*, const char*> kSymbolTokens[] = {
     {"\\leq", "≤"},  // U+2264
     {"\\geq", "≥"},  // U+2265
     {"\\blank", kCueCardInvisibleMarker},  // Zero-width space for invisible columns
+    {"^{*}", "^{x}"},
 };
 
 const std::pair<const char*, const char*> kScriptTokens[] = {

@@ -68,6 +68,7 @@ wrappers in `frontends/swift/Bridge/`, which only translate types (§ "Bridge La
 | `ProductRoms` | The ROM lookup of Calc-U-59 (`lookUpRoms`, the full set), `buildMachine` from the `RomSet` (the core decodes), a module's ROM image |
 | `ModuleCatalog` | The module list from the module files (`allModuleMetadata`), a module's file name, slot-1's listing for the media part (`tiModuleListing`) |
 | `CueCard` | Cue-card model, encode/parse, spans, layout, geometry, inks, which card shows |
+| `CueCardMarkup`, `CueCardDrawing`, `CueCardFont` | A card's markup, its draw list for every frontend, the widths of the cards' font |
 | **Tables and drawing rules** | |
 | `MachineModelInfo` | Per-model facts in a table keyed by the catalogue's `ModelId` (`kModelFacts`, `info`, `findModel`): display name, RAM, card reader, the trace file's model code and name (the tick rate is the descriptor's, key readiness the machine's) |
 | `KeyIds` | Matrix code ↔ key ID of the machine's descriptor |
@@ -548,17 +549,24 @@ The block: `docs/formats/cue-card.md` (a preset's and the constant memory file's
 - **Which card shows** (`TIAppPart::refreshCueCard`): of the running library
   program's card (else a generic card for the module) and the user's card
   (card file, preset, `ti58c.memory.yaml`), the one put there last.
+- **The drawing** (`cueCardDrawing`, `app/CueCardDrawing`). `app/` lays out
+  the whole card for its size and returns a list of texts, lines,
+  rectangles and polygons; a frontend draws the artwork and paints the list
+  on it in order: `CueCardRenderer` (Qt6), `CueCardView` (Swift, through
+  `TIViewRules cueCardDrawing:`), `painters.js` (Web, the items of
+  `app/TIWebPart`).
+- **Markup** (`app/CueCardMarkup`). `CueCardContent` keeps a text's markup;
+  only the signs (`\to`) are expanded when it is read. `cueCardPlainText` is
+  the text for logs, `state c59.cue-card` and assistive technology.
+- **The font** (`app/CueCardFont`) is the cards' own, Calc-U 59 Card, the
+  same file in every frontend, so the widths `app/` computes with are the
+  ones drawn. `faceplate/build_card_font.py` makes it of Archivo and Inter
+  and writes the font files and the table of widths.
 - **Column spans** (`labelSpans`, `dividersBetween`). A grid row has 5
-  cells. A `\blank` cell extends the preceding label's span; empty cells
-  draw nothing.
-- **Shrink-to-fit** (`cellFittingFontSize`). Each grid row gets one font
-  size, the largest at which every span fits on one line (bold character
-  width 0.64 × size), never below 40 % of the template's size. Free-text
-  rows truncate instead.
-
-The web client gets the card as a draw list `app/TIWebPart` builds with
-these functions for the size the page reports, and paints it on a canvas
-(`frontends/web/src/painters.js`), badges included.
+  cells. A `\blank` cell extends the preceding label's span; the dividers of
+  a module card stand between all other cells, also in an empty row.
+- **Fit.** Each text on its own: condensed to 80 %, then smaller, to 40 % of
+  the template's size, then cut with "…".
 
 ### Printer
 
@@ -673,7 +681,7 @@ imports the public ones.
 | `TIShell+Session.h` | ObjC++-only: what `TIAppSession` and `TIShell` tell each other (the inputs, the notices, the busy changes) |
 | `TIAppSession.{h,mm}` | The app session on `calcu::shell::SessionThread`, with the library's `SettingsPart` and the settings file it owns (opened here, then the session thread's only; `--settings-file` in Debug builds): commands out, messages in on the main thread (the last of each topic kept); `TIAppSessionDelegate` (alerts, the tab of `debug-panel:` from the topic `c59.debug-view`, `changed`, `cardWritten`); `TIAppLog` (the app log: the library's `shell::HostAppLog` with the system log as its mirror; the bridge's own lines through `calcu::shell::hostAppLog()`); the debug panel's product topics (`c59.calculator-debug`, `c59.program-listing`, `c59.cpu-debug`, `c59.heatmap`, `c59.asm-overlay`, `c59.debug-view`), the RUN LOG tab's `cu59::RingLog` of the library's `log`, the `control-state` entries (`asmRunAvailable`, `calculatorTabAvailable`, `cardControls` as `TICardControl`s), `freezeButtonsFor:` (`cu59::freezeButtons`) and the library's `open` / `open-would-take` (`openFile:…way:`, `wouldOpenFile:`); `TISessionStart`, `TIRomSet`; the coordinated save folder files (`CoordinatedFiles`, a `calcu::media::FileAccess`: `TIAppSetup::files`, the constant memory file's and the media part's file access); the cards on the library's `media` topic and `media.choose`, `media.start-new`, `media.eject` (`savedCards`, `armCard:`, `armFreshCard:`, `TISavedCard`); value objects `TILiveDebugSnapshot`, `TIStepEntry`, `TIRegEntry`, `TIInspectorEntry`, built when Swift reads them; also the library's `paper PC-100C` (kept as text lines and `TIPaperDot`s), `paper-copies`, `run-state` (`buttonUseFor:`, calcu::debugger::buttonUse) and `trace`, the run control's commands, and the host services it states, the clipboard's alone (`clipboard-image`, `clipboard-text`), answered on the pasteboard |
 | `TISharedTables.{h,mm}` | `SevenSegment`, `KeyboardLayout`, `KeyIds`, the base image's width (the hit map's unit) |
-| `TIViewRules.{h,mm}` | `CueCard` (spans, geometry, inks), `LedGeometry`, the PC-100C's paper width and dot size (`core/PC100CPaper.hpp`), `RomHeatmap`, `ModuleImage` (program source), `DebugText` (incl. the iOS `mobileTopMargin`), the view rule (`shell::view` on `cu59::viewInputs`), the paper row's rule (`shell::paperRowCompact` on the TI chrome) |
+| `TIViewRules.{h,mm}` | `CueCardDrawing`, the plain text of `CueCardMarkup`, `LedGeometry`, the PC-100C's paper width and dot size (`core/PC100CPaper.hpp`), `RomHeatmap`, `ModuleImage` (program source), `DebugText` (incl. the iOS `mobileTopMargin`), the view rule (`shell::view` on `cu59::viewInputs`), the paper row's rule (`shell::paperRowCompact` on the TI chrome) |
 | `TIFileFormats.{h,mm}` | `TICueCard` |
 | `TITypes.h` | `TIDisplaySnapshot` (mirrors `LedFrame`: the glyph's segments A–G and brightness 0–255 per digit and decimal point) and `TICpuFrame` (mirrors `CpuFrame`) |
 | `BridgeConvert.h` | ObjC++-only: string / data conversions; `static_assert`s that `TICpuFrame` matches `CpuFrame` field for field, so a frame converts with one `memcpy` |
@@ -703,9 +711,8 @@ shapes (slant included), the glow and bloom as blurred copies under the crisp
 fill, each at the cell's `LedFrame` brightness. Rules:
 § "LED Display Rendering".
 
-**Cue card.** `CueCardView` places the artwork `Image(template)`, then text
-at the frames and font sizes `TIViewRules` returns, with `.lineLimit(1)`.
-Rules: § "Cue Card Rendering". A press on the card goes
+**Cue card.** `CueCardView` paints the artwork `Image(template)` and on it
+the drawing `TIViewRules` returns, with Core Text. Rules: § "Cue Card Rendering". A press on the card goes
 first to `tapCard` (`KeyboardView`), and `CueCardView` draws the side being read
 from `litCardCorner`: § "Card Reader Flow".
 

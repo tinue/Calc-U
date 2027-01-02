@@ -64,8 +64,11 @@ cue-card:
   label is an empty cell nothing spans into.
 - A label row shows only while its row text is empty.
 - Shortcuts give the signs real cards used: `\sqrt` √, `\xbar` x̄, `\to` →,
-  `\sum` ∑, `\pi` π, `^{2}` ², `_{i}` ᵢ and more; the whole table is in
-  [Media files](10-media-files.md).
+  `\sum` ∑, `\pi` π and more. `x^{2}`, `a_{ij}` and `X_{CRIT}` raise and
+  lower any text, `\key{SBR}` draws a key, `\root{X}{Y}` a root with its
+  line. Both tables are in [Media files](10-media-files.md).
+- A label too wide for its cell is condensed, then made smaller; the other
+  labels keep their size.
 - A text that contains `: ` or ` #`, or starts with `[`, `{` or a quote,
   is written in quotes.
 

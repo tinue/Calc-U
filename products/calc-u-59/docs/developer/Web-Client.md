@@ -66,7 +66,7 @@ calc-engine-worker.js → library-worker.js ── wasm/calcu59-core.{js,wasm} �
 | `src/CalcU59.jsx` | The component `CalcU59`, put together from the React set's shell: the menu bar (desktop; none on mobile), the shell's control bar with More at its right edge with the module picker (the library's `ShellSlotPicker`) and the card controls (Arm Card and Arm Fresh Card choose the product items of the same names), the shell's dialogs, the storage banner, "ROMs missing"; the product's data and faceplate maps through the library's `useShellProduct` and `useFaceplateMaps`; the two layouts, focus and physical keyboard (the library's `calcuHostKeys`), drag and drop (the library's `open {way: drop, upload: true}`; the library's `calcuFileDrop`: a drop of exactly one file; `calcuOpenFiles`), keyboard feedback (`[keyboard] feedback`) (`MainWindow`) |
 | `bindings.cpp` | The factory of the app session (`CALCU_WEB_PRODUCT(CalcU59Host, …)`): the ROM lookup over `/bundle` (without the full set: a session without a machine and the topic `roms-missing`), the settings file, the shell's part, the library's `SettingsPart` and ControlPart (with the debug panel's product entries), `TIAppPart::sessionParts()` (the library's parts with the TI rules, the bundle of `/presets`; no trace folder: the hand-over) and `TIWebPart`; the library's `WorkerHost` translates the messages |
 | `calc.css` | Tokens, fonts and every rule the client needs |
-| `fonts/` | Archivo (WOFF2, SIL OFL 1.1), for the cue card, as the family `Calc-U Archivo`; JetBrains Mono NL (WOFF2, SIL OFL 1.1, the library's `vendor/jetbrains-mono/`), every fixed-width text, as `Calc-U Mono` |
+| `fonts/` | Archivo (WOFF2, SIL OFL 1.1), for the page, as the family `Calc-U Archivo`; the cue cards' font (`app/CueCardFont`), as `Calc-U 59 Card`; JetBrains Mono NL (WOFF2, SIL OFL 1.1, the library's `vendor/jetbrains-mono/`), every fixed-width text, as `Calc-U Mono` |
 | `app/` | The installable PWA's own files: `index.html` (with the page's colours), `manifest.json`; its page script, `app.css`, service worker and worker entry are the library's (`library/web/app/`) |
 | `index.html` | Demo and test page, sized to the window: `?layout=wide|portrait`, `?mobile=0|1` (the library's override), also `width`, `height`, `model` (by its name), `preset` (a path of `examples/bundle.yaml`, sent as the bundle path `examples:<path>` with the library's `start`) |
 | `examples/bundle.yaml` (the product's) | What File ▸ Examples ▸ offers: the request `preset-list` gives its examples in their groups (`docs/formats/bundle.md`). `build.js` copies exactly the files it lists, and the file itself, to `dist/presets/` |
@@ -81,7 +81,7 @@ JS form (commands, requests, replies, state and stream topics;
 `docs/formats/session-protocol.md`).
 `app/TIWebPart` sends the `c59.web.*` topics, already in the form the page
 draws, each derived from a product topic's value when it changed: LED cells of `c59.calc-indicator` (`ledCell`, as float32 bytes),
-the cue card of `c59.cue-card` as a draw list laid out by `cueCardGeometry`
+the cue card of `c59.cue-card` as the draw list of `cueCardDrawing`
 and friends for the size the page reports. The page reads the control
 state's `controls` (the PC-100C's PRINT, ADV, TRACE), the library's `run-state` (FREEZE ON START, ARMED), `busy` (the
 display's full-speed hold, `data-full-speed`) and `held-keys` (the key drawn
@@ -251,7 +251,7 @@ engine answers they fall back to neutral system colours (the common ones
 and the shell's menus, dialogs, banner and paper in the library's
 `shell.css`, the product's own in `calc.css`). `CalcU59` takes
 the bar's height and the printer column's width range from the same
-chrome. The font families are `Calc-U Archivo` and `Calc-U Mono`, names no host page uses; the stylesheet names no address on another server (the build refuses one).
+chrome. The font families are `Calc-U Archivo`, `Calc-U 59 Card` and `Calc-U Mono`, names no host page uses; the stylesheet names no address on another server (the build refuses one).
 Sizes that follow the width are inline styles.
 
 ### The PWA (`app/`)

@@ -104,7 +104,7 @@ These files are best-effort reverse-engineering, not authoritative hardware docu
 | `CHANGELOG.md` | Version history (keep entries under the correct version heading) |
 | `TODO.md` | Development task list |
 | `PRIVACY.md` | App Store privacy policy |
-| `THIRD-PARTY-NOTICES.md` | Qt6 (LGPLv3), web-client (React, Archivo) and ROM-image notices; shipped with the Mac, Windows and Linux packages |
+| `THIRD-PARTY-NOTICES.md` | Qt6 (LGPLv3), web-client (React, Archivo), font and ROM-image notices; shipped with the Mac, Windows and Linux packages |
 
 ---
 

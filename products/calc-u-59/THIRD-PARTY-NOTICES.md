@@ -35,6 +35,14 @@ The web client (`frontends/web/`, released as `Calc-U-59-web.zip`) includes:
   Archivo Project Authors, under the SIL Open Font License 1.1
   (`fonts/Archivo-OFL.txt`).
 
+## Cue card font
+
+Every app carries "Calc-U 59 Card", the font of the cue cards, made from
+[Archivo](https://github.com/Omnibus-Type/Archivo), (c) 2020 The Archivo
+Project Authors, and [Inter](https://github.com/rsms/inter), (c) 2016 The
+Inter Project Authors, both under the SIL Open Font License 1.1, as is the
+font itself. The licence ships with it as `CalcU59Card-OFL.txt`.
+
 ## Fixed-width font
 
 The desktop app (Qt6) and the web client carry the
