@@ -38,7 +38,7 @@ wrappers in `frontends/swift/Bridge/`, which only translate types (§ "Bridge La
 | `TIDisplayPicture` | The classic segment picture a preset's `screenshot:` writes |
 | `ConstantMemoryKeeper`, `ConstantMemoryFile` | The TI-58C's `ti58c.memory.yaml` (constant memory format 1): what a TI-58C built without a preset gets, when the file is written, the notices |
 | `TIFileAccess`, `PacingProfiles` | The card and `ti58c.memory.yaml` files on the save folder (read at each use: a change in Settings applies at once); the TI pacing profiles |
-| `TIShellProduct` | What Calc-U-59 gives the library's shell, one source for Qt6, the Web and (through the bridge) Swift: the name, help address, About texts and links, the preset filter, the module slot's pin-out, the two card items (`arm-card`, `arm-fresh-card` on the media place `card-reader`); the settings dialog per frontend and layout (`settingsSpec`); the faceplate's hit map in base-image pixels (`faceplateHitMap`, `faceplateMapValue`) |
+| `TIShellProduct` | What Calc-U-59 gives the library's shell, one source for Qt6, the Web and (through the bridge) Swift: the name, help address, About texts and links, the preset filter, the module slot's pin-out, the two card items (`arm-card`, `arm-fresh-card` on the media place `card-reader`), the section Module ▸ (`moduleMenu`) and Program ▸ (its items from `c59.module-programs`); the settings dialog per frontend and layout (`settingsSpec`); the faceplate's hit map in base-image pixels (`faceplateHitMap`, `faceplateMapValue`) |
 | `TIWebPart` | What the Web page draws, as `c59.web.*` topics and product requests (`c59.shell-product`, `c59.faceplate-map`; the LED shapes, the debug tabs' headers) |
 | `TILevelRules` | The levels `program` and `cpu` of the run control: where a pause lands (a step boundary, or 50000 weights), one step, pause-on-start |
 | `TIDebuggerSetup` | The `DebuggerPart`'s set-up: the rules, the trace session on `TITraceRecorder`, the trace folder (none on the Web: hand-over), the panel views |
@@ -109,7 +109,10 @@ messages: the library's topics (`display`, `busy`, `notices`, `log`,
 `papers`, `paper PC-100C`, `run-state`, `trace`, …) and the product
 topics `c59.calc-indicator` (the LED frame of the frame sampler and the C
 indicator), `c59.cue-card` (the cue card
-shown, whether the fitted card is on show, its lit corner). The PC-100C in
+shown, whether the fitted card is on show, its lit corner),
+`c59.module-programs` (the programs of the module in the slot as the items of
+Machine ▸ Program ▸, each with the library's `key` command that types
+`2nd Pgm nn`, the selected one checked, then Unload Program). The PC-100C in
 `printer` and its PRINT, TRACE and ADV (labels PRINT/PRN, T, ADV; positions) are the library's
 `control-state` (`places`, `controls`). The part sets them after
 each flow from what it left, and the session sends one when its value

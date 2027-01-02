@@ -26,6 +26,8 @@ into the **module slot** of every model.
 
 - **The module picker** on the control bar lists the fourteen modules by
   name, and the empty slot.
+- **Machine ▸ Module ▸** holds the same list; in More it is under **Solid
+  State Module ▸**.
 - **A preset** names its module with `slot-1: { name: ML }`; a preset
   without `slot-1:` leaves the slot empty
   ([Presets of this product](06-presets.md)).
@@ -50,7 +52,16 @@ Agriculture show a plain card titled with the module's name.
 A library program's card and a fitted magnetic card lie on top of each
 other, the one put there last on top: selecting a program brings its
 card over yours, fitting a card brings yours back over it. **2nd Pgm 00**
-goes back to your own program and your card. Selecting the program that
+goes back to your own program and your card.
+
+**Machine ▸ Program ▸** (in More: **Solid State Module ▸ Program ▸**)
+lists the programs of the module in the slot by number, with their
+titles, the selected one marked. Choosing one presses 2nd, Pgm and its
+number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. In
+LRN mode these keys become steps of your program, as when you press them.
+A program whose card names only the module is listed by its number.
+
+Selecting the program that
 is already selected changes nothing: the calculator does not tell it
 apart.
 

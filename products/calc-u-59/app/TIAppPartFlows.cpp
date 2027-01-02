@@ -84,6 +84,7 @@ void TIAppPart::followMachine() {
 
     m_moduleID.clear();
     m_moduleCards.clear();
+    m_programLabels.reset();
     followPlugs(true);
     refreshCueCard();
 }
@@ -102,6 +103,7 @@ void TIAppPart::followPlugs(bool newMachine) {
         };
         m_moduleCards = m_setup.roms.set ? moduleCueCards(*m_setup.roms.set, m_moduleID, unread)
                                          : std::map<int, CueCardContent>{};
+        m_programLabels = std::make_shared<const std::map<int, std::string>>(programLabels(m_moduleCards, m_moduleID));
         refreshCueCard();
     }
     // The printer, and TRACE: the position follows

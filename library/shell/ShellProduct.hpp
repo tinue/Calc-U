@@ -18,7 +18,8 @@
 namespace calcu::shell {
 
 // The menu groups a product item goes into.
-enum class MenuGroup { FileOpen, FileKinds, FileMedia, FileEnd, Edit, MachineEnd, Help };
+// MachineModule: the section of Module ▸, after it (ShellProduct::moduleMenu).
+enum class MenuGroup { FileOpen, FileKinds, FileMedia, FileEnd, Edit, MachineModule, MachineEnd, Help };
 // The groups of the control bar, left to right.
 enum class BarGroup { AfterModel, Slots, Places, Media, End };
 
@@ -54,6 +55,12 @@ struct ProductItem {
     std::optional<Check> checkedBy = {};
     // A submenu of these items in place of an action.
     std::vector<ProductItem> children = {};
+    // A submenu whose items a state topic of the session gives: {available,
+    // reason, items: [{id, label, command, args, checked, available,
+    // reason}]}, in order; an item without `id` is a separator, one without
+    // `checked` is not checkable, a checked one sends nothing. Not available
+    // (or no topic yet), the submenu is disabled.
+    std::optional<sessions::TopicName> childrenFrom = {};
 };
 
 struct ShellProduct {
@@ -95,6 +102,11 @@ struct ShellProduct {
     std::map<std::string, std::string> hostDriveFolders;
     std::set<std::string> moduleSlotPinOuts;        // the pin-outs of module slots
     std::set<std::string> placesWithoutControl;     // "host-drive"
+    // Set, Machine has a section with Module ▸ (the entries of the module
+    // slot's picker) and the product's MenuGroup::MachineModule items. More
+    // has the section as one submenu of this name ("Solid State Module").
+    // For a product whose models have one module slot.
+    std::string moduleMenu;
     // The pin-outs of the places whose control the paper panel shows, at the
     // left of its header, instead of the bar: Calc-U-59's PC-100C over its
     // paper.
@@ -189,7 +201,7 @@ AboutModel about(const ShellProduct&, const SupportRows& host = {}, const Displa
 // after a blank line: its heading, then its rows as "Label: value".
 std::string aboutText(const AboutModel&);
 
-// The state topics the product's items follow (their checkedBy), each once:
+// The state topics the product's items follow (checkedBy, childrenFrom), each once:
 // a frontend keeps their last values in ShellInputs::productTopics.
 std::vector<sessions::TopicName> productTopics(const ShellProduct&);
 // An entry in `in.productTopics` for each of them, Null until its state

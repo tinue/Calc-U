@@ -145,12 +145,17 @@ TEST(menus_in_family_order) {
     CHECK(checkList("File", labels(f.find<QMenu>(names::menu("file"))),
                     {"Load Preset…", "Examples ▸", "-", "Arm Card…", "Arm Fresh Card…", "-", "Settings…", "Quit"}));
     CHECK(checkList("Machine", labels(f.find<QMenu>(names::menu("machine"))),
-                    {"Model ▸", "Peripherals ▸", "-", "Reset", "Cold boot", "Resume"}));
+                    {"Model ▸", "Peripherals ▸", "-", "Module ▸", "Program ▸", "-", "Reset", "Cold boot", "Resume"}));
     CHECK(checkList("Help", labels(f.find<QMenu>(names::menu("help"))), {"Calc-U-59 Help", "Show App Log", "About Calc-U-59"}));
     CHECK(checkList("Model", labels(f.find<QMenu>(names::item("model"))), {"TI-59", "TI-58", "TI-58C"}));
     // The module slot is the bar's picker (M6): Peripherals ▸ has the PC-100C only.
     CHECK(checkList("Peripherals", labels(f.find<QMenu>(names::item("peripherals"))), {"PC-100C"}));
     CHECK(f.action("resume") && !f.action("resume")->isEnabled());
+    // Program ▸ selects a program of the module, a title's "&" is no mnemonic.
+    CHECK(f.action("program-2") && f.action("program-2")->text().contains(QStringLiteral("&&")));
+    f.action("program-2")->trigger();
+    f.run(1500);
+    CHECK(f.action("program-2") && f.action("program-2")->isChecked());
     // The card items exist on the TI-59 only.
     f.command("model", Value::object({{"name", "TI-58"}}));
     f.run(200);

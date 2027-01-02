@@ -5,6 +5,7 @@
 - **Cue cards:** texts look as on the printed cards: real sub- and superscripts, boxed keys, bars, roots; a label too wide for its cell no longer shrinks its neighbours.
 - **Cue cards:** new markup: any text in `_{…}` and `^{…}`, `\key{…}`, `\small{…}`, `\bar{…}`, `\root{…}{…}`, `\stack{…}{…}`, `\angl{…}`.
 - **Modules:** every module but Structural Engineering and Agriculture has its cue cards, as printed by TI; those of Master Library and Leisure Library are corrected from the originals, that of RPN Simulator's program 01 is written from its manual, which prints none.
+- **Menus:** Machine ▸ Module ▸ chooses the module, Machine ▸ Program ▸ one of its programs by title; both are in More too.
 - **Mouse:** a right-click on a key presses 2nd and the key. <!-- appstore: skip -->
 - **Presets:** `family: TI-59` in place of `model:` makes one preset for the TI-58 and the TI-59.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`. <!-- appstore: skip -->

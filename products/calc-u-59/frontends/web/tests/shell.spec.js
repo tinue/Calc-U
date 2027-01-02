@@ -79,7 +79,7 @@ test('the desktop page has the menus and more at the end of the bar', async ({ p
   // With a menu open, the pointer on another title opens that one; a click
   // after the hover had been drawn would close it again.
   await el(page, 'menu-machine').hover();
-  await expect.poll(() => menuIds(page, 'item-', el(page, 'menu-bar'))).toEqual(['model', 'peripherals', 'reset', 'cold-boot', 'resume']);
+  await expect.poll(() => menuIds(page, 'item-', el(page, 'menu-bar'))).toEqual(['model', 'peripherals', 'module', 'program', 'reset', 'cold-boot', 'resume']);
   await expect(el(page, 'item-resume')).toHaveAttribute('aria-disabled', 'true');
   // The bar has More at its end, and no button of Reset, Preset or Settings; More holds every menu's items.
   await page.keyboard.press('Escape');
@@ -88,7 +88,7 @@ test('the desktop page has the menus and more at the end of the bar', async ({ p
   await el(page, 'bar-more').click();
   await expect.poll(() => menuIds(page, 'more-item-', el(page, 'more-menu'))).toEqual(
     ['heading-file', 'load-preset', 'examples', 'import-media', 'saved-media', 'arm-card', 'arm-fresh-card', 'settings',
-      'heading-machine', 'model', 'peripherals', 'reset', 'cold-boot', 'resume', 'heading-help', 'help', 'show-app-log', 'about']);
+      'heading-machine', 'model', 'peripherals', 'module-menu', 'reset', 'cold-boot', 'resume', 'heading-help', 'help', 'show-app-log', 'about']);
   await el(page, 'bar-more').click();
   await el(page, 'menu-machine').click();
   await el(page, 'item-cold-boot').click();
@@ -139,7 +139,7 @@ test('more holds every menu item under its heading', async ({ page }) => {
   await expect(menu).toBeVisible();
   await expect.poll(() => menuIds(page, 'more-item-', menu)).toEqual(
     ['heading-file', 'load-preset', 'examples', 'import-media', 'saved-media', 'arm-card', 'arm-fresh-card', 'settings',
-      'heading-machine', 'model', 'peripherals', 'reset', 'cold-boot', 'resume', 'heading-help', 'help', 'show-app-log', 'about']);
+      'heading-machine', 'model', 'peripherals', 'module-menu', 'reset', 'cold-boot', 'resume', 'heading-help', 'help', 'show-app-log', 'about']);
   await expect(el(page, 'more-item-resume')).toHaveAttribute('aria-disabled', 'true');
   // Inside the client at the narrowest portrait.
   const client = await page.locator('.calcu-client').boundingBox();
@@ -151,6 +151,26 @@ test('more holds every menu item under its heading', async ({ page }) => {
   await el(page, 'more-item-examples-Programs').click();
   await el(page, 'more-item-example-examples:sum.ti59').click();
   await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /Sum 1\.\.N/, { timeout: 5000 });
+});
+
+// The longest list, the RPN Simulator's 64 programs, stays inside the window
+// and scrolls; an entry types 2nd Pgm and its number.
+test('a program is selected in the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await gotoReady(page);
+  await el(page, 'menu-machine').click();
+  await el(page, 'item-module').hover();
+  await page.getByRole('menuitem', { name: 'RPN Simulator' }).click();
+  await el(page, 'menu-machine').click();
+  await el(page, 'item-program').hover();
+  await expect(el(page, 'item-program-64')).toHaveText(/Pgm 64/);
+  const list = await el(page, 'item-program').locator('ul').boundingBox();
+  expect(list.y).toBeGreaterThanOrEqual(0);
+  expect(list.y + list.height).toBeLessThanOrEqual(700);
+  await el(page, 'item-program-unload').scrollIntoViewIfNeeded();
+  await expect(el(page, 'item-program-unload')).toBeInViewport();
+  await el(page, 'item-program-1').click();
+  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /RPN SIMULATOR/, { timeout: 5000 });
 });
 
 test('cold boot asks first', async ({ page }) => {

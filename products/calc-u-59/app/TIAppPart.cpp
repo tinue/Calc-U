@@ -6,6 +6,7 @@
 #include "TIDebuggerSetup.hpp"
 #include "TIPrinters.hpp"
 #include "TITyping.hpp"
+#include "typing/TypingTopics.hpp"
 #include "../core/TIDebugging.hpp"
 #include "files/Files.hpp"
 #include "media/Writer.hpp"
@@ -38,6 +39,30 @@ Value TICueCardState::toValue() const {
     return Value::object({{"title", cueCardPlainText(card->title)},
                           {"on-show", onShow},
                           {"lit-corner", litCorner ? Value(*litCorner) : Value()}});
+}
+
+Value TIModulePrograms::toValue() const {
+    if (!module) return Value::object({{"available", false}, {"reason", "No module in the slot."}, {"items", Value(Value::Array{})}});
+    if (!labels || labels->empty())
+        return Value::object({{"available", false}, {"reason", "The module file names no programs."}, {"items", Value(Value::Array{})}});
+    auto pgm = [](int n) {
+        return Value::object({{"names", Value(Value::Array{Value("Pgm"), Value(std::to_string(n / 10)), Value(std::to_string(n % 10))})}});
+    };
+    Value::Array items;
+    for (const auto& [n, label] : *labels)
+        items.push_back(Value::object({{"id", "program-" + std::to_string(n)},
+                                       {"label", label},
+                                       {"command", typing::kKey.value},
+                                       {"args", pgm(n)},
+                                       {"checked", n == selected}}));
+    items.push_back(Value::object({}));   // a separator
+    items.push_back(Value::object({{"id", "program-unload"},
+                                   {"label", "Unload Program"},
+                                   {"command", typing::kKey.value},
+                                   {"args", pgm(0)},
+                                   {"available", selected > 0},
+                                   {"reason", selected > 0 ? "" : "No program of the module is selected."}}));
+    return Value::object({{"available", true}, {"items", Value(std::move(items))}});
 }
 
 // ── The part ─────────────────────────────────────────────────────────────────
@@ -131,6 +156,7 @@ void TIAppPart::attach(sessions::SessionSetup& s) {
     m_ms = &m_ctx->machineSession();
     m_calcIndicator = &s.stateTopic(topics::kCalcIndicator);
     m_cue = &s.stateTopic(topics::kCueCard);
+    m_programs = &s.stateTopic(topics::kModulePrograms);
     // A tap on the fitted card.
     add(s, commands::kTapCard, [this](const Value& a) -> CommandOutcome {
         return Done{std::make_shared<TIFlag>(tapCard(sessions::realArg(a, "x"), sessions::realArg(a, "y")))};
@@ -221,6 +247,11 @@ void TIAppPart::settle() {
     cue->onShow = m_onShow;
     cue->litCorner = m_litCorner;
     setIfChanged(*m_cue, std::move(cue));
+    auto programs = std::make_shared<TIModulePrograms>();
+    programs->module = !m_moduleID.empty();
+    programs->labels = m_programLabels;
+    programs->selected = m_activeProgram;
+    setIfChanged(*m_programs, std::move(programs));
 }
 
 void TIAppPart::diagnostic(const std::string& message) {

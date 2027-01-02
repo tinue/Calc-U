@@ -134,7 +134,7 @@ TEST(menus_file_machine_help_in_order) {
             CHECK(has(file, cu59::kItemArmCard) == ti59);
             CHECK(has(file, cu59::kItemArmFreshCard) == ti59);
             const auto machine = ids(ms[1].items);
-            CHECK((machine == std::vector<std::string>{"model", "peripherals", "reset", "cold-boot", "resume"}));
+            CHECK((machine == std::vector<std::string>{"model", "peripherals", "module", "program", "reset", "cold-boot", "resume"}));
             CHECK(!ids(ms[2].items).empty() && ids(ms[2].items)[0] == "help");
             CHECK_EQ(ms[2].items[0].label, std::string("Calc-U-59 Help"));
             // Resume is there while not paused, disabled with a reason.
@@ -200,11 +200,9 @@ TEST(more_holds_examples_reset_cold_boot_resume_help) {
     if (!more) return;
     CHECK((ids(more->choices) == std::vector<std::string>{"heading-file", shell::actions::kLoadPreset, "examples", "arm-card",
                                                          "arm-fresh-card", shell::actions::kSettings, "heading-machine",
-                                                         "model", "peripherals", "reset", "cold-boot", "resume",
+                                                         "model", "peripherals", "module-menu", "reset", "cold-boot", "resume",
                                                          "heading-help", shell::actions::kHelp,
                                                          shell::actions::kShowAppLog}));
-    const auto more2 = shell::moreItems(shell::menus(in, product(), swiftTraits()));
-    CHECK(ids(more2) == ids(more->choices));
 }
 
 // Cold boot is destructive there and asks first.

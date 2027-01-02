@@ -21,4 +21,8 @@ std::map<int, CueCardContent> moduleCueCards(const calcu::roms::RomSet&, std::st
 std::map<int, CueCardContent> moduleCueCardsOf(std::string_view text, const std::string& file,
                                                const std::function<void(const std::string&)>& problem = {});
 
+/// The menu labels of a module's programs by number: "02  TITLE" with the title
+/// as the card prints it, "Pgm 02" where the card names only the module.
+std::map<int, std::string> programLabels(const std::map<int, CueCardContent>& cards, std::string_view moduleID);
+
 } // namespace cu59
