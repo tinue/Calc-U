@@ -61,9 +61,8 @@ number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. In
 LRN mode these keys become steps of your program, as when you press them.
 A program whose card names only the module is listed by its number.
 
-Selecting the program that
-is already selected changes nothing: the calculator does not tell it
-apart.
+Selecting the program that is already selected changes nothing: the
+calculator does not tell it apart.
 
 If the cue card or the programs look unexpected, check which module is
 in the slot first.

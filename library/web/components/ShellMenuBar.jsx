@@ -35,7 +35,10 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
   React.useLayoutEffect(() => {
     const ul = ref.current;
     if (sizer || inline || !ul || !ul.parentElement || ul.parentElement.tagName !== "LI") return;
-    const edge = 8, room = window.innerHeight - 2 * edge;
+    // Not above the client: what the page has there would cover it.
+    const edge = 8, client = ul.closest(".calcu-client");
+    const top = Math.max(edge, client ? client.getBoundingClientRect().top : 0);
+    const room = window.innerHeight - edge - top;
     const box = ul.getBoundingClientRect();
     const height = last ? Math.min(box.height, room) : box.height;
     if (height < box.height) {
@@ -44,7 +47,7 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
       ul.style.overflowY = "auto";
       ul.style.overscrollBehavior = "contain";
     }
-    const up = Math.min(box.top + height - (window.innerHeight - edge), box.top - edge);
+    const up = Math.min(box.top + height - (window.innerHeight - edge), box.top - top);
     if (up > 0) ul.style.top = `${ul.offsetTop - up}px`;
   }, []);
   return (
