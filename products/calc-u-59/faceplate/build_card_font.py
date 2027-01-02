@@ -19,6 +19,7 @@ Inter: https://github.com/google/fonts/tree/main/ofl/inter (SIL OFL 1.1), SHA-25
 import argparse
 import hashlib
 import sys
+from math import cos, radians, sin
 from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
@@ -96,6 +97,17 @@ def main():
         add(cp, [at(digit, .5, half, 380), at("√", 1, half + 170, 0)], root + 170 + SPACING)
     add(0x2220, [[(half + 40, 0), (half + 440, 560), (half + 520, 505), (half + 232, 100), (half + 560, 100), (half + 560, 0)]],
         600 + SPACING)   # the angle sign
+
+    # The signs of the surveying and navigation cards: curve, rectangle, right angle, Aries.
+    def arc(cx, cy, r, a0, a1, n=24):
+        return [(cx + r * cos(radians(a0 + (a1 - a0) * k / n)), cy + r * sin(radians(a0 + (a1 - a0) * k / n))) for k in range(n + 1)]
+    add(0x2312, [arc(half + 400, -60, 560, 135, 45) + arc(half + 400, -60, 480, 45, 135)], 800 + SPACING)
+    add(0x25AD, [[(half + 40, 100), (half + 40, 560), (half + 760, 560), (half + 760, 100)],
+                 [(half + 115, 175), (half + 685, 175), (half + 685, 485), (half + 115, 485)]], 800 + SPACING)
+    add(0x221F, [[(half + 60, 0), (half + 60, 620), (half + 150, 620), (half + 150, 330), (half + 440, 330), (half + 440, 90), (half + 600, 90), (half + 600, 0)],
+                 [(half + 150, 90), (half + 370, 90), (half + 370, 260), (half + 150, 260)]], 640 + SPACING)
+    add(0x03D2, [[(half + 255, 0), (half + 255, 420)] + arc(half + 145, 420, 110, 0, 200) + arc(half + 145, 420, 200, 200, 0)[:-1]
+                 + [(half + 345, 470)] + arc(half + 545, 420, 200, 180, -20) + arc(half + 545, 420, 110, -20, 180) + [(half + 435, 0), (half + 345, 0), (half + 255, 0)]], 690 + SPACING)
 
     fb = FontBuilder(UPM, isTTF=True)
     order = [".notdef"] + [n for n in glyphs if n != ".notdef"]

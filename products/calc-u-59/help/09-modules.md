@@ -42,9 +42,11 @@ model](09-models.md)).
 
 **2nd Pgm** and a two-digit program number selects a program of the
 module, as on the real calculator, and shows its cue card above the
-keys: the pre-printed card of the module's program (the Master Library
-has 25, the Leisure Library 21), or a plain card titled with the
-module's name for a program without one ([Cue cards](09-cue-cards.md)).
+keys, as Texas Instruments printed it ([Cue cards](09-cue-cards.md)).
+The manual of the RPN Simulator prints none: the card of its program 01 is
+written from the manual's instructions. Its other programs, which only
+converted programs call, and the programs of Structural Engineering and
+Agriculture show a plain card titled with the module's name.
 A library program's card and a fitted magnetic card lie on top of each
 other, the one put there last on top: selecting a program brings its
 card over yours, fitting a card brings yours back over it. **2nd Pgm 00**

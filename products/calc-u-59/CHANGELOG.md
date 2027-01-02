@@ -4,7 +4,7 @@
 - **Display:** the Classic style shows the digits as the TI-59's LED chips do, each segment a row of small bars, and is as bright as Modernized; in both styles the decimal point is a small bar set apart from the digit.
 - **Cue cards:** texts look as on the printed cards: real sub- and superscripts, boxed keys, bars, roots; a label too wide for its cell no longer shrinks its neighbours.
 - **Cue cards:** new markup: any text in `_{…}` and `^{…}`, `\key{…}`, `\small{…}`, `\bar{…}`, `\root{…}{…}`, `\stack{…}{…}`, `\angl{…}`.
-- **Modules:** the Aviation and Math/Utilities modules have their printed cue cards; those of Master Library and Leisure Library are corrected from the originals.
+- **Modules:** every module but Structural Engineering and Agriculture has its cue cards, as printed by TI; those of Master Library and Leisure Library are corrected from the originals, that of RPN Simulator's program 01 is written from its manual, which prints none.
 - **Mouse:** a right-click on a key presses 2nd and the key. <!-- appstore: skip -->
 - **Presets:** `family: TI-59` in place of `model:` makes one preset for the TI-58 and the TI-59.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`. <!-- appstore: skip -->
