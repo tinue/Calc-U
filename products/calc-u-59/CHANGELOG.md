@@ -6,6 +6,7 @@
 - **Cue cards:** new markup: any text in `_{…}` and `^{…}`, `\key{…}`, `\small{…}`, `\bar{…}`, `\root{…}{…}`, `\stack{…}{…}`, `\angl{…}`.
 - **Modules:** every module has its cue cards, as printed by TI; those of Structural Engineering, whose manual is lost, and of Agriculture are written from their programs and TI's short guide, and the help says how to use both modules; those of Master Library and Leisure Library are corrected from the originals, that of RPN Simulator's program 01 is written from its manual, which prints none. Thanks to morten64 for the work on the Math/Utilities cards.
 - **Menus:** Machine ▸ Module ▸ chooses the module, Machine ▸ Program ▸ one of its programs by title; both are in More too. A click on the empty cue card area or on a module's card lists the programs as well. Programs a module uses only internally are not listed; their cards say so.
+- **Debugger:** shows the steps of the programs of Investment and Structural Engineering too.
 - **Mouse:** a right-click on a key presses 2nd and the key. <!-- appstore: skip -->
 - **Presets:** `family: TI-59` in place of `model:` makes one preset for the TI-58 and the TI-59.
 - **Harness:** `preset-list` in JSON gives `models`, a list, in place of `model`. <!-- appstore: skip -->

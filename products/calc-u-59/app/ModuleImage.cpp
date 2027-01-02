@@ -46,7 +46,8 @@ ModuleImage ModuleImage::parse(const std::vector<uint8_t>& raw, std::string* err
     }
     std::vector<std::pair<int, int>> ranges;
     for (int i = 0; i < programCount; ++i) {
-        if (!(boundaries[i] < boundaries[i + 1] && boundaries[i + 1] <= static_cast<int>(m.keycodes.size()))) {
+        // Equal boundaries: an empty program, such as the last of RE and SE.
+        if (!(boundaries[i] <= boundaries[i + 1] && boundaries[i + 1] <= static_cast<int>(m.keycodes.size()))) {
             if (error) *error = "Module header has non-monotonic program table; solid-state step view disabled";
             return m;
         }
