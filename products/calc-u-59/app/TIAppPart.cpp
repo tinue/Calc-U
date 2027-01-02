@@ -1,4 +1,5 @@
 #include "TIAppPart.hpp"
+#include "CueCardMarkup.hpp"
 #include "TIMagneticCardKind.hpp"
 #include "PacingProfiles.hpp"
 #include "Settings.hpp"
@@ -34,7 +35,7 @@ Value TICalcIndicatorState::toValue() const {
 }
 Value TICueCardState::toValue() const {
     if (!card) return Value();
-    return Value::object({{"title", card->title},
+    return Value::object({{"title", cueCardPlainText(card->title)},
                           {"on-show", onShow},
                           {"lit-corner", litCorner ? Value(*litCorner) : Value()}});
 }

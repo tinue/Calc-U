@@ -316,7 +316,7 @@ TEST(partition_of_the_item_or_the_calculators) {
 
 // ── Module cue cards ─────────────────────────────────────────────────────────
 
-TEST(ml_25_and_le_21_preprinted) {
+TEST(ml_le_av_and_mu_are_preprinted) {
     SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
     for (const auto& m : allModuleMetadata(*testroms::romSet())) {
         const auto cards = moduleCueCards(*testroms::romSet(), m.id);
@@ -325,13 +325,14 @@ TEST(ml_25_and_le_21_preprinted) {
             CHECK(c.template_ == CueCardTemplate::SolidState);
             if (c.title != m.menuTitle || c.id != m.id) ++preprinted;
         }
-        const int want = m.id == "ML" ? 25 : m.id == "LE" ? 21 : 0;
+        const int want = m.id == "ML" ? 25 : m.id == "LE" || m.id == "MU" ? 21 : m.id == "AV" ? 23 : 0;
         if (preprinted != want) std::printf("  %s: %d pre-printed\n", m.id.c_str(), preprinted);
         CHECK_EQ(preprinted, want);
     }
     const auto ml = moduleCueCards(*testroms::romSet(), "ML");
     CHECK(ml.count(1) && ml.at(1).id == "ML-01" && ml.at(1).title == "MASTER LIBRARY DIAGNOSTIC");
-    CHECK(ml.count(2) && ml.at(2).labels[3] == kCueCardInvisibleMarker && ml.at(2).labels[1] == "→ A⁻¹");
+    CHECK(ml.count(2) && ml.at(2).labels[3].empty() && ml.at(2).labels[1] == "→A^{-1}");
+    CHECK(ml.count(20) && ml.at(20).labels[1] == kCueCardInvisibleMarker);   // its A′ is two cells wide
 }
 
 TEST(every_program_of_every_module_has_a_card) {

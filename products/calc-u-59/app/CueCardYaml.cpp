@@ -38,7 +38,9 @@ bool needsQuotes(const std::string& v) {
 
 std::string quoted(const std::string& v) {
     if (!needsQuotes(v)) return v;
-    if (v.find('"') == std::string::npos) return "\"" + v + "\"";
+    // Single quotes where there is markup: other YAML readers take a `\` in double ones for an escape.
+    const bool markup = v.find('\\') != std::string::npos && v.find('\'') == std::string::npos;
+    if (!markup && v.find('"') == std::string::npos) return "\"" + v + "\"";
     return "'" + v + "'";
 }
 
@@ -67,10 +69,10 @@ std::optional<CueCardContent> readStandAloneCueCard(const YamlNode& block, const
             continue;
         }
         const std::string text = v.isScalar() ? calcu::formats::scalarText(v) : std::string();
-        if (key == "title") c.title = expandMathTokens(text);
-        else if (key == "row-1") c.row1 = expandMathTokens(text);
-        else if (key == "row-2") c.row2 = expandMathTokens(text);
-        else if (key == "row-2-r") c.row2R = expandMathTokens(text);
+        if (key == "title") c.title = expandSymbolTokens(text);
+        else if (key == "row-1") c.row1 = expandSymbolTokens(text);
+        else if (key == "row-2") c.row2 = expandSymbolTokens(text);
+        else if (key == "row-2-r") c.row2R = expandSymbolTokens(text);
         else if (key == "row-1-align" || key == "row-2-align" || key == "row-2-r-align") {
             const auto a = alignOf(text);
             if (!a) {
@@ -90,7 +92,7 @@ std::optional<CueCardContent> readStandAloneCueCard(const YamlNode& block, const
             else if (l == "sharpie") c.color = CueCardInkColor::Sharpie;
             else fail("pencil-color: is black, pencil or sharpie.");
         } else if (const int i = labelOf(key); i >= 0) {
-            c.labels[static_cast<std::size_t>(i)] = expandMathTokens(text);
+            c.labels[static_cast<std::size_t>(i)] = expandSymbolTokens(text);
         } else {
             fail("a stand-alone cue card has no key " + key +
                  "; its keys are title, row-1, row-2, row-2-r, row-1-align, row-2-align, row-2-r-align, style, "

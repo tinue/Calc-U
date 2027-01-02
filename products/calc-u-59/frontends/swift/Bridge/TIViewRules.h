@@ -5,8 +5,8 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Swift face of the app/ view rules both frontends follow: cue-card spans,
-// layout and geometry, LED segment geometry, PC-100C paper geometry, heatmap
+// Swift face of the app/ view rules both frontends follow: a cue card's
+// drawing, LED segment geometry, PC-100C paper geometry, heatmap
 // colours, program-source decoding and labels, the debug panels' text. The
 // drawing stays in SwiftUI; these give it the same shapes and numbers as the
 // Qt6 app. Type translation only.
@@ -19,31 +19,19 @@ typedef struct {
     bool debugger;
 } TIView;
 
-/// A cue-card label and the grid columns (0–4) it covers.
-@interface TILabelSpan : NSObject
-@property (nonatomic, readonly) NSInteger startCol;
-@property (nonatomic, readonly) NSInteger endCol;
-@property (nonatomic, readonly, copy) NSString *label;
-@end
+typedef NS_ENUM(NSInteger, TICueCardDrawKind) { TICueCardDrawText, TICueCardDrawLine, TICueCardDrawRect, TICueCardDrawPolygon };
 
-/// A lit corner of a fitted card (Shared cardCornerGeometry).
-@interface TICardCorner : NSObject
-@property (nonatomic, readonly) CGRect frame;
-@property (nonatomic, readonly) CGFloat radius;
-@property (nonatomic, readonly) NSInteger arrowPointCount;
-- (CGPoint)arrowPoint:(NSInteger)index;
-@end
-
-/// Text placement on a w × h card (app/CueCard.hpp CueCardGeometry).
-/// Frames: CGRect around the text's centre; height 0 = one text line.
-@interface TICueCardGeometry : NSObject
-@property (nonatomic, readonly) CGFloat titleFontSize, gridFontSize, bankFontSize;
-@property (nonatomic, readonly) CGFloat titleY, gridY0, gridY1;
-@property (nonatomic, readonly) CGFloat gridCenter, gridWidth, titleWidth;
-@property (nonatomic, readonly) CGRect bankLeft, bankRight, row2Left, row2Right;
-@property (nonatomic, readonly) CGFloat dividerHeight, washHeight, buttonPadX, buttonPadY;
-@property (nonatomic, readonly) BOOL drawsDividers;   ///< the template's (Shared CueCardLayout)
-@property (nonatomic, readonly) BOOL hasId;
+/// One item of a cue card's drawing (cu59::CueCardDrawItem), painted in order.
+@interface TICueCardDrawItem : NSObject
+@property (nonatomic, readonly) TICueCardDrawKind kind;
+@property (nonatomic, readonly) uint32_t color;        ///< 0xRRGGBB
+@property (nonatomic, readonly) CGFloat alpha;
+@property (nonatomic, readonly, copy) NSString *text;
+@property (nonatomic, readonly) CGPoint origin;        ///< a text's start on its baseline
+@property (nonatomic, readonly) CGFloat size, scaleX;
+@property (nonatomic, readonly) CGFloat lineWidth;
+/// The line (closed or open), the rectangle or the polygon.
+@property (nonatomic, readonly) CGPathRef path CF_RETURNS_NOT_RETAINED;
 @end
 
 /// One digit cell of the LED display (app/LedGeometry.hpp): its shapes in
@@ -69,22 +57,14 @@ typedef struct {
 
 @interface TIViewRules : NSObject
 
-// ── Cue cards (app/CueCard.hpp) ───────────────────────────────────────────
-+ (NSArray<TILabelSpan *> *)labelSpansOf:(TICueCard *)card row:(NSInteger)row;
-+ (NSArray<NSNumber *> *)dividersBetween:(NSArray<TILabelSpan *> *)spans NS_SWIFT_NAME(dividers(between:));
-+ (CGFloat)cellFittingFontSize:(NSArray<TILabelSpan *> *)spans templateKind:(NSInteger)templateKind
-                     cardWidth:(CGFloat)cardWidth scaledGridFontSize:(CGFloat)scaled;
-+ (TICueCardGeometry *)cueCardGeometry:(TICueCard *)card width:(CGFloat)width height:(CGFloat)height;
-+ (TICardCorner *)cardCorner:(NSInteger)side width:(CGFloat)width height:(CGFloat)height;
-/// The lit corner's colour, 0xRRGGBB.
-@property (class, readonly) uint32_t cardCornerLitColor;
-+ (CGFloat)cueCardDividerX:(NSInteger)index templateKind:(NSInteger)templateKind width:(CGFloat)width;
-+ (CGRect)cueCardSpanFrame:(TILabelSpan *)span templateKind:(NSInteger)templateKind y:(CGFloat)y width:(CGFloat)width;
-/// 0xRRGGBB: the card's ink, the SolidState dividers, the top wash (at cueCardWashAlpha).
-+ (uint32_t)cueCardInk:(TICueCard *)card;
-@property (class, readonly) uint32_t cueCardDividerColor;
-@property (class, readonly) uint32_t cueCardWashColor;
-@property (class, readonly) CGFloat cueCardWashAlpha;
+// ── Cue cards (app/CueCardDrawing.hpp) ────────────────────────────────────
+/// The card's drawing on its template artwork; litCorner: 0 left, 1 right, nil none.
++ (NSArray<TICueCardDrawItem *> *)cueCardDrawing:(TICueCard *)card width:(CGFloat)width height:(CGFloat)height
+                                       litCorner:(nullable NSNumber *)litCorner;
+/// A card's text without its markup, for assistive technology.
++ (NSString *)cueCardPlainText:(NSString *)text;
+/// The PostScript name of the cards' bundled font.
+@property (class, readonly) NSString *cueCardFontName;
 // ── LED (app/LedGeometry.hpp, app/SevenSegment.hpp) ───────────────────
 /// style: 0 modernized, 1 classic. Main thread only.
 + (TILedGeometry *)ledGeometry:(NSInteger)style width:(CGFloat)w height:(CGFloat)h;

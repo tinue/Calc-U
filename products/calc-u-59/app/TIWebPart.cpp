@@ -1,5 +1,7 @@
 #include "TIWebPart.hpp"
 #include "TIChrome.hpp"
+#include "CueCardDrawing.hpp"
+#include "CueCardMarkup.hpp"
 #include "DebugText.hpp"
 #include "KeyIds.hpp"
 #include "typing/TypingTopics.hpp"
@@ -238,99 +240,44 @@ void TIWebPart::drain() {
     }
 }
 
-// ── Cue card: a draw list for m_cardW × m_cardH (CueCardRenderer in Qt) ──────
+// ── Cue card: the drawing of app/CueCardDrawing for m_cardW × m_cardH ────────
 Value TIWebPart::cueCard(const TICueCardState& state) const {
     const auto& card = state.card;
     if (!card || m_cardW <= 0) return Value();
     const double w = m_cardW, h = m_cardH;
-    const CueCardLayout& L = cueCardLayout(card->template_);
-    const CueCardGeometry g = cueCardGeometry(*card, w, h);
-    const std::string ink = hexColor(cueCardInk(*card));
-    const bool boxed = card->style == CardButtonStyle::Button;
-
+    using Kind = CueCardDrawItem::Kind;
     Value::Array items;
-    auto textItem = [&](const std::string& s, double size, const char* align, double cx, double cy, double width,
-                        bool box = false) {
-        if (s.empty()) return;
-        Value::Object t{{"kind", Value("text")}, {"text", Value(s)},        {"size", Value(size)},
-                        {"align", Value(align)}, {"cx", Value(cx)},         {"cy", Value(cy)},
-                        {"width", Value(width)}, {"color", Value(ink)}};
-        if (box) t.push_back({"box", rect(g.buttonPadX, g.buttonPadY, 0, 0)});
-        items.emplace_back(std::move(t));
-    };
-    auto badge = [&](int bank, const CueCardFrame& f) {
-        items.push_back(Value::object({{"kind", "badge"},
-                                       {"text", std::to_string(bank)},
-                                       {"size", g.bankFontSize},
-                                       {"frame", rect(f.cx - f.width / 2, f.cy - f.height / 2, f.width, f.height)}}));
-    };
-    auto rectItem = [&](double x, double y, double rw, double rh, const std::string& color, double alpha) {
-        items.push_back(Value::object({{"kind", "rect"}, {"rect", rect(x, y, rw, rh)}, {"color", color}, {"alpha", alpha}}));
-    };
-
-    if (L.hasId) {
-        textItem(card->title, g.titleFontSize, "left", g.gridCenter, g.titleY, g.gridWidth);
-        textItem(card->id, g.titleFontSize, "right", g.gridCenter, g.titleY, g.gridWidth);
-    } else {
-        textItem(card->title, g.titleFontSize, "center", w / 2, g.titleY, g.titleWidth);
-    }
-    if (card->template_ == CueCardTemplate::MagnetCard) {
-        if (card->bankLeft) badge(*card->bankLeft, g.bankLeft);
-        if (card->bankRight) badge(*card->bankRight, g.bankRight);
-    }
-    auto gridRow = [&](int row, double y) {
-        auto spans = labelSpans(*card, row);
-        if (spans.empty()) return;
-        double fs = cellFittingFontSize(spans, L, w, g.gridFontSize);
-        if (L.drawsDividers)
-            for (int i : dividersBetween(spans))
-                rectItem(cueCardDividerX(L, i, w) - 0.5, y - g.dividerHeight / 2, 1, g.dividerHeight,
-                         hexColor(kCueCardDividerColor), 1);
-        for (const auto& sp : spans) {
-            CueCardFrame f = cueCardSpanFrame(L, sp, y, w);
-            textItem(sp.label, fs, "center", f.cx, f.cy, f.width);
+    for (const CueCardDrawItem& i : cueCardDrawing(*card, w, h, state.litCorner)) {
+        Value::Array points;
+        for (const CueCardPoint& p : i.points) {
+            points.emplace_back(p.x);
+            points.emplace_back(p.y);
         }
-    };
-    // Top row: Row1 text, or the A′–E′ grid.
-    if (!card->row1.empty())
-        textItem(card->row1, g.gridFontSize, toString(card->row1Align), g.gridCenter, g.gridY0, g.gridWidth, boxed);
-    else gridRow(0, g.gridY0);
-    // Bottom row: Row2 / Row2R text, or the A–E grid.
-    if (!card->row2.empty() || !card->row2R.empty()) {
-        if (card->row2R.empty()) {
-            textItem(card->row2, g.gridFontSize, toString(card->row2Align), g.gridCenter, g.gridY1, g.gridWidth, boxed);
-        } else {
-            textItem(card->row2, g.gridFontSize, toString(card->row2Align), g.row2Left.cx, g.row2Left.cy,
-                     g.row2Left.width, boxed);
-            textItem(card->row2R, g.gridFontSize, toString(card->row2RAlign), g.row2Right.cx, g.row2Right.cy,
-                     g.row2Right.width, boxed);
+        const std::string color = hexColor(i.color);
+        switch (i.kind) {
+        case Kind::Text:
+            items.push_back(Value::object({{"kind", "text"}, {"text", i.text}, {"x", i.x}, {"y", i.y}, {"size", i.size},
+                                           {"scale-x", i.scaleX}, {"color", color}}));
+            break;
+        case Kind::Line:
+            items.push_back(Value::object({{"kind", "line"}, {"points", Value(std::move(points))}, {"closed", i.closed},
+                                           {"width", i.width}, {"color", color}}));
+            break;
+        case Kind::Rect:
+            items.push_back(Value::object({{"kind", "rect"}, {"rect", rect(i.x, i.y, i.w, i.h)},
+                                           {"radii", rect(i.radiusLeft, i.radiusRight, 0, 0)}, {"color", color}, {"alpha", i.alpha}}));
+            break;
+        case Kind::Polygon:
+            items.push_back(Value::object({{"kind", "polygon"}, {"points", Value(std::move(points))}, {"color", color}}));
+            break;
         }
-    } else {
-        gridRow(1, g.gridY1);
-    }
-    rectItem(0, 0, w, g.washHeight, hexColor(kCueCardWashColor), kCueCardWashAlpha);
-    if (auto lit = state.litCorner) {
-        const CardCornerGeometry cg = cardCornerGeometry(*lit, w, h);
-        Value::Array arrow;
-        for (const auto& pt : cg.arrow) {
-            arrow.emplace_back(pt.x);
-            arrow.emplace_back(pt.y);
-        }
-        items.push_back(Value::object({{"kind", "corner"},
-                                       {"rect", rect(cg.x, cg.y, cg.width, cg.height)},
-                                       {"radius", cg.radius},
-                                       {"side", *lit},
-                                       {"color", hexColor(kCardCornerLitRGB)},
-                                       {"arrow", Value(std::move(arrow))}}));
-        const auto& bank = *lit == 0 ? card->bankLeft : card->bankRight;
-        if (bank) badge(*bank, *lit == 0 ? g.bankLeft : g.bankRight);
     }
     // Plain text of the card, for assistive technology and tests.
-    std::string label = card->title;
+    std::string label = cueCardPlainText(card->title);
     for (const auto& l : card->labels)
-        if (!l.empty() && l != kCueCardInvisibleMarker) label += " " + l;
+        if (!l.empty() && l != kCueCardInvisibleMarker) label += " " + cueCardPlainText(l);
     for (const auto* s : {&card->row1, &card->row2, &card->row2R})
-        if (!s->empty()) label += " " + *s;
+        if (!s->empty()) label += " " + cueCardPlainText(*s);
     return Value::object({{"template", std::string(toString(card->template_))},
                           {"width", w},
                           {"height", h},

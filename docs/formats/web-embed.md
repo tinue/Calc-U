@@ -127,7 +127,7 @@ of `dist/` at its root.
 | `files.json` | §4.1 | no |
 | `bundle/` | ROM files, bundled modules and media | no |
 | `presets/` | `bundle.yaml` and the bundled presets it lists | no |
-| `img/`, `fonts/` | artwork; JetBrains Mono NL and, for Calc-U-59, Archivo | no |
+| `img/`, `fonts/` | artwork; JetBrains Mono NL and, for Calc-U-59, Archivo and the cue cards' font | no |
 | `vendor/` | `react.production.min.js`, `react-dom.production.min.js`, for `app/` and `index.html` | no |
 | `app/` | the installed app (§6) | no |
 | `index.html` | a demo page, also what the tests load | no |

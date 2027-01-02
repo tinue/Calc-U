@@ -41,6 +41,7 @@ buildWebProduct({
     ["img/", ["ti59_base", "ti58_base", "CueCard", "MagnetCard", "SolidStateCard"]
       .map((n) => path.join(ASSETS, `${n}.imageset`, `${n}.png`))],
     ["fonts/", filesIn(path.join(WEB, "fonts"), /./)],
+    ["fonts/", filesIn(path.join(ASSETS, "..", "Fonts"), /-OFL\.txt$/)],
     // The app icon, derived from App/AppIcon.icon by tools/gen_qt_icons.sh.
     ["app/icon.png", path.join(PRODUCT, "frontends", "qt6", "resources", "linux", "calc-u-59.png")],
   ],

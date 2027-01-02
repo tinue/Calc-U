@@ -8,6 +8,8 @@
 #include "QtFixture.hpp"
 #include "AppPaths.hpp"
 #include "CardControls.hpp"
+#include "CueCardFont.hpp"
+#include "CueCardRenderer.hpp"
 #include "KeyIds.hpp"
 #include "EmulatorController.hpp"
 #include "KeyboardWidget.hpp"
@@ -33,6 +35,8 @@
 #include <QDialog>
 #include <QDir>
 #include <QDropEvent>
+#include <QFontInfo>
+#include <QFontMetricsF>
 #include <QFileOpenEvent>
 #include <QGroupBox>
 #include <QLabel>
@@ -626,6 +630,18 @@ TEST(roms_missing_in_window) {
 }
 
 // ── A bundled example from Examples ▸ ─────────────────────────────────────
+
+// The drawing places the texts by app/'s table of widths: the font must have them.
+TEST(the_cue_cards_font_has_the_widths_of_the_table) {
+    const QFont& font = CueCardRenderer::cardFont();
+    CHECK(QFontInfo(font).family() == QString::fromLatin1(cu59::kCueCardFontFamily));
+    const QFontMetricsF fm(font);
+    for (const QString& s : {QStringLiteral("AVAToWa."), QStringLiteral("→λθ∠⇄√"), QStringLiteral("(+STO, −RCL)")}) {
+        double width = 0;
+        for (const QChar c : s) width += cu59::cueCardCharWidth(c.unicode()) * font.pixelSize();
+        CHECK(std::abs(fm.horizontalAdvance(s) - width) < 0.5);
+    }
+}
 
 TEST(bundled_example_sum_shows_its_cue_card) {
     SKIP_UNLESS_WINDOW();

@@ -206,8 +206,18 @@ tokens into the symbols real cards use (case matters):
 | Arrows | `\leftrightarrows` ⇄, `\leftrightarrow` ↔, `\updownarrow` ↕, `\leftarrow` ←, `\to` → |
 | Signs | `\sqrt` √, `\cbrt` ∛, `\fourthroot` ∜, `\triangle` △, `\angle` ∠, `\inf` ∞, `\sum` ∑, `\product` ∏, `\integral` ∫, `\approx` ≈, `\neq` ≠, `\leq` ≤, `\geq` ≥ |
 | Layout | `\blank`: an empty cell (above) |
-| Superscript | `^{-1}` ⁻¹, `^{-2}` ⁻², `^{-3}` ⁻³, `^{-}` ⁻, `^{+}` ⁺, `^{*}` ˣ, `^{n}` ⁿ, `^{T}` ᵀ, `^{x}` / `^{X}` ˣ, `^{y}` / `^{Y}` ʸ, `^{z}` / `^{Z}` ᶻ, `^{0}` … `^{9}` ⁰ … ⁹ |
-| Subscript | `_{-1}` ₋₁, `_{-}` ₋, `_{+}` ₊, `_{0}` … `_{9}` ₀ … ₉, `_{i}` ᵢ, `_{j}` ⱼ, `_{a}` ₐ, `_{e}` ₑ, `_{o}` ₒ, `_{x}` / `_{X}` ₓ, `_{y}` / `_{Y}` ᵧ, `_{n}` ₙ, `_{m}` ₘ, `_{k}` ₖ |
+
+**Markup.** In the same places:
+
+| Markup | Drawn as |
+|---|---|
+| `_{…}`, `^{…}` | subscript, superscript: any text, also markup. Scripts that follow each other belong to the same letter: `a_{ij}^{-1}` has the −1 above the ij. `^{*}` is `^{x}` |
+| `\key{SBR}` | a key: its name in a box, all boxes of the same width |
+| `\small{…}` | smaller text |
+| `\bar{X}` | a line above the text |
+| `\root{X}{Y}` | the X-th root of Y, the line over Y; `\root{}{Y}` is the square root |
+| `\stack{n}{r}` | n above r, as in `P(\stack{n}{r})` |
+| `\angl{n}` | the actuarial angle over n, as in `S_{\angl{n}i}` |
 
 ## From 2.3.0
 

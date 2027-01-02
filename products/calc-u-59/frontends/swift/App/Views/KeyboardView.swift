@@ -49,7 +49,7 @@ struct KeyboardView: View {
                     .position(x: cardW / 2, y: cardY + cardH / 2)
                     // The cue card the product topic names, in its template.
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(viewModel.cueCardContent?.title ?? "")
+                    .accessibilityLabel(TIViewRules.cueCardPlainText(viewModel.cueCardContent?.title ?? ""))
                     .accessibilityValue(viewModel.cueCardContent?.template.rawValue ?? "")
                     .accessibilityIdentifier("cue-card")
 

@@ -9,7 +9,7 @@ namespace cu59 {
 namespace {
 
 // Applied in order, so longer tokens come before their prefixes.
-const std::pair<const char*, const char*> kMathTokens[] = {
+const std::pair<const char*, const char*> kSymbolTokens[] = {
     {"\\lambda", "λ"},  // U+03BB
     {"\\Lambda", "Λ"},  // U+039B
     {"\\sigma", "σ"},  // U+03C3
@@ -48,6 +48,10 @@ const std::pair<const char*, const char*> kMathTokens[] = {
     {"\\leq", "≤"},  // U+2264
     {"\\geq", "≥"},  // U+2265
     {"\\blank", kCueCardInvisibleMarker},  // Zero-width space for invisible columns
+    {"^{*}", "^{x}"},
+};
+
+const std::pair<const char*, const char*> kScriptTokens[] = {
     {"^{-1}", "⁻¹"},  // U+207B + U+00B9
     {"^{-2}", "⁻²"},  // U+207B + U+00B2
     {"^{-3}", "⁻³"},  // U+207B + U+00B3
@@ -135,9 +139,15 @@ int labelIndex(const std::string& key) {
 
 } // namespace
 
-std::string expandMathTokens(std::string_view input) {
+std::string expandSymbolTokens(std::string_view input) {
     std::string result(input);
-    for (const auto& [token, unicode] : kMathTokens) replaceAll(result, token, unicode);
+    for (const auto& [token, unicode] : kSymbolTokens) replaceAll(result, token, unicode);
+    return result;
+}
+
+std::string expandMathTokens(std::string_view input) {
+    std::string result = expandSymbolTokens(input);
+    for (const auto& [token, unicode] : kScriptTokens) replaceAll(result, token, unicode);
     return result;
 }
 
@@ -175,11 +185,11 @@ CueCardContent CueCardContent::ml01Default() {
     c.template_ = CueCardTemplate::SolidState;
     c.title = "MASTER LIBRARY DIAGNOSTIC";
     c.id = "ML-01";
-    c.row1 = "DIAGNOSTIC: SBR =";
+    c.row1 = "DIAGNOSTIC: \\key{SBR} \\key{=}";
     c.row1Align = TextAlign::Center;
-    c.row2 = "L.R. INIT: SBR CLR";
+    c.row2 = "L.R. INIT: \\key{SBR} \\key{CLR}";
     c.row2Align = TextAlign::Left;
-    c.row2R = "PRINT: mm STO 00";
+    c.row2R = "PRINT: mm \\key{STO} 00";
     c.row2RAlign = TextAlign::Right;
     return c;
 }
@@ -194,21 +204,21 @@ void CueCardContent::parseLine(std::string_view line) {
         for (auto t : {CueCardTemplate::CueCard, CueCardTemplate::MagnetCard, CueCardTemplate::SolidState})
             if (value == toString(t)) template_ = t;
     } else if (key == "title") {
-        title = expandMathTokens(value);
+        title = expandSymbolTokens(value);
     } else if (key == "banks") {
         auto parts = splitOn(value, ",");
         bankLeft = parts.size() > 0 ? parseInt(parts[0]) : std::nullopt;
         bankRight = parts.size() > 1 ? parseInt(parts[1]) : std::nullopt;
     } else if (key == "id") {
-        id = expandMathTokens(value);
+        id = expandSymbolTokens(value);
     } else if (key == "idalign") {
         // Deprecated: the id is always rendered right-aligned.
     } else if (key == "row1") {
-        row1 = expandMathTokens(value);
+        row1 = expandSymbolTokens(value);
     } else if (key == "row2") {
-        row2 = expandMathTokens(value);
+        row2 = expandSymbolTokens(value);
     } else if (key == "row2r") {
-        row2R = expandMathTokens(value);
+        row2R = expandSymbolTokens(value);
     } else if (key == "style") {
         std::string v = calcu::machine::lowerAscii(value);
         if (v == "none") style = CardButtonStyle::None;
@@ -224,7 +234,7 @@ void CueCardContent::parseLine(std::string_view line) {
         for (auto c : {CueCardInkColor::Black, CueCardInkColor::Pencil, CueCardInkColor::Sharpie})
             if (v == toString(c)) color = c;
     } else if (int idx = labelIndex(key); idx >= 0) {
-        labels[static_cast<size_t>(idx)] = expandMathTokens(value);
+        labels[static_cast<size_t>(idx)] = expandSymbolTokens(value);
     }
 }
 
@@ -287,20 +297,6 @@ std::vector<int> dividersBetween(const std::vector<LabelSpan>& spans) {
     return out;
 }
 
-int displayLength(std::string_view text) {
-    int n = 0;
-    for (size_t i = 0; i < text.size();) {
-        auto c = static_cast<unsigned char>(text[i]);
-        size_t len = c < 0x80 ? 1 : (c >> 5) == 0x6 ? 2 : (c >> 4) == 0xE ? 3 : 4;
-        unsigned cp = c;
-        if (len == 2 && i + 1 < text.size()) cp = ((c & 0x1F) << 6) | (static_cast<unsigned char>(text[i + 1]) & 0x3F);
-        bool combining = cp >= 0x300 && cp <= 0x36F;  // combining diacritical marks (U+0305 overline)
-        if (!combining) ++n;
-        i += len;
-    }
-    return n;
-}
-
 const CueCardLayout& cueCardLayout(CueCardTemplate t) {
     // CueCard keeps its own vertical positions; all three share fonts and cell width.
     static const CueCardLayout kCue{22, 21, 20, 0.399, 0.90, 0.632, 0.862,
@@ -317,20 +313,17 @@ const CueCardLayout& cueCardLayout(CueCardTemplate t) {
     return kCue;
 }
 
-CueCardGeometry cueCardGeometry(const CueCardContent& card, double w, double h) {
-    const CueCardLayout& L = cueCardLayout(card.template_);
+CueCardGeometry cueCardGeometry(CueCardTemplate t, double w, double h) {
+    const CueCardLayout& L = cueCardLayout(t);
     const double scale = w / L.referenceWidth;
     CueCardGeometry g{};
     g.gridFontSize = L.gridFontSize * scale;
     g.bankFontSize = L.bankFontSize * scale;
     g.titleWidth = w * L.titleWidthFraction;
-    const double titleFS0 = L.titleFontSize * scale;
-    g.titleFontSize = card.title.empty() ? titleFS0
-                                         : std::min(titleFS0, g.titleWidth / (displayLength(card.title) * 0.64));
+    g.titleFontSize = L.titleFontSize * scale;
     g.titleY = h * L.titleYFraction;
     g.gridY0 = h * L.gridY0Fraction;
     g.gridY1 = h * L.gridY1Fraction;
-    // Grid geometry follows the grid font, independent of how far the title shrank.
     const double charW = g.gridFontSize * 0.64;
     g.gridLeft = w * (L.xFractions[0] - L.cellWidthFraction / 2) + charW * 0.5;
     g.gridRight = w * (L.xFractions[4] + L.cellWidthFraction / 2) - charW * 1.0;
@@ -341,7 +334,8 @@ CueCardGeometry cueCardGeometry(const CueCardContent& card, double w, double h) 
     const double leftW = g.gridWidth * 0.70, rightW = g.gridWidth * 0.30;
     g.row2Left = {g.gridLeft + leftW / 2, g.gridY1, leftW, 0};
     g.row2Right = {g.gridRight - rightW / 2, g.gridY1, rightW, 0};
-    g.dividerHeight = h * 0.202;
+    g.dividerWidth = std::max(1.0, w * 0.0025);
+    g.dividerHeight = h * 0.242;
     g.washHeight = h * 0.28;
     g.buttonPadX = 4;
     g.buttonPadY = 2;
@@ -383,20 +377,6 @@ uint32_t cueCardInk(const CueCardContent& card) {
     case CueCardInkColor::Black: break;
     }
     return 0x000000;
-}
-
-double cellFittingFontSize(const std::vector<LabelSpan>& spans, const CueCardLayout& layout, double cardWidth,
-                           double scaledGridFontSize) {
-    // As the Swift renderer: start from the unscaled grid size, then the result
-    // is capped by the scaled size by the caller's min().
-    double size = layout.gridFontSize;
-    for (const auto& s : spans) {
-        double spanWidth = cardWidth * layout.cellWidthFraction * (s.endCol - s.startCol + 1);
-        double fitting = spanWidth / (displayLength(s.label) * 0.64);
-        if (fitting < size) size = fitting;
-    }
-    size = std::max(size, layout.gridFontSize * 0.4);
-    return std::min(scaledGridFontSize, size);
 }
 
 bool CueCardContent::operator==(const CueCardContent& o) const {
