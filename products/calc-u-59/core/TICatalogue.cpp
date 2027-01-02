@@ -125,20 +125,20 @@ const std::vector<TIModuleInfo>& tiModules() {
     // The md5 values of the module files of TI-59-ROM modules/
     // (40f2ac2), as roms/fetch_roms.sh fetches and checks them.
     static const std::vector<TIModuleInfo> m = {
-        {"ML", "Master Library", "TMC0541", "95f86c0a575f8c3b55b653fb0103caae"},
-        {"ST", "Applied Statistics", "TMC0542", "40af2b3a19920d5860bd69ff2fecbfb4"},
-        {"RE", "Investment", "TMC0543", "bb5231366b44f311d836481719a638ff"},
-        {"SY", "Surveying", "TMC0544", "0d7dc45ab7b9e4f6cba2d55450754b7c"},
-        {"NG", "Marine Navigation", "TMC0545", "44d7732bac0e070052e2faa83b1d8382"},
-        {"AV", "Aviation", "TMC0546", "4505c252b6b8fce5f2a13335177871c4"},
-        {"LE", "Leisure Library", "TMC0547", "1073a215908b991af2889a6ee2e04f8e"},
-        {"SA", "Securities Analysis", "TMC0548", "65bb99dbae85a6e2c926b7d811dfe0ab"},
-        {"BD", "Business Decisions", "TMC0549", "c4ab49b635ace328788b9626b1b512f5"},
-        {"MU", "Math/Utilities", "TMC0550", "6c36a8686adb2e711566a1cdcc79e432"},
-        {"EE", "EE Library", "TMC0551", "3a0720da6ebe2a516629bbaf1e1e1f0a"},
-        {"SE", "Structural Engineering", "TMC0553", "ea082fed55d93610d95f16cf2577f1e1"},
-        {"AG", "Agriculture", "TMC0554", "4903315a721f4ff41e60b40abbaeb284"},
-        {"RP", "RPN Simulator", "TMC0555", "990cbcfbc7e7ca85e1cbdf9a754dc849"},
+        {"ML", "Master Library", "TMC0541", "95f86c0a575f8c3b55b653fb0103caae", 25},
+        {"ST", "Applied Statistics", "TMC0542", "40af2b3a19920d5860bd69ff2fecbfb4", 22},
+        {"RE", "Investment", "TMC0543", "bb5231366b44f311d836481719a638ff", 16},
+        {"SY", "Surveying", "TMC0544", "0d7dc45ab7b9e4f6cba2d55450754b7c", 25},
+        {"NG", "Marine Navigation", "TMC0545", "44d7732bac0e070052e2faa83b1d8382", 30},
+        {"AV", "Aviation", "TMC0546", "4505c252b6b8fce5f2a13335177871c4", 23},
+        {"LE", "Leisure Library", "TMC0547", "1073a215908b991af2889a6ee2e04f8e", 21},
+        {"SA", "Securities Analysis", "TMC0548", "65bb99dbae85a6e2c926b7d811dfe0ab", 15},
+        {"BD", "Business Decisions", "TMC0549", "c4ab49b635ace328788b9626b1b512f5", 11},
+        {"MU", "Math/Utilities", "TMC0550", "6c36a8686adb2e711566a1cdcc79e432", 21},
+        {"EE", "EE Library", "TMC0551", "3a0720da6ebe2a516629bbaf1e1e1f0a", 19},
+        {"SE", "Structural Engineering", "TMC0553", "ea082fed55d93610d95f16cf2577f1e1", 7},
+        {"AG", "Agriculture", "TMC0554", "4903315a721f4ff41e60b40abbaeb284", 16},
+        {"RP", "RPN Simulator", "TMC0555", "990cbcfbc7e7ca85e1cbdf9a754dc849", 1},
     };
     return m;
 }

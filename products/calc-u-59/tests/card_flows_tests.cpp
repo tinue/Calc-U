@@ -453,8 +453,18 @@ TEST(module_and_program_menus) {
     // A module whose cards name only the module; then the empty slot.
     choose(byLabel("Agriculture"));
     ms = menus();
-    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{19});
+    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{18});   // 16, its empty program 17 left out
     CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("Pgm 02"));
+    // The simulator's other programs are its own: not in the list, but they can be keyed in.
+    choose(byLabel("RPN Simulator"));
+    ms = menus();
+    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{3});
+    CHECK(r.step("key", "Pgm 1 7").done);
+    r.runFor(600ms);
+    CHECK_EQ(r.part().activeProgram(), 17);
+    CHECK(r.part().cueCard() && r.part().cueCard()->row1 == "INTERNAL MODULE USE");
+    ms = menus();
+    CHECK(shell::findItem(ms, "program-unload")->enabled);
     choose(byLabel("(empty)"));
     ms = menus();
     CHECK(!shell::findItem(ms, "program")->enabled);

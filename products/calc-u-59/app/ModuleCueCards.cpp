@@ -10,6 +10,27 @@ namespace cu59 {
 
 using calcu::formats::YamlNode;
 
+namespace {
+
+const TIModuleInfo* infoOf(std::string_view moduleID) {
+    for (const auto& m : tiModules())
+        if (m.id == moduleID) return &m;
+    return nullptr;
+}
+
+CueCardContent internalCard(const TIModuleInfo& m) {
+    CueCardContent c;
+    c.template_ = CueCardTemplate::SolidState;
+    c.title = m.name;
+    c.id = m.id;
+    c.row1 = "INTERNAL MODULE USE";
+    c.row2 = "NOT FOR END USERS";
+    c.row2Align = TextAlign::Center;
+    return c;
+}
+
+} // namespace
+
 std::map<int, CueCardContent> moduleCueCards(const calcu::roms::RomSet& roms, std::string_view moduleID,
                                              const std::function<void(const std::string&)>& problem) {
     if (moduleID.empty()) return {};
@@ -19,7 +40,11 @@ std::map<int, CueCardContent> moduleCueCards(const calcu::roms::RomSet& roms, st
         if (problem) problem("The cue cards of " + file + " cannot be read: the file is not in the ROM set.");
         return {};
     }
-    return moduleCueCardsOf(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), file, problem);
+    auto cards = moduleCueCardsOf(std::string_view(reinterpret_cast<const char*>(bytes->data()), bytes->size()), file, problem);
+    if (const auto* m = infoOf(moduleID))
+        for (auto& [program, card] : cards)
+            if (program > m->userPrograms) card = internalCard(*m);
+    return cards;
 }
 
 std::map<int, CueCardContent> moduleCueCardsOf(std::string_view text, const std::string& file,
@@ -69,11 +94,11 @@ std::map<int, CueCardContent> moduleCueCardsOf(std::string_view text, const std:
 }
 
 std::map<int, std::string> programLabels(const std::map<int, CueCardContent>& cards, std::string_view moduleID) {
-    std::string module;
-    for (const auto& m : tiModules())
-        if (m.id == moduleID) module = m.name;
+    const auto* info = infoOf(moduleID);
+    const std::string module = info ? info->name : "";
     std::map<int, std::string> out;
     for (const auto& [program, card] : cards) {
+        if (info && program > info->userPrograms) continue;
         char number[8];
         std::snprintf(number, sizeof number, "%02d", program);
         const std::string title = cueCardPlainText(card.title);

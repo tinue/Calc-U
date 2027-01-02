@@ -153,13 +153,15 @@ final class FamilyStructureTests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [module], timeout: 5), .completed, "no module card: \(String(describing: card.value))")
         XCTAssertTrue(area.exists)
         chooseFromMore(app, "module-menu")
-        let programs = app.buttons["Program"]   // a submenu in a submenu has no identifier
+        let programs = app.buttons["Program"]   // what is in a submenu has no identifier
         XCTAssertTrue(programs.waitForExistence(timeout: 3), "no Program in More")
         programs.tap()
-        XCTAssertTrue(element(app, "more-item-program-3").waitForExistence(timeout: 3), "More has no programs")
+        let third = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '03'")).firstMatch
+        XCTAssertTrue(third.waitForExistence(timeout: 3), "More has no programs")
         attachScreenshot(app, name: "The programs in More")
-        element(app, "more-item-program-3").tap()
-        XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
+        third.tap()
+        let next = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'MATRIX ADDITION'"), object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [next], timeout: 5), .completed, "program 3 was not selected: \(card.label)")
         app.terminate()
     }
 

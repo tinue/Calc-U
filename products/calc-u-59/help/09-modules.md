@@ -46,9 +46,13 @@ model](09-models.md)).
 module, as on the real calculator, and shows its cue card above the
 keys, as Texas Instruments printed it ([Cue cards](09-cue-cards.md)).
 The manual of the RPN Simulator prints none: the card of its program 01 is
-written from the manual's instructions. Its other programs, which only
-converted programs call, and the programs of Structural Engineering and
-Agriculture show a plain card titled with the module's name.
+written from the manual's instructions. The programs of Structural
+Engineering and Agriculture show a plain card titled with the module's name.
+Some modules also hold programs that are not meant for you: the other
+programs of the RPN Simulator, which only converted programs call, program 08
+of Structural Engineering, and the empty last programs of Investment,
+Structural Engineering and Agriculture. Their card says **INTERNAL MODULE
+USE**.
 A library program's card and a fitted magnetic card lie on top of each
 other, the one put there last on top: selecting a program brings its
 card over yours, fitting a card brings yours back over it. **2nd Pgm 00**
@@ -61,7 +65,8 @@ number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. A
 click or tap on the cue card area of the calculator opens the same list,
 while the area is empty or shows a module's card. In
 LRN mode these keys become steps of your program, as when you press them.
-A program whose card names only the module is listed by its number.
+A program whose card names only the module is listed by its number; one for
+internal use is not listed.
 
 Selecting the program that is already selected changes nothing: the
 calculator does not tell it apart.

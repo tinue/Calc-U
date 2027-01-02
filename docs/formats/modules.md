@@ -404,7 +404,9 @@ In the bundled modules, the cards are the ones TI printed. The manual of
 instructions. Every library program without a card (all of `SE` and `AG`,
 the empty program 17 of `RE`, and the programs of `RP` from 2 on, which
 only converted programs call) has an item with the module's `description`
-as `title` and its `module-name` as `id`.
+as `title` and its `module-name` as `id`. Calc-U-59 shows a card of its own,
+"INTERNAL MODULE USE", for the programs that are not the user's
+(`TIModuleInfo::userPrograms`), whatever the file has.
 
 ### 2.4 The bundled modules
 

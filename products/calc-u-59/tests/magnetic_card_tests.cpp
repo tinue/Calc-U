@@ -342,6 +342,18 @@ TEST(the_modules_have_their_cue_cards) {
     CHECK(ml.count(20) && ml.at(20).labels[1] == kCueCardInvisibleMarker);   // its A′ is two cells wide
 }
 
+// The list has the user's programs; the card of any other says what it is.
+TEST(programs_that_are_not_the_users) {
+    SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
+    const std::map<std::string, std::size_t> left = {{"RE", 1}, {"SE", 2}, {"AG", 1}, {"RP", 63}};
+    for (const auto& m : tiModules()) {
+        const auto cards = moduleCueCards(*testroms::romSet(), m.id);
+        const auto labels = programLabels(cards, m.id);
+        CHECK_EQ(cards.size() - labels.size(), left.count(m.id) ? left.at(m.id) : std::size_t{0});
+        for (const auto& [n, c] : cards) CHECK_EQ(labels.count(n) == 0, c.row1 == "INTERNAL MODULE USE");
+    }
+}
+
 TEST(every_program_of_every_module_has_a_card) {
     SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
     for (const auto& m : tiModules()) {

@@ -31,6 +31,10 @@ struct TIModuleInfo {
     const char* name;
     const char* chip;
     const char* md5;   // of `<ID>.rom.yaml`
+    // The programs 1 to this one are the user's. Those after it are the module's
+    // own: subroutines of its other programs (RP's serve the programs it
+    // converts, SE-08 only SE-06), or empty (the last of RE, SE and AG).
+    int userPrograms;
 };
 /// The 14 in catalogue order (ST before RE).
 const std::vector<TIModuleInfo>& tiModules();

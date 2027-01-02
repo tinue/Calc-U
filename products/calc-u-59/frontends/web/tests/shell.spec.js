@@ -153,24 +153,24 @@ test('more holds every menu item under its heading', async ({ page }) => {
   await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /Sum 1\.\.N/, { timeout: 5000 });
 });
 
-// The longest list, the RPN Simulator's 64 programs, stays inside the window
+// The longest list, Marine Navigation's 30 programs, stays inside the window
 // and scrolls; an entry types 2nd Pgm and its number.
 test('a program is selected in the menu', async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 700 });
+  await page.setViewportSize({ width: 1200, height: 500 });
   await gotoReady(page);
   await el(page, 'menu-machine').click();
   await el(page, 'item-module').hover();
-  await page.getByRole('menuitem', { name: 'RPN Simulator' }).click();
+  await page.getByRole('menuitem', { name: 'Marine Navigation' }).click();
   await el(page, 'menu-machine').click();
   await el(page, 'item-program').hover();
-  await expect(el(page, 'item-program-64')).toHaveText(/Pgm 64/);
+  await expect(el(page, 'item-program-30')).toHaveText(/UNIT CONVERSIONS/);
   const list = await el(page, 'item-program').locator('ul').boundingBox();
   expect(list.y).toBeGreaterThanOrEqual(0);
-  expect(list.y + list.height).toBeLessThanOrEqual(700);
+  expect(list.y + list.height).toBeLessThanOrEqual(500);
   await el(page, 'item-program-unload').scrollIntoViewIfNeeded();
   await expect(el(page, 'item-program-unload')).toBeInViewport();
   await el(page, 'item-program-1').click();
-  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /RPN SIMULATOR/, { timeout: 5000 });
+  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /NAVIGATION LIBRARY/, { timeout: 5000 });
 });
 
 // A click on the card area offers the same programs while no card or a
@@ -187,16 +187,16 @@ test('a click on the card area offers the programs', async ({ page }) => {
   await area.click();
   await area.click();
   await expect(popup).toHaveCount(0);
-  await el(page, 'media-picker-slot-1').selectOption({ label: 'RPN Simulator' });
+  await el(page, 'media-picker-slot-1').selectOption({ label: 'Marine Navigation' });
   await area.click();
-  await expect(el(page, 'popup-item-program-64')).toHaveText(/Pgm 64/);
+  await expect(el(page, 'popup-item-program-30')).toHaveText(/UNIT CONVERSIONS/);
   const list = await popup.boundingBox(), card = await area.boundingBox();
   expect(list.y).toBeGreaterThanOrEqual(card.y + card.height - 1);
   expect(list.y + list.height).toBeLessThanOrEqual(700);
   if (process.env.CALCU_SHOT) await page.screenshot({ path: process.env.CALCU_SHOT });
   await el(page, 'popup-item-program-1').click();
   await expect(popup).toHaveCount(0);
-  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /RPN SIMULATOR/, { timeout: 5000 });
+  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /NAVIGATION LIBRARY/, { timeout: 5000 });
   await area.click();
   await expect(el(page, 'popup-item-program-1')).toHaveAttribute('aria-checked', 'true');
   await page.mouse.click(1190, 690);
