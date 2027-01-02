@@ -95,14 +95,13 @@ std::map<int, CueCardContent> moduleCueCardsOf(std::string_view text, const std:
 
 std::map<int, std::string> programLabels(const std::map<int, CueCardContent>& cards, std::string_view moduleID) {
     const auto* info = infoOf(moduleID);
-    const std::string module = info ? info->name : "";
     std::map<int, std::string> out;
     for (const auto& [program, card] : cards) {
         if (info && program > info->userPrograms) continue;
         char number[8];
         std::snprintf(number, sizeof number, "%02d", program);
         const std::string title = cueCardPlainText(card.title);
-        out[program] = title.empty() || title == module ? std::string("Pgm ") + number : std::string(number) + "  " + title;
+        out[program] = title.empty() ? std::string("Pgm ") + number : std::string(number) + "  " + title;
     }
     return out;
 }

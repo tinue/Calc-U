@@ -68,8 +68,7 @@ number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. A
 click or tap on the cue card area of the calculator opens the same list,
 while the area is empty or shows a module's card. In
 LRN mode these keys become steps of your program, as when you press them.
-A program whose card names only the module is listed by its number; one for
-internal use is not listed.
+A program for internal use is not listed.
 
 Selecting the program that is already selected changes nothing: the
 calculator does not tell it apart.

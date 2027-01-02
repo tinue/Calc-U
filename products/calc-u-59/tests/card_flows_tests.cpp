@@ -450,11 +450,11 @@ TEST(module_and_program_menus) {
     CHECK_EQ(r.part().activeProgram(), 0);
     CHECK(r.part().cueCard() && r.part().cueCard()->title == "Mine");
 
-    // A module whose cards name only the module; then the empty slot.
+    // Another module, the simulator, then the empty slot.
     choose(byLabel("Agriculture"));
     ms = menus();
     CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{18});   // 16, its empty program 17 left out
-    CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("Pgm 02"));
+    CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("02  DATA STORAGE AND RETRIEVAL"));
     // The simulator's other programs are its own: not in the list, but they can be keyed in.
     choose(byLabel("RPN Simulator"));
     ms = menus();
