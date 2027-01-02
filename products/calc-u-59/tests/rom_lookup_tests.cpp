@@ -44,7 +44,7 @@ const std::vector<std::pair<std::string, std::string>> kFullSet = {
     {"LE.rom.yaml", "1073a215908b991af2889a6ee2e04f8e"},  {"SA.rom.yaml", "65bb99dbae85a6e2c926b7d811dfe0ab"},
     {"BD.rom.yaml", "c4ab49b635ace328788b9626b1b512f5"},  {"MU.rom.yaml", "6c36a8686adb2e711566a1cdcc79e432"},
     {"EE.rom.yaml", "3a0720da6ebe2a516629bbaf1e1e1f0a"},  {"SE.rom.yaml", "172ea615500553dc6fa03bec3e73b042"},
-    {"AG.rom.yaml", "4903315a721f4ff41e60b40abbaeb284"},  {"RP.rom.yaml", "990cbcfbc7e7ca85e1cbdf9a754dc849"},
+    {"AG.rom.yaml", "dc6bb1ecf9939f3b7912e550b05223e9"},  {"RP.rom.yaml", "990cbcfbc7e7ca85e1cbdf9a754dc849"},
 };
 
 // The recorded md5 of each module's 5000-byte image, decoded from the module

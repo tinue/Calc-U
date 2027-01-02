@@ -123,7 +123,7 @@ PeripheralDescriptor module(const TIModuleInfo& m) {
 
 const std::vector<TIModuleInfo>& tiModules() {
     // The md5 values of the module files of TI-59-ROM modules/
-    // (b62f39b), as roms/fetch_roms.sh fetches and checks them.
+    // (859fb6f), as roms/fetch_roms.sh fetches and checks them.
     static const std::vector<TIModuleInfo> m = {
         {"ML", "Master Library", "TMC0541", "95f86c0a575f8c3b55b653fb0103caae", 25},
         {"ST", "Applied Statistics", "TMC0542", "40af2b3a19920d5860bd69ff2fecbfb4", 22},
@@ -137,7 +137,7 @@ const std::vector<TIModuleInfo>& tiModules() {
         {"MU", "Math/Utilities", "TMC0550", "6c36a8686adb2e711566a1cdcc79e432", 21},
         {"EE", "EE Library", "TMC0551", "3a0720da6ebe2a516629bbaf1e1e1f0a", 19},
         {"SE", "Structural Engineering", "TMC0553", "172ea615500553dc6fa03bec3e73b042", 7},
-        {"AG", "Agriculture", "TMC0554", "4903315a721f4ff41e60b40abbaeb284", 16},
+        {"AG", "Agriculture", "TMC0554", "dc6bb1ecf9939f3b7912e550b05223e9", 16},
         {"RP", "RPN Simulator", "TMC0555", "990cbcfbc7e7ca85e1cbdf9a754dc849", 1},
     };
     return m;

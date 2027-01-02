@@ -402,8 +402,9 @@ shows, or nothing.
 In the bundled modules, the cards are the ones TI printed. The manual of
 `RP` prints none: the card of its program 1 is written from the user
 instructions. No card or manual of `SE` is known: the cards of its programs 1
-to 7 are written from the programs themselves. Every library program without
-a card (all of `AG`, programs 8 and 9 of `SE`, the empty program 17 of `RE`, and the programs of `RP` from 2 on, which
+to 7 are written from the programs themselves. Those of `AG` (1 to 16) are
+written from TI's quick reference guide and the programs. Every library program without
+a card (programs 8 and 9 of `SE`, the empty programs 17 of `RE` and `AG`, and the programs of `RP` from 2 on, which
 only converted programs call) has an item with the module's `description`
 as `title` and its `module-name` as `id`. Calc-U-59 shows a card of its own,
 "INTERNAL MODULE USE", for the programs that are not the user's

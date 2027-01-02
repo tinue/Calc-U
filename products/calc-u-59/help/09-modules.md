@@ -48,8 +48,9 @@ keys, as Texas Instruments printed it ([Cue cards](09-cue-cards.md)).
 The manual of the RPN Simulator prints none: the card of its program 01 is
 written from the manual's instructions. No manual of Structural Engineering
 is known, so its cards are written from the programs themselves
-([below](#structural-engineering)). The programs of Agriculture show a plain
-card titled with the module's name.
+([below](#structural-engineering)). The cards
+of Agriculture are written from TI's quick reference guide and the programs
+([below](#agriculture)).
 Some modules also hold programs that are not meant for you: the other
 programs of the RPN Simulator, which only converted programs call, program 08
 of Structural Engineering, and the empty last programs of Investment,
@@ -112,3 +113,90 @@ throughout, such as kN and m.
 - In program 04 **A′** takes back a wrong width before its height is entered.
 - **?!** on the paper means that an **R/S** is missing, or a width or height.
 - **2nd Pgm 01**, **SBR =** checks the module: 13 is right.
+
+## Agriculture
+
+The instructions follow TI's quick reference guide and the programs
+themselves. Enter the values of a key in the order given here: the first with
+the key, each further one with **R/S**. After a key that waits for a list
+(**B** in program 08, for instance), enter the first value with **R/S** too.
+The display counts the values. Where a key has several results, **R/S** shows
+the next one. Weights are in pounds and "%" is a percentage, such as 12 for
+12 %, unless a row says otherwise. DM is dry matter, CP crude protein, TDN
+total digestible nutrients. The PC-100C prints most results, but is not needed.
+
+"Store in 01" means the value, then **STO** **01**.
+
+### General programs
+
+| Program | Enter | Result |
+|---|---|---|
+| **01 Diagnostic** | | **SBR =** shows 12. **SBR CLR** prepares a linear regression |
+| **02 Data storage** | **A** the values for the data registers from 01 on. To start at another register, store its number in 00, then **A′** | **B** shows the registers from 01 on, **B′** from the number in 00 on: first the number, then the value |
+| **03 Metric conversions** | The value | **A** kg to lb, **A′** lb to kg, **B** °C to °F, **B′** °F to °C |
+| **04 Batch mix** | Store the ingredients in 01, 02 and so on, as percent or pounds. **A** their total | **B** with the batch wanted: the amount of each ingredient |
+
+### Rations
+
+| Program | Enter | Result |
+|---|---|---|
+| **05 Beef cow ration** | In the last six months of pregnancy **A** weight of the cow, then 0 (middle three months) or 1 (last three). Otherwise **A′** weight, then milk: 1 average, 2 over 18 lb a day. **B′**, then for each feed: cost and weight of a unit, pounds a day, % DM, % CP, % TDN, % calcium, % phosphorus | **B** with the days times cows the feed lasts: DM eaten and its ratio to the need. **C** TDN, **D** CP, each with its ratio. **E** calcium, its surplus, phosphorus, its surplus. **E′** cost per cow. **D′** with the % CP of a supplement (**CLR** first): its amount per cow and for the herd. A flashing ratio is below the need |
+| **06 Feedlot ration** | **A** weight of the animal, then for each feed: price and weight of a unit, pounds a day, DM as a fraction (0.9), net energy for maintenance and for gain (Mcal/lb), metabolizable protein, urea fermentation potential, % calcium, % phosphorus | **B** with the number of animals: ratio of DM eaten to expected, DM per head. **C** daily gain of steers, **C′** of heifers, then feed cost per pound of gain; enter the other cost per head for the total. **D** protein supplement (below). **D′** calcium and phosphorus surplus, their ratio. **E′** with % calcium and % phosphorus of a mineral supplement: its amount per head, then per lot |
+| **07 MP and UFP** | **A** % CP, **B** % TDN, **C** % of the protein that is degraded | **D** metabolizable protein in g per lb, **D′** per kg, then the urea fermentation potential in g of urea. For a feed with non-protein nitrogen **A** % CP, then **E** (per lb) or **E′** (per kg) with the % CP from it |
+| **08 Dairy ration** | **A** weight of the cow, pounds of milk a day, % milk fat, age in years. **B**, then for each forage: price and weight of a unit, pounds a day, DM as a fraction, net energy for lactation (Mcal/lb), % CP, % calcium, % phosphorus. **B′** adds forages | **C** grain mix for this cow, then its share of the DM, its % CP, calcium and phosphorus. **D** the mix for another amount of milk. **D′** pounds of 44 % protein supplement in the mix, then the mix for 10 lb more milk. **E** forage eaten as DM, as fed and as % of the ration. **E′** its cost. **C′** expected DM eaten, then as % of the weight; a factor corrects it |
+| **09 Swine and poultry formulation** | Store the nutrients of feed 1 in 01 to 05 (% CP, % lysine, three more), of feed 2 in 06 to 10, and so on to feed 5 in 21 to 25. **E′**, then **C** and the % of feeds 3, 4 and 5 | **A** with the % CP wanted, or **B** with the % lysine: % of feed 1 and 2, then the nutrients. **E** with the batch: pounds of each feed. **D** with the % DM of feed 1: the percentages for the moist feed |
+| **10 Swine and poultry analysis** | **E′**, then for each feed **A** its weight and seven nutrients (0 for none) | **B** total weight, then the average of each nutrient |
+| **11 Value of feeds for swine** | **E′**, then the prices of corn, of 44 % soybean meal and of dicalcium phosphate | **C** value of lysine, **D** of fat. **A**, then energy (kcal/lb), % lysine and % phosphorus of a feed: its value per hundredweight. **B** the same for a stored feed: number n from 10 on, its three values in the registers 3n, 3n + 1 and 3n + 2 |
+
+- In program 06 **D** takes the supplement fed so far (0 for none), then the
+  DM as a fraction, metabolizable protein and urea fermentation potential of
+  the supplement. It shows the pounds missing per head, then per lot.
+- Program 06 also takes feeds from the registers. Store the weight of a unit
+  in 30, DM in 31, net energy for maintenance in 32 and for gain in 33,
+  metabolizable protein in 34, the urea fermentation potential in 35 (in 36 if
+  it is negative), calcium in 37 and phosphorus in 38, both as fractions. After
+  **A** with the weight of the animal, press **1** **B′**, then enter the price
+  and the pounds a day. Feeds 2 and 3 are in 40 to 48 and 50 to 58. Press
+  **A** first: it clears the registers up to 29.
+
+### Animals
+
+Enter dates as month.day: 3.15 is March 15.
+
+| Program | Enter | Result |
+|---|---|---|
+| **12 Gestation management** | Store the days of gestation in 00. Store the days from breeding to four tasks in 01 to 04, and the days from birth to four tasks in 05 to 08, negative if before | **A** with the breeding date: date of birth, then **B** to **E** the dates of tasks 1 to 4. **A′** with the date of birth: breeding date, then **B′** to **E′** the dates of tasks 5 to 8 |
+| **13 Weaning weight** | **2nd CMs**, then **E′** and the standard birth weights of male and female calves (0 and 0 to enter each calf's own), the weaning date. For each calf **A** sex (1 bull, 2 steer, 3 heifer), **B** date of birth, **C** age of the dam in years, **D** birth weight if it is its own | **E** with the weaning weight: the weight at 205 days, then adjusted for the sex |
+| **13 Yearling weight** | **E′**, **R/S**, **R/S**, then the dates the test began and ended. For each animal **A′** date of birth, **B′** weight at the start, **C′** adjusted weight at 205 days | **D′** with the yearling weight: weight per day of age, daily gain, weight at 365 days |
+
+The correction for the dam's age in program 13 is a weight that you store
+before the first calf: for a dam of 2 years in 01 (bull), 02 (steer) and 03
+(heifer), of 3 years in 04 to 06, of 4 years and from 11 years on in 07 to 09,
+of 5 years in 10 to 12.
+
+### Costs and loans
+
+Programs 14, 15 and the land purchase of 16 take their data from the
+registers. Press **2nd CMs**, select program 02, press **A** with the first
+value and **R/S** with each further one, then select the program. Enter
+rates as a decimal: 0.1 is 10 %.
+
+| Program | Data, from register 01 on | Result |
+|---|---|---|
+| **14 Production work sheet** | Interest rate, labor, veterinary and operating costs, marketing, breeding stock investment, depreciation per animal, depreciation and other costs of equipment, death rate, replacement rate, weight of a cull, size of the animal crop, market weight, price of culls, market price, then quantity and price of up to five feeds | **A** selling price that covers the variable costs, **B** all costs. **C** profit. **D** return to labor and capital. **E** price for another animal crop, **E′** for another market weight. **A′** feed cost, other variable costs, fixed costs, culls. **B′** variable costs, **C′** total costs, both adjusted. **D′** weight sold, culls sold, both, production, gross income |
+| **15 Cattle, pig, or lamb feeding** | Weight and price of the feeder, interest rate, days of feeding, labor, death loss, marketing, operating costs, fixed cost, market weight, selling price, return wanted, then quantity and price of up to four feeds | **A** selling price that covers the variable costs, **B** all costs. **C** profit. **D** price to pay for the feeder, per weight and per head. **E** price to pay for feed 1. **A′** feeder cost. **B′** feed cost, then per weight gained. **C′** other variable costs, cost per day without feed, fixed costs. **D′** total cost, then per weight gained. **E′** gross income |
+| **16 Land purchase** | Interest rate, number of payments, acres, price, down payment rate, share of the loan left after the last payment, net cash flow per acre, or 0 and then debt repayment, taxes, yield, crop price, seed, machinery, other costs, acres of the crop, other cash flow | **B′** net cash flow from the crop: store it in 07. **A** loan, **B** payment. **C** with the number of a payment: principal, interest, principal left. **D** largest loan, **E** highest price that the cash flow repays. **A′** payments needed |
+
+- Program 16 has up to four crops: the values of 10 to 15 for the second in 20
+  to 25, for the third in 30 to 35, for the fourth in 40 to 45.
+- **C′** in program 16 is the price that earns the rate of return in 18, if the
+  land gains value at the rate in 17. **D′** finds the rate of return at the
+  price in 04; it needs a first guess in 18.
+- For equal payments of principal in program 16 press **2nd St flg 0** before
+  **C**, for equal total payments **INV 2nd St flg 0**.
+- A farm loan needs the interest rate in 01, the payments in 02 and the
+  principal in 04, then **C**. For a loan repaid at once, store the yearly rate
+  in 01, the principal in 04 and the days in 05 with 0 in 02, or the first day
+  in 02 and the last in 03. **E′** is the interest.
+- On a TI-58 or TI-58C press **5 2nd Op 17** before program 16.
+- **INV 2nd Fix** ends the two decimals that the programs set.
