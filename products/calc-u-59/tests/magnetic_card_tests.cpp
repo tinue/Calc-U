@@ -16,6 +16,7 @@
 #include "../app/TextUtil.hpp"
 #include "../core/TICatalogue.hpp"
 #include "media/Shelf.hpp"
+#include <map>
 #include <set>
 
 using namespace cu59;
@@ -316,18 +317,24 @@ TEST(partition_of_the_item_or_the_calculators) {
 
 // ── Module cue cards ─────────────────────────────────────────────────────────
 
-TEST(ml_le_av_and_mu_are_preprinted) {
+TEST(the_modules_have_their_cue_cards) {
     SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
+    // Programs with a card of their own. SE and AG have none (no card or manual is
+    // known); the last program of RE is empty; the user runs only program 1 of RP, the
+    // others are subroutines of the programs it converts.
+    const std::map<std::string, int> own = {{"ML", 25}, {"ST", 22}, {"RE", 16}, {"SY", 25}, {"NG", 30}, {"AV", 23},
+                                            {"LE", 21}, {"SA", 15}, {"BD", 11}, {"MU", 21}, {"EE", 19}, {"SE", 0},
+                                            {"AG", 0},  {"RP", 1}};
     for (const auto& m : allModuleMetadata(*testroms::romSet())) {
         const auto cards = moduleCueCards(*testroms::romSet(), m.id);
-        int preprinted = 0;
+        int have = 0;
         for (const auto& [n, c] : cards) {
             CHECK(c.template_ == CueCardTemplate::SolidState);
-            if (c.title != m.menuTitle || c.id != m.id) ++preprinted;
+            if (c.title != m.menuTitle || c.id != m.id) ++have;
         }
-        const int want = m.id == "ML" ? 25 : m.id == "LE" || m.id == "MU" ? 21 : m.id == "AV" ? 23 : 0;
-        if (preprinted != want) std::printf("  %s: %d pre-printed\n", m.id.c_str(), preprinted);
-        CHECK_EQ(preprinted, want);
+        const int want = own.count(m.id) ? own.at(m.id) : -1;
+        if (have != want) std::printf("  %s: %d cards\n", m.id.c_str(), have);
+        CHECK_EQ(have, want);
     }
     const auto ml = moduleCueCards(*testroms::romSet(), "ML");
     CHECK(ml.count(1) && ml.at(1).id == "ML-01" && ml.at(1).title == "MASTER LIBRARY DIAGNOSTIC");

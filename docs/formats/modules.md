@@ -399,9 +399,12 @@ the real module. A library program without an item has no module cue
 card: selecting it takes off any module cue card, and the own card
 shows, or nothing.
 
-In the bundled modules, every library program without a pre-printed
-cue card has an item with the module's `description` as `title` and
-its `module-name` as `id`.
+In the bundled modules, the cards are the ones TI printed. The manual of
+`RP` prints none: the card of its program 1 is written from the user
+instructions. Every library program without a card (all of `SE` and `AG`,
+the empty program 17 of `RE`, and the programs of `RP` from 2 on, which
+only converted programs call) has an item with the module's `description`
+as `title` and its `module-name` as `id`.
 
 ### 2.4 The bundled modules
 

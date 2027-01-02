@@ -100,7 +100,8 @@ without a space.
 - The small raised and lowered characters of UTF-8 (², ⁻¹, ₀, ᵢ) are drawn
   as `^{…}` and `_{…}`, a combining overline (U+0305) as `\bar{…}`.
 - The characters the cards' font has are Latin, Greek, the signs above and
-  the usual mathematical ones; any other comes from a font of the system.
+  the usual mathematical ones, and ⌒ ▭ ∟ ϒ (Aries) of the module cards; any
+  other comes from a font of the system.
 
 **Fit.** Each text fits its own room: a label its cell (or the cells it
 spans), a row text the row, the title the line up to the `id`. A text that

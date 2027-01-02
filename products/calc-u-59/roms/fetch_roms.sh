@@ -53,18 +53,18 @@ fetch_module() {
   fetch_if_needed "$ROMS_DIR/$1.rom.yaml" "$2" "$TI59_BASE/modules/$1.rom.yaml"
 }
 fetch_module ML 95f86c0a575f8c3b55b653fb0103caae
-fetch_module ST 6e7e4045c9e31720dba5fbee0ace248a
-fetch_module RE 6ea276ed76b4b67df59141d73708e6ec
-fetch_module SY d87b45b1f0fc6963db7dc3e537eeaf05
-fetch_module NG 889d6f5c516afd62f7bd7680cecf47ed
+fetch_module ST 40af2b3a19920d5860bd69ff2fecbfb4
+fetch_module RE bb5231366b44f311d836481719a638ff
+fetch_module SY 0d7dc45ab7b9e4f6cba2d55450754b7c
+fetch_module NG 44d7732bac0e070052e2faa83b1d8382
 fetch_module AV 4505c252b6b8fce5f2a13335177871c4
 fetch_module LE 1073a215908b991af2889a6ee2e04f8e
-fetch_module SA f26fd2f1cbe52ec93387c76fe26122e6
-fetch_module BD 4ee8f14c5ce0f088cff3ea3f0c149f76
+fetch_module SA 65bb99dbae85a6e2c926b7d811dfe0ab
+fetch_module BD c4ab49b635ace328788b9626b1b512f5
 fetch_module MU 6c36a8686adb2e711566a1cdcc79e432
-fetch_module EE 63fdc4324deb68025c9e98af817a91fc
+fetch_module EE 3a0720da6ebe2a516629bbaf1e1e1f0a
 fetch_module SE ea082fed55d93610d95f16cf2577f1e1
 fetch_module AG 4903315a721f4ff41e60b40abbaeb284
-fetch_module RP d62d3ea22600d0df8f24a6355ee0ea95
+fetch_module RP 990cbcfbc7e7ca85e1cbdf9a754dc849
 
 fetch_summary

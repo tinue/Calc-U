@@ -38,13 +38,13 @@ const std::vector<std::pair<std::string, std::string>> kFullSet = {
     {"TMC0583-CONST-K.txt", "81724f14b2827410650f032ef352b1aa"}, {"CD2400.txt", "638c4d0c8359e00cf1f600884f43b789"},
     {"CD2401.txt", "3b0ec122cd34b214477780fd405ffdd8"},   {"TMC0573.txt", "6c0cb7db542f3b74a28613ff4ed14bce"},
     {"CD2400-CONST-K.txt", "dbaee54fe0f478c7659d17bff4b790d4"}, {"CD2401-CONST-K.txt", "ac81d5b45c736a0f45c3835f0d977b87"},
-    {"ML.rom.yaml", "95f86c0a575f8c3b55b653fb0103caae"},  {"ST.rom.yaml", "6e7e4045c9e31720dba5fbee0ace248a"},
-    {"RE.rom.yaml", "6ea276ed76b4b67df59141d73708e6ec"},  {"SY.rom.yaml", "d87b45b1f0fc6963db7dc3e537eeaf05"},
-    {"NG.rom.yaml", "889d6f5c516afd62f7bd7680cecf47ed"},  {"AV.rom.yaml", "4505c252b6b8fce5f2a13335177871c4"},
-    {"LE.rom.yaml", "1073a215908b991af2889a6ee2e04f8e"},  {"SA.rom.yaml", "f26fd2f1cbe52ec93387c76fe26122e6"},
-    {"BD.rom.yaml", "4ee8f14c5ce0f088cff3ea3f0c149f76"},  {"MU.rom.yaml", "6c36a8686adb2e711566a1cdcc79e432"},
-    {"EE.rom.yaml", "63fdc4324deb68025c9e98af817a91fc"},  {"SE.rom.yaml", "ea082fed55d93610d95f16cf2577f1e1"},
-    {"AG.rom.yaml", "4903315a721f4ff41e60b40abbaeb284"},  {"RP.rom.yaml", "d62d3ea22600d0df8f24a6355ee0ea95"},
+    {"ML.rom.yaml", "95f86c0a575f8c3b55b653fb0103caae"},  {"ST.rom.yaml", "40af2b3a19920d5860bd69ff2fecbfb4"},
+    {"RE.rom.yaml", "bb5231366b44f311d836481719a638ff"},  {"SY.rom.yaml", "0d7dc45ab7b9e4f6cba2d55450754b7c"},
+    {"NG.rom.yaml", "44d7732bac0e070052e2faa83b1d8382"},  {"AV.rom.yaml", "4505c252b6b8fce5f2a13335177871c4"},
+    {"LE.rom.yaml", "1073a215908b991af2889a6ee2e04f8e"},  {"SA.rom.yaml", "65bb99dbae85a6e2c926b7d811dfe0ab"},
+    {"BD.rom.yaml", "c4ab49b635ace328788b9626b1b512f5"},  {"MU.rom.yaml", "6c36a8686adb2e711566a1cdcc79e432"},
+    {"EE.rom.yaml", "3a0720da6ebe2a516629bbaf1e1e1f0a"},  {"SE.rom.yaml", "ea082fed55d93610d95f16cf2577f1e1"},
+    {"AG.rom.yaml", "4903315a721f4ff41e60b40abbaeb284"},  {"RP.rom.yaml", "990cbcfbc7e7ca85e1cbdf9a754dc849"},
 };
 
 // The recorded md5 of each module's 5000-byte image, decoded from the module
