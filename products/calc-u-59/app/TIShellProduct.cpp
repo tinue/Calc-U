@@ -2,6 +2,7 @@
 #include "KeyIds.hpp"
 #include "KeyboardLayout.hpp"
 #include "Settings.hpp"
+#include "TIAppPart.hpp"
 #include "../core/TICatalogue.hpp"
 #include "shell/ValueForms.hpp"
 #include <utility>
@@ -42,6 +43,13 @@ shell::ShellProduct shellProduct(std::string version, std::string build) {
         i.mediaPlace = kCardReaderPlace;
         p.items.push_back(std::move(i));
     }
+    p.moduleMenu = "Solid State Module";
+    shell::ProductItem program;
+    program.group = shell::MenuGroup::MachineModule;
+    program.id = kItemProgram;
+    program.label = "Program";
+    program.childrenFrom = topics::kModulePrograms;
+    p.items.push_back(std::move(program));
     return p;
 }
 

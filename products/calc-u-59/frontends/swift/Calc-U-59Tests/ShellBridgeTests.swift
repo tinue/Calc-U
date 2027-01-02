@@ -39,7 +39,10 @@ final class ShellBridgeTests: XCTestCase {
         XCTAssertEqual(more.first, "heading-file")
         let menuItems = menus.flatMap(\.items).filter { $0.kind != .separator }.map(\.itemID)
         XCTAssertFalse(menuItems.isEmpty)
-        XCTAssertTrue(menuItems.allSatisfy { more.contains($0) }, "More lacks menu items: \(menuItems) vs \(more)")
+        // Module ▸ and Program ▸ are in one submenu there.
+        let section = bar.last?.choices.first { $0.itemID == "module-menu" }?.children.map(\.itemID) ?? []
+        XCTAssertEqual(section, ["module", "program"])
+        XCTAssertTrue(menuItems.allSatisfy { more.contains($0) || section.contains($0) }, "More lacks menu items: \(menuItems) vs \(more)")
     }
 
     /// An entry that is not available now is disabled, with its reason.

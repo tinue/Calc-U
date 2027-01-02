@@ -85,6 +85,10 @@ inline constexpr const char* kAbout = "about";
 inline constexpr const char* kNameAndSavePrefix = "media-name-and-save-";
 } // namespace actions
 
+// Module ▸ (ShellProduct::moduleMenu), and More's submenu of its section.
+inline constexpr const char* kModuleItem = "module";
+inline constexpr const char* kModuleMenuItem = "module-menu";
+
 // The reason of a Help item whose product has no help address.
 inline constexpr const char* kNoHelpYet = "There is no help for this product yet.";
 

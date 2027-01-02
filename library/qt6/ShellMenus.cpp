@@ -39,6 +39,10 @@ QKeySequence keySequence(MenuItem::Shortcut s) {
 
 } // namespace
 
+QString menuText(const std::string& label) {
+    return QString::fromStdString(label).replace(QLatin1Char('&'), QStringLiteral("&&"));
+}
+
 void showItemState(QAction& a, const MenuItem& item) {
     a.setCheckable(item.checkable);
     a.setChecked(item.checked);
@@ -86,7 +90,7 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             continue;
         }
         if (item.kind == MenuItem::Kind::Submenu) {
-            auto* sub = new QMenu(QString::fromStdString(item.label), &menu);
+            auto* sub = new QMenu(menuText(item.label), &menu);
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
@@ -95,7 +99,7 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             menu.addMenu(sub);
             continue;
         }
-        QAction* a = menu.addAction(QString::fromStdString(item.label));
+        QAction* a = menu.addAction(menuText(item.label));
         a->setObjectName(name);
         a->setMenuRole(role(item.role));
         showItemState(*a, item);
@@ -103,7 +107,10 @@ void ShellMenus::fill(QMenu& menu, const std::vector<MenuItem>& items) {
             a->setShortcut(keySequence(item.shortcut));
             a->setShortcutContext(Qt::WindowShortcut);   // before the focused widget's keyPressEvent
         }
-        connect(a, &QAction::triggered, this, [this, item] { shell_.choose(item); });
+        connect(a, &QAction::triggered, this, [this, a, item] {
+            a->setChecked(item.checked);   // the model says what is checked, not the click
+            shell_.choose(item);
+        });
     }
 }
 

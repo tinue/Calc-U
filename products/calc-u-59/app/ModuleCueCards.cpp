@@ -1,7 +1,10 @@
 #include "ModuleCueCards.hpp"
+#include "CueCardMarkup.hpp"
 #include "CueCardYaml.hpp"
+#include "../core/TICatalogue.hpp"
 #include "formats/Flow.hpp"
 #include "formats/Yaml.hpp"
+#include <cstdio>
 
 namespace cu59 {
 
@@ -61,6 +64,20 @@ std::map<int, CueCardContent> moduleCueCardsOf(std::string_view text, const std:
         card->template_ = CueCardTemplate::SolidState;
         card->id = id;
         if (!out.emplace(n, *card).second) return fail("program " + std::to_string(n) + " has two cue cards.");
+    }
+    return out;
+}
+
+std::map<int, std::string> programLabels(const std::map<int, CueCardContent>& cards, std::string_view moduleID) {
+    std::string module;
+    for (const auto& m : tiModules())
+        if (m.id == moduleID) module = m.name;
+    std::map<int, std::string> out;
+    for (const auto& [program, card] : cards) {
+        char number[8];
+        std::snprintf(number, sizeof number, "%02d", program);
+        const std::string title = cueCardPlainText(card.title);
+        out[program] = title.empty() || title == module ? std::string("Pgm ") + number : std::string(number) + "  " + title;
     }
     return out;
 }

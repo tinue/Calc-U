@@ -2,6 +2,7 @@
 #include "shell/MenuModel.hpp"
 #include <QKeySequence>
 #include <QObject>
+#include <QString>
 #include <map>
 #include <string>
 #include <vector>
@@ -21,6 +22,8 @@ namespace calcu::qt6 {
 
 class Shell;
 
+// A label as Qt's menus take it: its "&" shown, not the mark of a mnemonic.
+QString menuText(const std::string& label);
 // An item's check mark, whether it can be chosen, and why not as its tooltip.
 void showItemState(QAction&, const shell::MenuItem&);
 

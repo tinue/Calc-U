@@ -18,6 +18,9 @@ inline constexpr const char* kHelpUrl = "https://calc-u.org/59/";
 // `card-reader`; the card controls stand for them on the bar.
 inline constexpr const char* kItemArmCard = "arm-card";
 inline constexpr const char* kItemArmFreshCard = "arm-fresh-card";
+// Machine ▸ Program ▸: the programs of the module in the slot
+// (topics::kModulePrograms).
+inline constexpr const char* kItemProgram = "program";
 inline constexpr const char* kCardReaderPlace = "card-reader";
 
 // The settings dialog differs by frontend and layout; SwiftIOS is the Swift

@@ -28,6 +28,28 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
     if (!sizer && inline && ul && ul.parentElement && ul.parentElement.tagName === "LI")
       ul.scrollIntoView({ block: "nearest" });
   }, []);
+  // A submenu beside its item that would end below the window moves up; one
+  // longer than the window scrolls. Only the last level scrolls: it would
+  // cut off a submenu of its own.
+  const last = !items.some((i) => i.kind === "submenu");
+  React.useLayoutEffect(() => {
+    const ul = ref.current;
+    if (sizer || inline || !ul || !ul.parentElement || ul.parentElement.tagName !== "LI") return;
+    // Not above the client: what the page has there would cover it.
+    const edge = 8, client = ul.closest(".calcu-client");
+    const top = Math.max(edge, client ? client.getBoundingClientRect().top : 0);
+    const room = window.innerHeight - edge - top;
+    const box = ul.getBoundingClientRect();
+    const height = last ? Math.min(box.height, room) : box.height;
+    if (height < box.height) {
+      ul.style.boxSizing = "border-box";
+      ul.style.maxHeight = `${height}px`;
+      ul.style.overflowY = "auto";
+      ul.style.overscrollBehavior = "contain";
+    }
+    const up = Math.min(box.top + height - (window.innerHeight - edge), box.top - top);
+    if (up > 0) ul.style.top = `${ul.offsetTop - up}px`;
+  }, []);
   return (
     <ul className="calcu-shell-menu-items" role={sizer ? undefined : "menu"} ref={ref}>
       {items.map((item, i) => {
@@ -56,7 +78,7 @@ function ShellMenuItems({ s, items, onDone, prefix = "item-", onChoose, inline =
             aria-haspopup={isSub ? "true" : undefined} aria-expanded={isSub ? open : undefined}
             aria-checked={item.checkable ? String(!!item.checked) : undefined}
             title={disabled && item.reason ? item.reason : undefined}
-            onMouseEnter={inline ? undefined : () => setSub(isSub ? item.id : null)}
+            onMouseEnter={inline ? undefined : () => setSub(isSub && (!disabled || starts) ? item.id : null)}
             onClick={(e) => {
               e.stopPropagation();
               if (disabled && !starts) return;

@@ -50,6 +50,32 @@ void appendGroup(std::vector<MenuItem>& into, std::vector<MenuItem> group) {
     for (auto& i : group) into.push_back(std::move(i));
 }
 
+// A submenu as its topic gives it (ProductItem::childrenFrom).
+MenuItem topicSubmenu(const ProductItem& item, const ShellInputs& in) {
+    MenuItem out = submenu(item.id, item.label, {});
+    const auto t = in.productTopics.find(item.childrenFrom->value);
+    if (t == in.productTopics.end() || t->second.isNull()) {
+        applyAvailability(out, {false, ""});
+        return out;
+    }
+    applyAvailability(out, availabilityOf(t->second));
+    for (const auto& e : read::elements(t->second, "items")) {
+        const std::string id = read::text(e, "id");
+        if (id.empty()) {
+            out.children.push_back(separator());
+            continue;
+        }
+        MenuItem i = action(id, read::text(e, "label"));
+        i.checkable = e.find("checked") != nullptr;
+        i.checked = read::flag(e, "checked");
+        if (!i.checked) i.command = sessions::CommandName{read::text(e, "command")};
+        if (const Value* args = e.find("args")) i.args = *args;
+        applyAvailability(i, availabilityOf(e));
+        out.children.push_back(std::move(i));
+    }
+    return out;
+}
+
 // A product item as the control state has it now, or none (its media
 // place is not there).
 std::optional<MenuItem> productItem(const ProductItem& item, const ShellInputs& in, const Value* entries) {
@@ -60,6 +86,7 @@ std::optional<MenuItem> productItem(const ProductItem& item, const ShellInputs& 
             if (auto i = productItem(c, in, entries)) children.push_back(std::move(*i));
         return submenu(item.id, item.label, std::move(children));
     }
+    if (item.childrenFrom) return topicSubmenu(item, in);
     MenuItem i = action(item.id, item.label);
     if (!item.mediaPlace.empty()) {   // only with its media place, as its `insert`
         const Value* place = nullptr;
@@ -123,6 +150,43 @@ std::string variantLabel(const ShellProduct& p, const std::string& id) {
     return it != p.variantLabels.end() ? it->second : "Variant";   // a missing label: checkShellProduct reports it
 }
 
+// The entries of a place of the topic `media` as its picker has them, each
+// sending `media.choose`, the chosen one nothing; `now`: whether the place can
+// be changed.
+std::vector<MenuItem> pickerItems(const Value& place, const Availability& now) {
+    std::vector<MenuItem> out;
+    const std::string where = read::text(place, "place");
+    std::size_t n = 0;
+    for (const auto& e : read::elements(place, "picker")) {
+        const bool empty = read::text(e, "group") == "empty";
+        MenuItem i = action("media-" + where + "-" + std::to_string(n++), empty ? "(empty)" : read::text(e, "label"));
+        i.checkable = true;
+        i.checked = read::flag(e, "chosen");
+        if (!i.checked) i.command = commands::kMediaChoose;
+        i.args = Value::object({{"place", where}, {"entry", read::text(e, "id")}});
+        applyAvailability(i, now.now && !read::flag(e, "canChoose", true) ? Availability{false, read::text(e, "hint")} : now);
+        out.push_back(std::move(i));
+    }
+    return out;
+}
+
+// Module ▸ and the product's items of its section.
+std::vector<MenuItem> moduleSection(const ShellInputs& in, const ShellProduct& p) {
+    std::vector<MenuItem> out;
+    if (p.moduleMenu.empty()) return out;
+    for (const auto& slot : read::elements(in.controlState, "places")) {
+        if (placeKind(slot, p) != PlaceKind::ModuleSlot) continue;
+        std::vector<MenuItem> entries;
+        for (const auto& m : read::elements(in.media, "places"))
+            if (read::text(m, "place") == read::text(slot, "place")) entries = pickerItems(m, availabilityOf(slot, "empty"));
+        out.push_back(submenu(kModuleItem, "Module", std::move(entries)));
+        break;
+    }
+    if (out.empty()) return out;   // the model has no module slot
+    for (auto& i : productItems(in, p, MenuGroup::MachineModule)) out.push_back(std::move(i));
+    return out;
+}
+
 // Mobile: a media place whose controls the bar leaves out (its kind not in
 // the product's mobileBarMedia) gets a submenu named after its kind: the
 // entries of its picker to choose, then Name & Save…, which the media
@@ -140,19 +204,7 @@ std::vector<MenuItem> mediaMenus(const ShellInputs& in, const ShellProduct& p, T
         if (!place) continue;
         const std::string where = read::text(*place, "place");
         const Availability insert = availabilityOf(m, "insert");
-        std::vector<MenuItem> children;
-        std::size_t n = 0;
-        for (const auto& e : read::elements(*place, "picker")) {
-            const bool empty = read::text(e, "group") == "empty";
-            MenuItem i = action("media-" + where + "-" + std::to_string(n++), empty ? "(empty)" : read::text(e, "label"));
-            i.checkable = true;
-            i.checked = read::flag(e, "chosen");
-            if (!i.checked) i.command = commands::kMediaChoose;
-            i.args = Value::object({{"place", where}, {"entry", read::text(e, "id")}});
-            applyAvailability(i, insert.now && !read::flag(e, "canChoose", true) ? Availability{false, read::text(e, "hint")}
-                                                                                 : insert);
-            children.push_back(std::move(i));
-        }
+        std::vector<MenuItem> children = pickerItems(*place, insert);
         children.push_back(separator());
         MenuItem save = action(actions::kNameAndSavePrefix + where, "Name & Save…");
         save.args = Value::object({{"place", where}});
@@ -320,6 +372,7 @@ std::vector<MenuItem> machineMenu(const ShellInputs& in, const ShellProduct& p, 
     }
     if (!peripherals.empty()) choose.push_back(submenu("peripherals", "Peripherals", std::move(peripherals)));
     appendGroup(items, std::move(choose));
+    appendGroup(items, moduleSection(in, p));
     // Reset, Cold boot, Resume; then the product's.
     std::vector<MenuItem> run;
     auto commandItem = [&](const char* command, const char* label, MenuItem::Shortcut s) {

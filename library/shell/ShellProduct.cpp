@@ -123,8 +123,12 @@ void eachItem(const std::vector<ProductItem>& items, const std::function<void(co
 
 std::vector<sessions::TopicName> productTopics(const ShellProduct& p) {
     std::vector<sessions::TopicName> out;
+    auto add = [&](const sessions::TopicName& t) {
+        if (std::find(out.begin(), out.end(), t) == out.end()) out.push_back(t);
+    };
     eachItem(p.items, [&](const ProductItem& i) {
-        if (i.checkedBy && std::find(out.begin(), out.end(), i.checkedBy->topic) == out.end()) out.push_back(i.checkedBy->topic);
+        if (i.checkedBy) add(i.checkedBy->topic);
+        if (i.childrenFrom) add(*i.childrenFrom);
     });
     return out;
 }
@@ -144,7 +148,8 @@ std::vector<std::string> checkShellProduct(const ShellProduct& p, const sessions
         for (const auto& f : read::elements(place, "fitting"))
             if (read::elements(f, "variants").size() > 1) needsLabel(read::text(f, "id"));
     std::set<std::string> ids;
-    if (p.programSuffixes) ids = {actions::kLoadProgram};   // the shell's own
+    if (p.programSuffixes) ids.insert(actions::kLoadProgram);   // the shell's own
+    if (!p.moduleMenu.empty()) ids.insert({kModuleItem, kModuleMenuItem});
     eachItem(p.items, [&](const ProductItem& i) {
         if (!ids.insert(i.id).second) problems.push_back("The item id " + i.id + " is given twice.");
         if (i.checkedBy && i.command.value.empty()) problems.push_back("The item " + i.id + " follows a topic and sends no command.");

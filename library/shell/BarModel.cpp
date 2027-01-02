@@ -124,6 +124,19 @@ std::vector<BarGroupModel> bar(const ShellInputs& in, const ShellProduct& p, Tra
     if (const BarControl& models = model.controls.front(); models.twoLevels)
         for (auto& i : more.choices)
             if (i.id == "model") i.children = models.choices;
+    // The module section is one submenu there.
+    auto& items = more.choices;
+    const auto first = std::find_if(items.begin(), items.end(), [](const MenuItem& i) { return i.id == kModuleItem; });
+    if (first != items.end()) {
+        const auto last = std::find_if(first, items.end(), [](const MenuItem& i) { return i.kind == MenuItem::Kind::Separator; });
+        MenuItem section;
+        section.kind = MenuItem::Kind::Submenu;
+        section.id = kModuleMenuItem;
+        section.label = p.moduleMenu;
+        section.children.assign(first, last);
+        *first = std::move(section);
+        items.erase(first + 1, last);
+    }
     end.controls.push_back(std::move(more));
     out.push_back(std::move(model));
     out.push_back(std::move(slots));

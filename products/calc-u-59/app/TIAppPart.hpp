@@ -75,6 +75,7 @@ namespace topics {
 using calcu::sessions::TopicName;
 inline const TopicName kCalcIndicator{"c59.calc-indicator"};
 inline const TopicName kCueCard{"c59.cue-card"};
+inline const TopicName kModulePrograms{"c59.module-programs"};
 } // namespace topics
 
 // ── Payloads of the product topics, equal when their content is.
@@ -100,6 +101,18 @@ struct TICueCardState final : calcu::sessions::PayloadOf<TICueCardState> {
     bool onShow = false;
     std::optional<int> litCorner;
     bool same(const TICueCardState& o) const { return card == o.card && onShow == o.onShow && litCorner == o.litCorner; }
+    calcu::sessions::Value toValue() const override;
+};
+/// The programs of the module in the slot as the items of Machine ▸ Program ▸
+/// (the shell's ProductItem::childrenFrom), by number, then Unload Program.
+/// Each types `2nd Pgm` and its number, as the user would.
+struct TIModulePrograms final : calcu::sessions::PayloadOf<TIModulePrograms> {
+    static constexpr calcu::sessions::PayloadKind kKind{"c59.module-programs"};
+    bool module = false;                 ///< a module is in the slot
+    /// By program number; shared, as the payload is made at each host call.
+    std::shared_ptr<const std::map<int, std::string>> labels;
+    int selected = 0;                    ///< 0: none
+    bool same(const TIModulePrograms& o) const { return module == o.module && selected == o.selected && labels == o.labels; }
     calcu::sessions::Value toValue() const override;
 };
 /// The result of a command that answers yes or no (fit-card, tap-card, …).
@@ -299,6 +312,7 @@ private:
 
     std::string m_moduleID;
     std::map<int, CueCardContent> m_moduleCards;
+    std::shared_ptr<const std::map<int, std::string>> m_programLabels;   ///< of m_moduleCards, for Program ▸
     std::optional<CueCardContent> m_cueCard;
     bool m_onShow = false;
     std::optional<int> m_litCorner;
@@ -322,6 +336,7 @@ private:
 
     calcu::sessions::StateTopic* m_calcIndicator = nullptr;
     calcu::sessions::StateTopic* m_cue = nullptr;
+    calcu::sessions::StateTopic* m_programs = nullptr;
 };
 
 /// The session of a native frontend on the library's host builder

@@ -69,7 +69,7 @@ computer) the window has a menu bar:
 | Menu | Items |
 |---|---|
 | File | Load Preset…; Examples ▸; on the TI-59 Arm Card… and Arm Fresh Card…; in the browser Import Media… and Saved Media…; Settings…; Quit |
-| Machine | Model ▸; Peripherals ▸; Reset; Cold boot; Resume |
+| Machine | Model ▸; Peripherals ▸; Module ▸ and Program ▸ ([Solid State ROM modules](09-modules.md)); Reset; Cold boot; Resume |
 | Help | Calc-U-59 Help; Show App Log; About Calc-U-59 |
 
 Calc-U-59 has no Edit menu: it has neither Copy Screen nor Paste Text.
@@ -78,7 +78,8 @@ shortcuts are those of the family: Load Preset… Ctrl+O (⌘O), Reset
 Ctrl+R (⌘R), Cold boot Ctrl+Shift+R (⇧⌘R).
 
 On every bar the **More** button (⋯) holds every menu item, each menu
-under its name. On mobile (the
+under its name; Module ▸ and Program ▸ are in one submenu there, **Solid
+State Module ▸**. On mobile (the
 iPhone, the iPad, the browser version installed on a phone or tablet, a
 browser asking for the mobile site) there is no menu bar, so More is the
 way to them.

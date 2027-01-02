@@ -7,6 +7,8 @@
 #include "CardRig.hpp"
 #include "../app/HarnessProduct.hpp"
 #include "../app/KeyboardLayout.hpp"
+#include "../app/TIShellProduct.hpp"
+#include "shell/MenuModel.hpp"
 #include "harness/HarnessHost.hpp"
 #include "harness/Run.hpp"
 
@@ -395,6 +397,68 @@ TEST(cue_card_put_there_last_shows) {
     CHECK(r.load(CardRig::preset("cue-card:\n  title: Section\n")).done);   // a preset's own card, fitted last
     r.runFor(50ms);
     CHECK(r.part().cueCard() && r.part().cueCard()->title == "Section");
+}
+
+// Machine ▸ Module ▸ and Program ▸: the items' own commands select a program,
+// put it away and change the module.
+TEST(module_and_program_menus) {
+    NEEDS_ROMS;
+    namespace shell = calcu::shell;
+    CardRig r;
+    const shell::ShellProduct product = shellProduct("1", "test");
+    auto menus = [&] {
+        shell::ShellInputs in;
+        shell::followProductTopics(in, product);
+        in.controlState = r.state<calcu::control::ControlState>(calcu::control::kControlStateTopic)->toValue();
+        in.media = r.state<calcu::media::MediaState>(calcu::media::kMediaTopic)->toValue();
+        in.productTopics[topics::kModulePrograms.value] = r.state<TIModulePrograms>(topics::kModulePrograms)->toValue();
+        return shell::menus(in, product, shell::Traits{});
+    };
+    auto choose = [&](const std::string& id) {
+        const auto ms = menus();
+        const auto* i = shell::findItem(ms, id);
+        CHECK(i && i->enabled && !i->command.value.empty());
+        if (i) CHECK(r.operation(i->command, i->args).done);
+        r.runFor(100ms);
+    };
+    auto byLabel = [&](const std::string& label) {
+        const auto ms = menus();
+        for (const auto& i : shell::findItem(ms, "module")->children)
+            if (i.label == label) return i.id;
+        return std::string();
+    };
+    auto ms = menus();
+    // The modules by menu-sort, after the empty slot.
+    const auto* module = shell::findItem(ms, "module");
+    CHECK_EQ(module->children.size(), std::size_t{15});
+    CHECK(module->children[0].label == "(empty)" && module->children[1].label == "Master Library" &&
+          module->children[2].label == "Leisure Library" && module->children[14].label == "Agriculture");
+    CHECK(module->children[1].checked);
+    const auto* programs = shell::findItem(ms, "program");
+    CHECK_EQ(programs->children.size(), std::size_t{27});   // 25, a separator, Unload Program
+    CHECK_EQ(programs->children[0].label, std::string("01  MASTER LIBRARY DIAGNOSTIC"));
+    CHECK_EQ(programs->children[24].label.substr(0, 4), std::string("25  "));
+    CHECK(!shell::findItem(ms, "program-unload")->enabled);
+
+    CHECK(r.armFresh("Mine").done);
+    choose("program-12");
+    CHECK_EQ(r.part().activeProgram(), 12);
+    CHECK(r.part().cueCard() && r.part().cueCard()->id == "ML-12");
+    ms = menus();
+    CHECK(shell::findItem(ms, "program-12")->checked);
+    choose("program-unload");
+    CHECK_EQ(r.part().activeProgram(), 0);
+    CHECK(r.part().cueCard() && r.part().cueCard()->title == "Mine");
+
+    // A module whose cards name only the module; then the empty slot.
+    choose(byLabel("Agriculture"));
+    ms = menus();
+    CHECK_EQ(shell::findItem(ms, "program")->children.size(), std::size_t{19});
+    CHECK_EQ(shell::findItem(ms, "program-2")->label, std::string("Pgm 02"));
+    choose(byLabel("(empty)"));
+    ms = menus();
+    CHECK(!shell::findItem(ms, "program")->enabled);
+    CHECK_EQ(shell::findItem(ms, "program")->reason, std::string("No module in the slot."));
 }
 
 TEST(cue_card_follows_within_half_a_second) {

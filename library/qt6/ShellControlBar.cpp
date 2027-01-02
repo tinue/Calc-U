@@ -54,7 +54,7 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
             const bool groups = std::any_of(item.children.begin(), item.children.end(),
                                             [](const MenuItem& i) { return i.startsItself(); });
             QMenu* sub = groups ? models.make(item.children, &menu) : new QMenu(&menu);
-            sub->setTitle(QString::fromStdString(item.label));
+            sub->setTitle(menuText(item.label));
             sub->setObjectName(name);
             sub->menuAction()->setObjectName(name + QStringLiteral("-menu"));
             sub->menuAction()->setMenuRole(QAction::NoRole);
@@ -63,11 +63,14 @@ void fillMore(QMenu& menu, const std::vector<MenuItem>& items, const Choose& cho
             menu.addMenu(sub);
             continue;
         }
-        QAction* a = menu.addAction(QString::fromStdString(item.label));
+        QAction* a = menu.addAction(menuText(item.label));
         a->setObjectName(name);
         a->setMenuRole(QAction::NoRole);   // the menu bar's items carry the roles
         showItemState(*a, item);
-        QObject::connect(a, &QAction::triggered, &menu, [choose, item] { choose(item); });
+        QObject::connect(a, &QAction::triggered, &menu, [choose, a, item] {
+            a->setChecked(item.checked);   // the model says what is checked, not the click
+            choose(item);
+        });
     }
 }
 

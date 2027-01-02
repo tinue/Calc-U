@@ -591,6 +591,68 @@ TEST(product_toggle_and_submenu) {
     CHECK(!checkShellProduct(p, st::inputs().controlState).empty());
 }
 
+// Module ▸ and the product's submenu from a topic: a section of Machine
+// before Reset, one submenu in More; without moduleMenu neither.
+TEST(module_section_in_machine_and_in_more) {
+    auto p = st::product();
+    auto in = st::inputs();
+    auto entry = [](const char* group, const char* id, const char* label, bool chosen) {
+        return Value::object({{"group", group}, {"id", id}, {"label", label}, {"canChoose", true}, {"chosen", chosen}});
+    };
+    in.media = Value::object({{"places", Value(Value::Array{Value::object(
+        {{"place", "slot-1"}, {"kind", ""},
+         {"picker", Value(Value::Array{entry("empty", "", "", false), entry("module", "module:mod-y", "Module Y", true),
+                                       entry("module", "module:mod-x", "Module X", false)})}})})}});
+    const std::string before = join(ids(findMenu(menus(in, p, kQt), "machine")->items));
+    CHECK(findItem(menus(in, p, kQt), "module") == nullptr);
+
+    p.moduleMenu = "Solid State Module";
+    ProductItem program{MenuGroup::MachineModule, "program", "Program", "", {}};
+    program.childrenFrom = sessions::TopicName{"tp.programs"};
+    p.items.push_back(program);
+    CHECK_EQ(productTopics(p).size(), std::size_t{1});
+    CHECK(checkShellProduct(p, in.controlState).empty());
+    auto ms = menus(in, p, kQt);
+    const std::string now = join(ids(findMenu(ms, "machine")->items));
+    const auto at = before.find("- reset");
+    CHECK(at != std::string::npos);
+    CHECK_EQ(now, before.substr(0, at) + "- module program " + before.substr(at));
+    // The picker's entries in its order.
+    const MenuItem* module = findItem(ms, "module");
+    CHECK_EQ(module->children.size(), std::size_t{3});
+    CHECK_EQ(module->children[0].label, std::string("(empty)"));
+    CHECK(module->children[1].checked && module->children[1].command.value.empty());
+    CHECK_EQ(module->children[2].command.value, std::string("media.choose"));
+    CHECK(module->children[2].args == Value::object({{"place", "slot-1"}, {"entry", "module:mod-x"}}));
+    // No topic yet: the submenu is there, disabled.
+    CHECK(!findItem(ms, "program")->enabled);
+    in.productTopics["tp.programs"] = Value::object(
+        {{"available", true},
+         {"items", Value(Value::Array{
+              Value::object({{"id", "p-1"}, {"label", "01"}, {"command", "key"}, {"args", Value::object({{"n", 1}})}, {"checked", true}}),
+              Value::object({{"id", "p-2"}, {"label", "02"}, {"command", "key"}, {"args", Value::object({{"n", 2}})}, {"checked", false}}),
+              Value::object({}),
+              Value::object({{"id", "p-0"}, {"label", "Out"}, {"command", "key"}, {"available", false}, {"reason", "None."}})})}});
+    ms = menus(in, p, kQt);
+    const MenuItem* prog = findItem(ms, "program");
+    CHECK(prog->enabled);
+    CHECK_EQ(join(ids(prog->children)), std::string("p-1 p-2 - p-0"));
+    CHECK(prog->children[0].checked && prog->children[0].command.value.empty());
+    CHECK(prog->children[1].checkable && prog->children[1].command.value == "key");
+    CHECK(prog->children[1].args == Value::object({{"n", 2}}));
+    CHECK(!prog->children[3].checkable && !prog->children[3].enabled);
+    CHECK_EQ(prog->children[3].reason, std::string("None."));
+    // More: one submenu with both, between the same separators.
+    const auto groups = bar(in, p, kQt);
+    const std::vector<MenuItem>& more = groups.back().controls.front().choices;
+    CHECK(join(ids(more)).find("- module-menu - reset") != std::string::npos);
+    for (const auto& i : more)
+        if (i.id == "module-menu") {
+            CHECK_EQ(i.label, std::string("Solid State Module"));
+            CHECK_EQ(join(ids(i.children)), std::string("module program"));
+        }
+}
+
 // Model groups: a group with one model is a plain entry, one with more a
 // submenu with its default's name; only the picker's entry starts it.
 TEST(model_groups_in_the_menu_and_the_picker) {
