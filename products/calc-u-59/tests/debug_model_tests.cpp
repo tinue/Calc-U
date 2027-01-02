@@ -205,6 +205,28 @@ TEST(module_image_program_table) {
     CHECK(!err.empty());
 }
 
+TEST(module_image_of_every_module) {
+    SKIP_UNLESS(testroms::romSet() != nullptr, "the ROMs are not fetched (roms/fetch_roms.sh)");
+    for (const auto& m : tiModules()) {
+        const auto raw = cu59::moduleImage(*testroms::romSet(), std::string(m.id) + ".rom.yaml");
+        CHECK(raw.has_value());
+        if (!raw) continue;
+        std::string err;
+        const auto img = ModuleImage::parse(*raw, &err);
+        CHECK_EQ(err, std::string());
+        CHECK_EQ(img.programRanges.size(), static_cast<std::size_t>(img.keycodes[0]));
+    }
+    // An empty last program: the one before it still has its steps.
+    std::string err;
+    const auto se = ModuleImage::parse(*cu59::moduleImage(*testroms::romSet(), "SE.rom.yaml"), &err);
+    CHECK_EQ(se.programRanges.size(), std::size_t{9});
+    if (se.programRanges.size() != 9) return;
+    CHECK(se.programRanges[8].first == se.programRanges[8].second);
+    const auto last = se.libraryStep(static_cast<uint16_t>(se.programRanges[7].second - 1));
+    CHECK(last && last->program == 8);
+    CHECK(!se.libraryStep(static_cast<uint16_t>(se.programRanges[8].first)));
+}
+
 TEST(debug_panel_text) {
     CHECK_EQ(debugPanelFontSize(300), 9);
     CHECK_EQ(debugPanelFontSize(400), 11);

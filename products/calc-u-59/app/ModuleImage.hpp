@@ -51,7 +51,8 @@ inline bool stepsFromScomPC(ProgramSource s) { return isUserProgram(s) || s == P
 struct ModuleImage {
     /// Module bytes decoded from BCD (0x76 → keycode 76).
     std::vector<uint8_t> keycodes;
-    /// Program n (1-based) = programRanges[n-1], half-open [first, second).
+    /// Program n (1-based) = programRanges[n-1], half-open [first, second);
+    /// empty for a program without steps.
     std::vector<std::pair<int, int>> programRanges;
 
     /// Parse an image. A malformed program table leaves programRanges empty
