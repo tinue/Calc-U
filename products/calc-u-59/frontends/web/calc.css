@@ -89,11 +89,11 @@
 .calcu-client .calcu-face { position: relative; touch-action: none; cursor: default; }
 .calcu-client .calcu-face canvas { display: block; }
 .calcu-client .calcu-overlay { position: absolute; pointer-events: none; }
-.calcu-client .calcu-key {
+.calcu-client .calcu-key, .calcu-client .calcu-card-programs {
   position: absolute; padding: 0; margin: 0; border: none; background: transparent;
   cursor: pointer; opacity: 0;
 }
-.calcu-client .calcu-key:focus-visible { opacity: 1; outline: 2px solid var(--calcu-blue); }
+.calcu-client .calcu-key:focus-visible, .calcu-client .calcu-card-programs:focus-visible { opacity: 1; outline: 2px solid var(--calcu-blue); }
 
 .calcu-client .calcu-bar {
   height: var(--calcu-bar-height, auto); flex: none; display: flex; align-items: center; gap: var(--calcu-bar-gap, 0); padding: 0 12px;

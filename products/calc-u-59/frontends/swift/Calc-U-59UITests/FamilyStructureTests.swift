@@ -138,6 +138,31 @@ final class FamilyStructureTests: XCTestCase {
         app.terminate()
     }
 
+    /// A tap on the card area offers the module's programs; not on a card of one's own.
+    func test_a_program_from_the_card_area() throws {
+        let (app, harness) = launch()
+        let area = element(app, "card-programs")
+        XCTAssertTrue(area.waitForExistence(timeout: 5), "the card area offers nothing")
+        area.tap()
+        let program = element(app, "popup-item-program-2")
+        XCTAssertTrue(program.waitForExistence(timeout: 3), "no program 2")
+        attachScreenshot(app, name: "The programs at the card area")
+        program.tap()
+        let card = element(app, "cue-card")
+        let module = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'SolidStateCard'"), object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [module], timeout: 5), .completed, "no module card: \(String(describing: card.value))")
+        XCTAssertTrue(area.exists)
+        chooseFromMore(app, "module-menu")
+        let programs = app.buttons["Program"]   // a submenu in a submenu has no identifier
+        XCTAssertTrue(programs.waitForExistence(timeout: 3), "no Program in More")
+        programs.tap()
+        XCTAssertTrue(element(app, "more-item-program-3").waitForExistence(timeout: 3), "More has no programs")
+        attachScreenshot(app, name: "The programs in More")
+        element(app, "more-item-program-3").tap()
+        XCTAssertEqual(harness.command("wait 2s", timeout: 10).first, "done 2")
+        app.terminate()
+    }
+
     func test_the_printer() throws {
         let (app, harness) = launch()
         let right = app.buttons["btn-page-right"]

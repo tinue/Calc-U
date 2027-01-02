@@ -459,6 +459,30 @@ TEST(module_and_program_menus) {
     ms = menus();
     CHECK(!shell::findItem(ms, "program")->enabled);
     CHECK_EQ(shell::findItem(ms, "program")->reason, std::string("No module in the slot."));
+    // What the card area's pop-up shows then: one line that says why.
+    const auto& none = shell::findItem(ms, "program")->children;
+    CHECK(none.size() == 1 && !none[0].enabled && none[0].label == "No module in the slot.");
+}
+
+// A click on the card area offers the programs: no card, or a module's.
+TEST(card_area_picks_a_program_without_a_card_of_ones_own) {
+    NEEDS_ROMS;
+    CardRig r;
+    auto picks = [&] {
+        r.runFor(600ms);
+        return r.state<TICueCardState>(topics::kCueCard)->picksProgram();
+    };
+    CHECK(!r.part().cueCard() && picks());
+    CHECK(r.step("key", "Pgm 0 3").done);
+    CHECK(picks() && r.part().cueCard()->id == "ML-03");
+    CHECK(r.armFresh("Mine").done);
+    CHECK(!picks() && r.part().cueCard()->title == "Mine");
+    CHECK(r.step("key", "Pgm 0 4").done);   // the module's card over the fitted one
+    CHECK(picks());
+    CHECK(r.step("key", "Pgm 0 0").done);
+    CHECK(!picks());
+    CHECK(r.load("format-version: 2\nmodel: TI-59\ncue-card:\n  title: Own\n").done);
+    CHECK(!picks() && r.part().cueCard()->title == "Own");
 }
 
 TEST(cue_card_follows_within_half_a_second) {

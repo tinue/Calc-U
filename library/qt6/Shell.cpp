@@ -342,6 +342,10 @@ void Shell::choose(const shell::MenuItem& item) {
     }
 }
 
+void Shell::popUp(const std::string& id, const QPoint& at) {
+    if (const auto* item = shell::findItem(menus_, id)) menuBar_->popUp(item->children, at, &window_);
+}
+
 void Shell::openSettings() {
     if (!spec_.pages.empty()) {
         if (!settingsWindow_) settingsWindow_ = new ShellSettingsWindow(*this, &window_);

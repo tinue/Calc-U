@@ -517,6 +517,45 @@ TEST(press_on_the_fitted_card_feeds_it) {
     f.run(200);
 }
 
+// A click on the card area offers the module's programs while no card or a
+// module's shows; on a fitted card it opens nothing.
+TEST(click_on_the_card_area_offers_the_programs) {
+    SKIP_UNLESS_WINDOW();
+    Fixture f("TI-59");
+    KeyboardWidget* k = f.w().keyboard();
+    const QPointF middle = onFaceplate(k, (cu59::kCardRect.x + cu59::kCardRect.w / 2) * cu59::kCanvasWidth,
+                                       (cu59::kCardRect.y + cu59::kCardRect.h / 2) * cu59::kCanvasHeight);
+    auto popup = [&] { return f.w().findChild<QMenu*>(QString::fromLatin1(names::kPopupMenu)); };
+    auto entry = [&](const char* id) { return f.w().findChild<QAction*>(QString::fromStdString(names::popupItem(id))); };
+    mouse(k, middle, true);
+    f.run(50);
+    CHECK(!popup());   // at the release only
+    mouse(k, middle, false);
+    CHECK(popup() && popup()->isVisible() && held(f).empty());
+    CHECK(entry("program-2") && entry("program-unload") && !entry("program-unload")->isEnabled());
+    if (!entry("program-2")) return;
+    if (const QByteArray shot = qgetenv("CALCU_SHOT"); !shot.isEmpty()) {
+        f.run(300);
+        popup()->grab().save(QString::fromLocal8Bit(shot));
+    }
+    entry("program-2")->trigger();
+    popup()->close();
+    f.run(1500);
+    CHECK(!popup());
+    CHECK(f.c().cueCard() && f.c().cueCard()->id == "ML-02");
+    mouse(k, middle, true);
+    mouse(k, middle, false);
+    CHECK(entry("program-2") && entry("program-2")->isChecked());
+    if (popup()) popup()->close();
+    f.run(50);
+    CHECK(f.c().armFreshCard(QStringLiteral("Qt25"), true).isEmpty());
+    CHECK(f.waitFor([&] { return f.c().cardOnShow(); }, 3000));
+    mouse(k, middle, true);
+    mouse(k, middle, false);
+    f.run(50);
+    CHECK(!popup());
+}
+
 // ── Magnetic cards: a fresh card written, a card read by its corner ───────
 
 namespace {

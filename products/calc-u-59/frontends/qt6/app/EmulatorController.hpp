@@ -100,6 +100,8 @@ public:
     bool tapCard(double nx, double ny);
     /// The fitted magnetic card is on show (no module cue card covers it).
     bool cardOnShow() const;
+    /// A click on the card area offers the module's programs (TICueCardState::picksProgram).
+    bool cardPicksProgram() const;
     std::optional<int> litCardCorner() const;
 
     // ── Debugger ─────────────────────────────────────────────────────────────

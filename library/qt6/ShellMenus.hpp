@@ -34,10 +34,13 @@ public:
     void set(const std::vector<shell::Menu>&);
     QMenu* menu(const std::string& id) const;     // "file", …
     QAction* action(const std::string& itemId) const;
+    // The items as a pop-up of their own at a point of the screen, closed by a
+    // choice, a click elsewhere or Escape; its names begin with "popup-".
+    void popUp(const std::vector<shell::MenuItem>&, const QPoint& at, QWidget* parent);
     int rebuilds() const { return rebuilds_; }    // menus filled anew (in place, the window stays)
 
 private:
-    void fill(QMenu&, const std::vector<shell::MenuItem>&);
+    void fill(QMenu&, const std::vector<shell::MenuItem>&, const QString& prefix = {});
     QMenuBar& bar_;
     Shell& shell_;
     std::vector<std::string> order_;

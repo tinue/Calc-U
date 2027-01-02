@@ -124,6 +124,9 @@ public:
     // An item of a menu or a picker chosen: its command, or the shell's
     // action, or the product's.
     void choose(const shell::MenuItem&);
+    // The items of the submenu `id` as a pop-up at a point of the screen (the
+    // product's own way to them: the TI's cue card area).
+    void popUp(const std::string& id, const QPoint& at);
     // A command the shell sends: its refusal becomes a notice or a question.
     void sendChecked(const sessions::CommandName&, sessions::Value args);
     void openSettings();

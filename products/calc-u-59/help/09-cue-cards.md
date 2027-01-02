@@ -19,6 +19,10 @@ the place of the one before. While a library program is selected
 (**2nd Pgm nn**), its module cue card lies over your own card, and your
 card shows again when no library program is selected.
 
+A click or tap on the window while it is empty or shows a module cue card
+opens the list of the module's programs
+([Using a module](09-modules.md#using-a-module)).
+
 - A preset builds a new calculator, which has no card until the preset
   fits one.
 - A Reset, a power cycle and a Cold boot keep the fitted card.

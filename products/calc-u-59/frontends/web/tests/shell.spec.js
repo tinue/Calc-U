@@ -173,6 +173,44 @@ test('a program is selected in the menu', async ({ page }) => {
   await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /RPN SIMULATOR/, { timeout: 5000 });
 });
 
+// A click on the card area offers the same programs while no card or a
+// module's shows; a card of one's own opens nothing.
+test('a click on the card area offers the programs', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await recordCommands(page);
+  await gotoReady(page);
+  const area = el(page, 'card-programs'), popup = el(page, 'popup-menu');
+  await area.click();
+  await expect(popup).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await area.click();
+  await area.click();
+  await expect(popup).toHaveCount(0);
+  await el(page, 'media-picker-slot-1').selectOption({ label: 'RPN Simulator' });
+  await area.click();
+  await expect(el(page, 'popup-item-program-64')).toHaveText(/Pgm 64/);
+  const list = await popup.boundingBox(), card = await area.boundingBox();
+  expect(list.y).toBeGreaterThanOrEqual(card.y + card.height - 1);
+  expect(list.y + list.height).toBeLessThanOrEqual(700);
+  if (process.env.CALCU_SHOT) await page.screenshot({ path: process.env.CALCU_SHOT });
+  await el(page, 'popup-item-program-1').click();
+  await expect(popup).toHaveCount(0);
+  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /RPN SIMULATOR/, { timeout: 5000 });
+  await area.click();
+  await expect(el(page, 'popup-item-program-1')).toHaveAttribute('aria-checked', 'true');
+  await page.mouse.click(1190, 690);
+  await expect(popup).toHaveCount(0);
+  // The pop-up's own clicks press no key of the calculator.
+  expect(await commands(page)).not.toContain('screen-key-down');
+  await el(page, 'menu-file').click();
+  await el(page, 'item-examples').hover();
+  await el(page, 'item-examples-Programs').hover();
+  await el(page, 'item-example-examples:sum.ti59').click();
+  await expect(page.locator('.cuecard')).toHaveAttribute('aria-label', /Sum 1\.\.N/, { timeout: 5000 });
+  await expect(area).toHaveCount(0);
+});
+
 test('cold boot asks first', async ({ page }) => {
   await recordCommands(page);
   await gotoReady(page, 'layout=portrait&mobile=1');

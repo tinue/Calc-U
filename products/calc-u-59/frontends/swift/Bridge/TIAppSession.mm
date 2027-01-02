@@ -898,6 +898,7 @@ static const char* const kCardReaderPlace = "card-reader";
              else done(nil, ns(r.reason));
          }];
 }
+- (BOOL)cardPicksProgram { const auto* c = [self cue]; return c && c->picksProgram(); }
 - (NSInteger)litCardCorner { const auto* c = [self cue]; return c && c->litCorner ? *c->litCorner : -1; }
 - (BOOL)tapCardAtX:(double)x y:(double)y {
     const auto* c = [self cue];

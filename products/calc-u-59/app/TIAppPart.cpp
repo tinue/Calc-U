@@ -42,9 +42,13 @@ Value TICueCardState::toValue() const {
 }
 
 Value TIModulePrograms::toValue() const {
-    if (!module) return Value::object({{"available", false}, {"reason", "No module in the slot."}, {"items", Value(Value::Array{})}});
-    if (!labels || labels->empty())
-        return Value::object({{"available", false}, {"reason", "The module file names no programs."}, {"items", Value(Value::Array{})}});
+    auto none = [](const char* why) {
+        return Value::object({{"available", false},
+                              {"reason", why},
+                              {"items", Value(Value::Array{Value::object({{"id", "program-none"}, {"label", why}, {"available", false}})})}});
+    };
+    if (!module) return none("No module in the slot.");
+    if (!labels || labels->empty()) return none("The module file names no programs.");
     auto pgm = [](int n) {
         return Value::object({{"names", Value(Value::Array{Value("Pgm"), Value(std::to_string(n / 10)), Value(std::to_string(n % 10))})}});
     };

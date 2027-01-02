@@ -57,7 +57,9 @@ goes back to your own program and your card.
 **Machine ▸ Program ▸** (in More: **Solid State Module ▸ Program ▸**)
 lists the programs of the module in the slot by number, with their
 titles, the selected one marked. Choosing one presses 2nd, Pgm and its
-number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. In
+number for you; **Unload Program**, the last entry, presses 2nd Pgm 00. A
+click or tap on the cue card area of the calculator opens the same list,
+while the area is empty or shows a module's card. In
 LRN mode these keys become steps of your program, as when you press them.
 A program whose card names only the module is listed by its number.
 

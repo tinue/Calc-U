@@ -98,6 +98,14 @@ struct KeyboardView: View {
                 UIKitTouchTracker(onChanged: handleChanged, onEnded: handleEnded)
                     .frame(width: w, height: h)
 
+                // ── The module's programs ───────────────────────────────
+                // Over the touch tracker: the tap is the menu's.
+                if viewModel.cardPicksProgram {
+                    CardProgramMenu()
+                        .frame(width: cardW, height: cardH)
+                        .position(x: cardW / 2, y: cardY + cardH / 2)
+                }
+
                 // ── Press highlight ─────────────────────────────────────
                 // Simulate key press: shift key down-right and expose black background.
                 // Physical-keyboard presses light the same highlight, so a typed key
@@ -160,6 +168,23 @@ struct KeyboardView: View {
             viewModel.releasePointers()
             viewModel.keyboardRelease()
         }
+    }
+}
+
+/// The card area while no card or a module's shows: a tap opens the items of
+/// Program ▸. A view of its own, drawn again only when the menus change.
+private struct CardProgramMenu: View {
+    @Environment(EmulatorViewModel.self) var viewModel
+
+    var body: some View {
+        Menu {
+            MenuItems(items: viewModel.menuItem("program")?.children ?? [], prefix: "popup-item-") { viewModel.choose($0) }
+        } label: {
+            Color.clear.contentShape(Rectangle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel("Choose a program")
+        .accessibilityIdentifier("card-programs")
     }
 }
 
